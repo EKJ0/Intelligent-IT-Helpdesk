@@ -1,29 +1,48 @@
 @startuml 05_sequence_article_recommendation
-title SD-4 AI article recommendation with fallback (UC-20)
+title SD-4 AI article recommendation with fallback and human review (UC-20, UC-19)
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam sequenceMessageAlign center
 actor "Student / staff" as R
+actor "Helpdesk agent" as H
 box "HelpWise AI" #F3F8FE
 participant "Web application" as W
-participant "adapter.py" as P
+participant "policy.py" as P
 database "Articles and\nrecommendations" as K
 database "D1 Tickets,\nD5 History" as D1
+database "D7 Review\nqueue" as Q
 end box
 participant "AI model\n(all-MiniLM-L6-v2)" as M #E5E7EB
 
 R -> W : submit valid request
 W -> D1 : save ticket (status open)
+W -> Q : add waiting review
 W -> P : recommend(subject, description)
 P -> K : read approved articles
 alt AI on and model answers within the time limit
   P -> M : ticket and article texts
   M --> P : similarity scores
-  P --> W : best article, similarity
 else AI off, model too slow or not available
-  P --> W : failure reason
+  P -> P : note failure reason
 end
-alt article found and similarity at or above threshold
+P -> P : apply rules of baseline.py
+P --> W : article, similarity, reasons for review
+alt no reason for review
+  W -> Q : remove waiting review
+else uncertain, unsafe, contested, spot check or no article
+  W -> Q : save suggestion and reasons
+  W --> R : ticket ID, a person checks the request
+  H -> W : open review
+  W --> H : article, confidence, explanation, reasons
+  opt information is missing
+    H -> W : question and reason
+    W --> R : question
+    R -> W : answer
+  end
+  H -> W : approve or override, with written reason
+  W -> Q : save decision
+end
+alt article released
   W -> K : save recommendation
   W --> R : ticket ID and approved article
   R -> W : helpful, failed or person needed
@@ -35,8 +54,9 @@ alt article found and similarity at or above threshold
     W -> D1 : status open, staff triage list,\nsupport queue, history entry
     W --> R : IT staff will handle the ticket
   end
-else no suitable article, or AI failed
-  W --> R : ticket ID, staff will handle the ticket
+else no article
+  W -> D1 : staff triage list, history entry
+  W --> R : IT staff will handle the ticket
 end
-note over R, M : In every case the ticket is saved first. Unless an article helps, it stays open for staff.
+note over R, M : The ticket and its waiting review are saved first. An error therefore never skips the person.
 @enduml

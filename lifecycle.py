@@ -29,6 +29,14 @@ def fields(data, *names):
     require(not bad, 'Required text: ' + ', '.join(bad))
 
 
+def written_reason(data, name='reason'):
+    """A real sentence, without secrets. Short answers like "ok" are rejected."""
+    value = data.get(name)
+    value = signals.redact(value.strip()) if isinstance(value, str) else ''
+    require(10 <= len(value) <= 1000, f'Write a {name} with 10 to 1000 characters')
+    return value
+
+
 def identifier(value):
     require(type(value) is int and 0 < value < 2**63, 'Invalid ID')
     return value

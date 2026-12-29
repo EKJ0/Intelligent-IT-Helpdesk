@@ -9,6 +9,7 @@ import click
 from dotenv import load_dotenv
 from flask import Flask, current_app, jsonify, redirect, render_template, url_for
 
+import approvals
 import baseline
 import feedback
 import tickets
@@ -18,6 +19,7 @@ from auth import current_account, identity, init_auth
 from config import ROOT, Settings
 from db import connect, import_articles, init_db
 from desk import desk, payload, submit
+from oversight import oversight
 from smart import imbalance, monitoring, policy, review
 from smart.retrieval import Retriever
 
@@ -30,6 +32,7 @@ def create_app(settings=None, retriever=None):
     app = Flask(__name__)
     app.config.update(DATABASE=settings.database,
                       SIMILARITY_THRESHOLD=settings.similarity_threshold,
+                      SPOT_CHECK_RATE=settings.spot_check_rate,
                       HOST=settings.host, PORT=settings.port,
                       IMBALANCE=dict(min_sample=settings.imbalance_min_sample,
                                      window_days=settings.imbalance_window_days,
@@ -42,6 +45,7 @@ def create_app(settings=None, retriever=None):
     app.extensions['retriever'] = retriever or Retriever(settings.model_name)
     init_db(settings.database)
     app.register_blueprint(desk)
+    app.register_blueprint(oversight)
     init_auth(app)
     register_routes(app)
 
@@ -106,14 +110,16 @@ def create_ticket():
         decision = manual_handoff('No issue text remains after redaction.')
     else:
         decision = policy.decide(current_app.extensions['retriever'], description,
-                                 current_app.config['SIMILARITY_THRESHOLD'])
+                                 current_app.config['SIMILARITY_THRESHOLD'],
+                                 tickets.previous_failures(ticket_id),
+                                 current_app.config['SPOT_CHECK_RATE'])
     article = tickets.apply_decision(ticket_id, decision)
     if decision['status'] == 'solution_suggested' and not article:
         return jsonify(ticket_id=ticket_id, status='escalated', article=None, similarity=None,
-                       notice='Article unavailable. Ticket escalated.'), 201
+                       review='pending', notice='Article unavailable. Ticket escalated.'), 201
     return jsonify(ticket_id=ticket_id, status=decision['status'],
                    similarity=decision['similarity'], article=article,
-                   notice=decision['notice']), 201
+                   review=None if article else 'pending', notice=decision['notice']), 201
 
 
 def post_feedback(ticket_id):
@@ -135,6 +141,8 @@ def dashboard():
     identity('manager')
     return jsonify(degraded=policy.degraded(), ticket_counts=tickets.count_by_status(),
                    evaluation_type='synthetic class demo, not measured model quality',
+                   oversight=dict(open_reviews=review.open_count(),
+                                  pending_actions=approvals.pending_count()),
                    input_balance=imbalance.report(**current_app.config['IMBALANCE']),
                    **monitoring.dashboard_data())
 

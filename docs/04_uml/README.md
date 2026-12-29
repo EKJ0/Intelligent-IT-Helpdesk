@@ -30,7 +30,7 @@ Blue parts belong to the conventional system. Green parts are added by the smart
 
 ![Use case diagram](01_use_case.svg)
 
-An included use case always runs as part of the other one. An extending use case runs only under a condition: UC-02 when the form is faulty, UC-18 and UC-20 when the smart system is used, and UC-19 when the confidence is low.
+An included use case always runs as part of the other one. An extending use case runs only under a condition: UC-02 when the form is faulty, UC-18 and UC-20 when the smart system is used, and UC-19 when a suggestion is uncertain, unsafe, contested or chosen for a spot check.
 
 ## Use cases and requirements
 
@@ -56,12 +56,13 @@ An included use case always runs as part of the other one. An extending use case
 | UC-16 View service quality report | Administrator | FR-16 | C 3.3 | |
 | UC-17 Sign in | All users | SEC-01 to SEC-04, needed for FR-04, FR-09, FR-12 | C 1.1 | SD-1 |
 | UC-18 Get category suggestion | AI model (supporting) | SR-01, SR-02, SR-03 | S 2.1, 2.2, 2.3, 2.4, 2.5 | SD-3 |
-| UC-19 Review category suggestion | Helpdesk agent | SR-04, SR-12 | S 2.6 | SD-3 |
+| UC-19 Review AI suggestion | Helpdesk agent | SR-04, SR-12 | S 2.6 | SD-3, SD-4 |
 | UC-20 Get article recommendation | University student / staff | SR-05, SR-13 | Missing, see G1 | SD-4 |
 | UC-21 View monitoring dashboard | Administrator | SR-09, SR-14 | S 8.1, 8.5 | |
 | UC-22 Receive AI alarm | Administrator | SR-10, SR-12 | S 8.2, 8.3, 8.4 | |
 | UC-23 Approve AI recovery | Administrator | SR-11, SR-12 | S 8.6 | |
 | UC-24 Decide on learning update | Administrator | SR-06, SR-07, SR-08, SR-12 | S 9.1, 9.2, 9.3, 9.4, 9.5 | |
+| UC-25 Approve high-stakes action | Administrator | SR-15 | Missing, see G11 | |
 
 UC-01 to UC-16 keep the names and IDs of the [traceability matrix](../02_requirements.md#5-requirements-traceability-matrix).
 
@@ -87,7 +88,7 @@ The file names are the planned modules from the smart DFDs. There are two safety
 
 ![Article recommendation](05_sequence_article_recommendation.svg)
 
-This is the function that exists in the prototype. It has no keyword fallback yet, because the rule-based baseline is kept separate. Without the model the ticket goes to staff, as in the conventional system.
+This is the function that exists in the prototype. The rules replace the model when it fails or is uncertain, and a person decides in [uncertain and risky cases](../09_human_oversight.md).
 
 ### SD-5 Ticket resolution with feedback
 
@@ -109,7 +110,10 @@ Each class is one planned SQLite table, and D1 to D11 are the data stores of the
 | Ticket 1 to 0..* HistoryEntry | Entries belong to one ticket. A new ticket has none. |
 | HistoryEntry 1 to 0..1 Attachment | A reply can have one optional file (FR-10). |
 | Ticket 1 to 0..* Prediction | A ticket is classified again when it is reopened. |
-| Prediction 1 to 0..1 ReviewItem | Only predictions with low confidence are reviewed. |
+| Prediction 0..1 to 0..1 ReviewItem | Only some predictions are reviewed. A review of an article has no prediction. |
+| Ticket 1 to 0..* ReviewItem | A reopened ticket can be classified and reviewed again. The prototype has at most one review for each ticket. |
+| ReviewItem 1 to 0..* ReviewDecision | A reviewer can ask questions before the final decision. |
+| Ticket 1 to 0..* ActionRequest | A rejected action can be requested again. |
 | Ticket 0..1 to 0..* LabelledExample | Starting examples do not come from a ticket. |
 | Ticket 1 to 0..1 Recommendation | At most one article is recommended for each ticket. |
 | Ticket 1 to 0..* Signal | Submission and feedback are separate input events. Older tickets have none. |
@@ -125,7 +129,7 @@ A changed table can be added to the existing prototype database only with a migr
 | Prototype | Planned model |
 | --- | --- |
 | Status `solution_suggested` | Status open with a Recommendation |
-| Status `escalated` | Status open, handled by staff |
+| Status `escalated` | Status open with an open ReviewItem |
 | Status `resolved` | Status resolved |
 | Ticket fields `article_id`, `similarity`, `feedback` | Recommendation and Feedback. Both tables exist now, the ticket fields remain for older data. |
 | Tables `evaluations`, `alerts` | CycleMeasure and AuditEntry |
@@ -141,13 +145,14 @@ A changed table can be added to the existing prototype database only with a migr
 | G1 | The article recommendation (SR-05) has no process and no store in the smart DFDs. | UC-20 with the classes Article and Recommendation |
 | G2 | Process C 1.1 covers sign-in for requesters only, although staff also need a role. | UC-17 is used by all users |
 | G3 | The diagram of process C 1.0 passes a verified identity into the form check, while its text describes a public form. | UC-01 does not require sign-in |
-| G4 | Process S 2.6 reads the review queue D7, but nothing marks a review as done. | ReviewItem has `reviewed_at`, and SD-3 sets it |
+| G4 | Process S 2.6 reads the review queue D7, but nothing marks a review as done. | ReviewItem has a status and stored decisions |
 | G5 | Process S 2.3 sets a priority from the category alone, because urgency and impact are not known. | PriorityRule has `is_default` |
 | G6 | SR-01 requires the signal source, but the flow "signal record" on page 13 does not list it. | Prediction has `source` |
 | G7 | A category that was saved automatically cannot be corrected in the smart DFDs, so wrong confident suggestions are never recorded. | Not solved here, team decision needed |
 | G8 | Process C 1.1 receives a sign-in assertion from the university and reads no store. The implemented sign-in uses local accounts. | UC-17, SD-1 and the class Account show the local sign-in |
 | G9 | Process C 1.0 has no step that names a support queue or shows an article by fixed rules. | SD-2 and the Ticket fields `support_queue` and `baseline_rule` |
 | G10 | The smart DFDs do not show the answer to an article, the request for a person or the balance check of new tickets. | SD-4, UC-20, UC-21 and the classes Signal and Feedback |
+| G11 | The smart DFDs do not show the approval of high-stakes actions, and D7 receives only category suggestions. | UC-25, SD-4 and the classes ReviewDecision and ActionRequest |
 
 **Assumption.** The models follow the smart DFDs: a confident category is saved automatically, and a person decides in all other cases. The [problem framing](../01_problem_framing.md) still says that staff are responsible for classification. This point is open in the requirements and must be confirmed by the team.
 

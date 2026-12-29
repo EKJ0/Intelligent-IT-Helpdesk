@@ -107,10 +107,36 @@ class "Prediction (D6)" as Prediction <<smart>> {
 }
 class "ReviewItem (D7)" as Review <<smart>> {
   id : integer {PK}
-  prediction_id : integer {FK}
-  reason : text
+  ticket_id : integer {FK}
+  prediction_id : integer [0..1] {FK}
+  status : text
+  reasons : text
+  explanation : text
+  article_id : integer [0..1] {FK}
+  similarity : real [0..1]
+  confidence : real [0..1]
   created_at : datetime
-  reviewed_at : datetime [0..1]
+}
+class "ReviewDecision (D7)" as Decision <<smart>> {
+  id : integer {PK}
+  review_id : integer {FK}
+  reviewer : text
+  decision : text
+  reason : text
+  article_id : integer [0..1] {FK}
+  question : text [0..1]
+  answer : text [0..1]
+  created_at : datetime
+}
+class "ActionRequest" as ActionRequest <<smart>> {
+  id : integer {PK}
+  ticket_id : integer {FK}
+  action : text
+  status : text
+  requested_by : text
+  reason : text
+  decided_by : text [0..1]
+  decision_reason : text [0..1]
 }
 class "LabelledExample (D8)" as Example <<smart>> {
   id : integer {PK}
@@ -194,6 +220,7 @@ enum EntryType {
 enum Method {
   model
   keywords
+  human
 }
 
 Requester "1" -- "1..*" Ticket : submits >
@@ -205,7 +232,10 @@ Ticket "1" *-- "0..*" History : has >
 History "1" *-- "0..1" Attachment : has >
 Ticket "1" -- "0..*" Prediction : is classified by >
 Category "0..1" -- "0..*" Prediction : is suggested in >
-Prediction "1" -- "0..1" Review : is checked in >
+Prediction "0..1" -- "0..1" Review : is checked in >
+Ticket "1" -- "0..*" Review : waits in >
+Review "1" *-- "0..*" Decision : has >
+Ticket "1" -- "0..*" ActionRequest : is affected by >
 Ticket "0..1" -- "0..*" Example : provides >
 Category "1" -- "0..*" Example : is correct for >
 Category "0..1" -- "0..*" Example : was suggested for >

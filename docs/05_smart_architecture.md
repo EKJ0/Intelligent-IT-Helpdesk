@@ -91,7 +91,7 @@ flowchart TD
 
 **Open decision.** The [requirements](02_requirements.md) leave automatic category saving undecided. The UML assumes automatic saving for confident suggestions and flags the missing correction path in G7. This design recommends keeping suggestions provisional until staff confirm or correct them. Low-confidence cases enter the review queue. Staff retain responsibility for urgency, impact, assignment and sensitive actions. The recommendation requires team agreement.
 
-The proposed fallback works without embeddings. It can offer a keyword-based category hint, but an unmatched case still reaches staff. An unanswered article suggestion leaves the ticket open. The current prototype instead stores recommendation and escalation states directly on the ticket and attempts retrieval before insertion.
+The proposed fallback works without embeddings. It can offer a keyword-based category hint, but an unmatched case still reaches staff. An unanswered article suggestion leaves the ticket open. The current prototype saves the ticket with a waiting review before retrieval.
 
 ## Proposed repository modules and traceability
 
@@ -105,12 +105,13 @@ All listed modules exist, but most contain only the prototype functions so far. 
 | `db.py` | Provide SQLite access for D1–D11, articles and recommendations. Load initial articles from `knowledge_base.json`. | Shared persistence |
 | `tickets.py` | Own registration, tracking, triage, assignment, work history, resolution, feedback, reference data and conventional reports. The lifecycle is in `lifecycle.py` and `desk.py`. | FR-01–FR-16, D1–D5 |
 | `smart/retrieval.py` | Hold `load_model`, `rebuild_index` and `retrieve`. Keep article and category candidates separate and return scores without changing tickets. | SR-02, SR-05, UC-18, UC-20, D8 |
-| `smart/policy.py` | Record trigger and source, check approval, thresholds and service mode, enforce timeout, and log decisions and safety actions. Today `decide`, `degraded` and `set_degraded` exist. | SR-01, SR-04, SR-10–SR-12, D6, D10, D11 |
+| `smart/policy.py` | Record trigger and source, check approval, thresholds and service mode, enforce timeout, and log decisions and safety actions. Today it decides between showing an article and [human review](09_human_oversight.md). The audit log is missing. | SR-01, SR-04, SR-10–SR-12, D6, D10, D11 |
 | `baseline.py`, `baseline_rules.json` | Choose an approved article or a support queue with fixed rules, without the model. See the [baseline](06_baseline.md). | SR-03, UC-01 |
 | `feedback.py` | Save the answer to a recommended article as an input event and carry out the next action. See [feedback and balance](08_feedback_and_balance.md). | SR-13, UC-20 |
 | `smart/imbalance.py`, `input_reference.json` | Check whether new tickets are spread unevenly over categories and channels. | SR-14, UC-21 |
-| `smart/fallback.py` | Supply deterministic keyword hints or an explicit manual handoff without loading the model. Today only the handoff exists. The keyword rules in `baseline.py` are not connected yet. | SR-03, UC-18 |
-| `smart/review.py` | Record human decisions and completed reviews. Prepare example or threshold changes, record approvals and apply only authorised changes after evaluation. | SR-04, SR-07, SR-08, SR-11, UC-19, D7, D8, D11 |
+| `smart/fallback.py` | Supply deterministic keyword hints or an explicit manual handoff without loading the model. Today it holds the manual handoff. `smart/policy.py` uses the rules of `baseline.py` directly. | SR-03, UC-18 |
+| `smart/review.py` | Record human decisions and completed reviews. Prepare example or threshold changes, record approvals and apply only authorised changes after evaluation. Today the review queue for articles exists. | SR-04, SR-07, SR-08, SR-11, UC-19, D7, D8, D11 |
+| `approvals.py`, `oversight.py` | Keep high-stakes actions pending until a second person approves them. Provide the routes for reviews and approvals. | SR-04, SR-15, UC-19, UC-25 |
 | `smart/monitoring.py` | Compute cycle measures, check imbalance, evaluate alarm rules and supply dashboard data. Reuse the rule-checking approach of `metric_alarms`. Keep demo values outside evaluation. | SR-06, SR-09, SR-10, UC-21, D9 |
 
 The **conventional service** owns ticket state. The **smart layer** returns suggestions, reasons and review requests. Both use `db.py` for persistence. Keeping model loading inside retrieval lets the conventional service accept and process requests when the model is unavailable.

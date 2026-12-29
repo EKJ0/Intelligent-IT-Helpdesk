@@ -135,6 +135,7 @@ def test_every_other_route_needs_sign_in(app, client):
             continue
         path = rule.rule.replace('<int:tid>', '1').replace('<int:entry>', '1')
         path = path.replace('<int:ticket_id>', '1').replace('<action>', 'note')
+        path = path.replace('<int:rid>', '1').replace('<decision>', 'approve')
         for method in rule.methods - {'HEAD', 'OPTIONS'}:
             assert client.open(path, method=method, json={}).status_code == 401, path
             checked += 1
@@ -147,7 +148,8 @@ def test_public_routes_do_not_show_private_data(client):
     assert b'AI demonstration' not in page and b'Monitoring dashboard' not in page
 
 
-MANAGER_ONLY = [('POST', '/api/articles/rebuild'), ('GET', '/api/dashboard'), ('POST', '/api/demo/evaluate'),
+MANAGER_ONLY = [('GET', '/api/actions'), ('POST', '/api/actions/1/approve'), ('POST', '/api/actions/1/reject'),
+                ('POST', '/api/articles/rebuild'), ('GET', '/api/dashboard'), ('POST', '/api/demo/evaluate'),
                 ('POST', '/api/demo/recover'), ('POST', '/api/desk/categories'),
                 ('POST', '/api/desk/rules'), ('POST', '/api/desk/technicians')]
 

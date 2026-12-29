@@ -14,13 +14,13 @@ A signed-in requester can give one answer to a recommended article. It works for
 
 **Handover.** The AI demo ticket becomes a normal open ticket. It appears in the triage list of the helpdesk with a support queue, the shown article and the comment. The category that came from the article is removed, so staff classify it. The requester gets a notice and can follow the ticket in the desk. Before this change, a failed article only changed a status that staff could not see.
 
-No second article is suggested automatically, and the answer does not change the model or its threshold.
+No second article is suggested automatically, and the answer does not change the model or its threshold. If the requester sends the same text again, a person [reviews](09_human_oversight.md) the suggestion first.
 
 ### What is stored
 
 | Table | Content |
 | --- | --- |
-| `recommendations` | Ticket, article ID and version as shown, method (`model` or `rules`), similarity |
+| `recommendations` | Ticket, article ID and version as shown, method (`model`, `rules` or `human` if a reviewer chose another article), similarity |
 | `signals` | The new input event with time, source and counts |
 | `feedback` | Answer, comment, next action, and links to the ticket, recommendation and signal |
 

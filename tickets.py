@@ -34,36 +34,54 @@ def create_ticket(description, owner):
             VALUES (?,'escalated',?,?,?)
         """, (description, owner, queue, now())).lastrowid
         safe_text = signals.record(conn, tid)
+        # The ticket waits for a person from the start, so an error cannot skip the review.
+        conn.execute("""INSERT INTO reviews(ticket_id,reasons,explanation,created_at)
+            VALUES (?,'no_decision','No decision was completed for this ticket.',?)""", (tid, now()))
     return tid, safe_text
 
 
+def previous_failures(ticket_id):
+    """Earlier failed solutions of this requester for the same text."""
+    with connect() as conn:
+        return conn.execute("""SELECT previous_failed_solutions FROM signals
+            WHERE ticket_id=? AND event_type='ticket_submitted'""", (ticket_id,)).fetchone()[0]
+
+
+def show_article(conn, ticket_id, article, method, similarity):
+    """Show an approved article to the requester and record exactly what was shown."""
+    conn.execute("""UPDATE tickets SET category_id=(SELECT id FROM categories WHERE name=?),
+                    status='solution_suggested',article_id=?,similarity=? WHERE id=?""",
+                 (article['category'], article['id'], similarity, ticket_id))
+    conn.execute('''INSERT INTO recommendations
+        (ticket_id,article_id,article_version,method,similarity,created_at) VALUES (?,?,?,?,?,?)''',
+        (ticket_id, article['id'], article['version'], method, similarity, now()))
+
+
 def apply_decision(ticket_id, decision):
-    """Keep the initial handoff if the recommended article was withdrawn."""
+    """Show the article, or fill in the waiting review. Return the article only if it is shown."""
     with connect() as conn:
         conn.execute('BEGIN IMMEDIATE')
+        waiting = conn.execute("""SELECT 1 FROM tickets t JOIN reviews r ON r.ticket_id=t.id
+            WHERE t.id=? AND t.status='escalated' AND t.requester_email IS NULL
+            AND r.status='pending' AND r.reasons='no_decision'""", (ticket_id,)).fetchone()
+        if not waiting:
+            return None  # A person took over while the model was running
+        if decision['status'] != 'solution_suggested':
+            review = decision['review']
+            conn.execute("""UPDATE reviews SET reasons=:reasons,explanation=:explanation,article_id=:article_id,
+                article_version=:article_version,method=:method,similarity=:similarity,
+                confidence=:confidence,model_version=:model_version WHERE ticket_id=:ticket_id""",
+                dict(review, reasons=','.join(review['reasons']), ticket_id=ticket_id))
+            conn.execute('UPDATE tickets SET similarity=? WHERE id=?', (decision['similarity'], ticket_id))
+            return None
         article = conn.execute("""SELECT id,title,content,category,approved,version,demo
                                   FROM articles WHERE id=? AND approved=1""",
                                (decision['article_id'],)).fetchone()
-        if decision['status'] == 'solution_suggested' and (
-                not article or article['version'] != decision.get('article_version', article['version'])):
-            return None
-        changed = conn.execute("""
-            UPDATE tickets SET category_id=(SELECT id FROM categories WHERE name=?),
-                   status=?,article_id=?,similarity=?
-            WHERE id=? AND status='escalated' AND requester_email IS NULL
-        """, (article['category'] if article else None, decision['status'],
-              decision['article_id'], decision['similarity'], ticket_id)).rowcount
-        if not changed:
-            return None  # Handed over to staff while the model was running
-        if article:
-            conn.execute('''INSERT INTO recommendations
-                (ticket_id,article_id,article_version,method,similarity,created_at)
-                VALUES (?,?,?,?,?,?)''',
-                (ticket_id, article['id'], article['version'], decision.get('method', 'model'),
-                 decision['similarity'], now()))
-    if article:
-        return dict(article, approved=bool(article['approved']), demo=bool(article['demo']))
-    return None
+        if not article or article['version'] != decision['article_version']:
+            return None  # Withdrawn or changed. The ticket stays in the review queue.
+        conn.execute('DELETE FROM reviews WHERE ticket_id=?', (ticket_id,))
+        show_article(conn, ticket_id, article, decision['method'], decision['similarity'])
+    return dict(article, approved=bool(article['approved']), demo=bool(article['demo']))
 
 
 def count_by_status():

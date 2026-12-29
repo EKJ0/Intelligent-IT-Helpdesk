@@ -63,6 +63,12 @@ def test_sr01_feedback_becomes_previous_failure(student, sign_in, known_issue, s
     assert student.post(url, json={'outcome': 'failed'}).status_code == 200
     assert student.post(url, json={'outcome': 'failed'}).status_code == 409
     second = submit(student, '   ' + known_issue.upper().replace(' ', '  '))
+    # The same text failed before, so a person must approve the article first.
+    assert student.post(f'/api/tickets/{second}/feedback', json={'outcome': 'helpful'}).status_code == 409
+    helpdesk = sign_in('desk@example.test', 'agent')
+    review = next(r for r in helpdesk.get('/api/reviews').json if r['ticket_id'] == second)
+    assert helpdesk.post(f"/api/reviews/{review['id']}/approve",
+                         json={'reason': 'The article fits this issue.'}).status_code == 200
     assert student.post(f'/api/tickets/{second}/feedback', json={'outcome': 'helpful'}).status_code == 200
     submit(student, known_issue)
     submit(student, 'A completely different incident.')

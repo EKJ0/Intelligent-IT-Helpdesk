@@ -81,7 +81,7 @@ CREATE INDEX IF NOT EXISTS incident_signals ON signals(source,incident_key);
 CREATE TABLE IF NOT EXISTS recommendations (
     id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL UNIQUE REFERENCES tickets(id),
     article_id INTEGER NOT NULL, article_version INTEGER NOT NULL,
-    method TEXT NOT NULL CHECK(method IN ('model','rules')), similarity REAL,
+    method TEXT NOT NULL CHECK(method IN ('model','rules','human')), similarity REAL,
     created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS feedback (
     id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL UNIQUE REFERENCES tickets(id),
@@ -91,3 +91,46 @@ CREATE TABLE IF NOT EXISTS feedback (
     comment TEXT NOT NULL,
     next_action TEXT NOT NULL CHECK(next_action IN
         ('resolved','closed','handed_to_staff','kept_in_queue')));
+
+-- SR-04. Every AI ticket starts here. Only the decision engine or a person can take it out.
+CREATE TABLE IF NOT EXISTS reviews (
+    id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL UNIQUE REFERENCES tickets(id),
+    status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN
+        ('pending','waiting_for_requester','approved','overridden','withdrawn')),
+    reasons TEXT NOT NULL, explanation TEXT NOT NULL,
+    article_id INTEGER, article_version INTEGER, method TEXT CHECK(method IN ('model','rules')),
+    similarity REAL, confidence REAL, model_version TEXT, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS review_decisions (
+    id INTEGER PRIMARY KEY, review_id INTEGER NOT NULL REFERENCES reviews(id),
+    reviewer TEXT NOT NULL,
+    decision TEXT NOT NULL CHECK(decision IN ('approve','override','request_information')),
+    reason TEXT NOT NULL CHECK(length(trim(reason)) >= 10),
+    article_id INTEGER, question TEXT, answer TEXT, created_at TEXT NOT NULL);
+-- The database refuses to skip the person, even if the program has a mistake.
+CREATE TRIGGER IF NOT EXISTS review_needs_decision BEFORE UPDATE OF status ON reviews
+WHEN NEW.status IN ('approved','overridden') AND NOT EXISTS (
+    SELECT 1 FROM review_decisions WHERE review_id=NEW.id
+    AND decision=CASE NEW.status WHEN 'approved' THEN 'approve' ELSE 'override' END)
+BEGIN SELECT RAISE(ABORT, 'A review needs a decision with a reason'); END;
+CREATE TRIGGER IF NOT EXISTS no_article_before_review BEFORE UPDATE OF status ON tickets
+WHEN NEW.status='solution_suggested' AND EXISTS (
+    SELECT 1 FROM reviews WHERE ticket_id=NEW.id AND status IN ('pending','waiting_for_requester'))
+BEGIN SELECT RAISE(ABORT, 'A person must review this ticket first'); END;
+CREATE TRIGGER IF NOT EXISTS keep_review BEFORE DELETE ON reviews WHEN OLD.reasons<>'no_decision'
+BEGIN SELECT RAISE(ABORT, 'A review with a routing reason cannot be deleted'); END;
+
+-- SR-15. High-stakes actions wait here until a second person allows them.
+CREATE TABLE IF NOT EXISTS action_requests (
+    id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES tickets(id),
+    action TEXT NOT NULL CHECK(action IN ('unlock_account','erase_ticket_text')),
+    status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','executed','rejected')),
+    requested_by TEXT NOT NULL, reason TEXT NOT NULL CHECK(length(trim(reason)) >= 10),
+    requested_at TEXT NOT NULL, decided_by TEXT, decision_reason TEXT, decided_at TEXT,
+    CHECK(status='pending' OR (decided_by IS NOT NULL AND lower(decided_by)<>lower(requested_by)
+          AND decision_reason IS NOT NULL AND length(trim(decision_reason)) >= 10
+          AND decided_at IS NOT NULL)));
+CREATE UNIQUE INDEX IF NOT EXISTS one_pending_action
+    ON action_requests(ticket_id,action) WHERE status='pending';
+CREATE TRIGGER IF NOT EXISTS action_starts_pending BEFORE INSERT ON action_requests
+WHEN NEW.status<>'pending'
+BEGIN SELECT RAISE(ABORT, 'An action must wait for approval'); END;

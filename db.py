@@ -81,7 +81,19 @@ def init_db(path):
             # SQLite cannot change a CHECK rule, so the table is created again.
             rename += ('ALTER TABLE signals RENAME TO original_signals;'
                        'DROP INDEX IF EXISTS submission_signal;DROP INDEX IF EXISTS incident_signals;')
+        found = conn.execute("SELECT sql FROM sqlite_master WHERE name='recommendations'").fetchone()
+        old_recommendations = found and "'human'" not in found['sql']
+        if old_recommendations:
+            # Keep the links from the feedback table while the table is created again.
+            conn.execute('PRAGMA foreign_keys=OFF')
+            conn.execute('PRAGMA legacy_alter_table=ON')
+            rename += 'ALTER TABLE recommendations RENAME TO original_recommendations;'
         conn.executescript('BEGIN IMMEDIATE;' + rename + schema)
+        if old_recommendations:
+            conn.execute('INSERT INTO recommendations SELECT * FROM original_recommendations')
+            conn.execute('DROP TABLE original_recommendations')
+            if conn.execute('PRAGMA foreign_key_check').fetchone():
+                raise RuntimeError('Migration of recommendations failed. Nothing was changed.')
         if old_signals:
             conn.execute('INSERT INTO signals SELECT * FROM original_signals')
             conn.execute('DROP TABLE original_signals')
@@ -107,6 +119,11 @@ def init_db(path):
                                ('baseline_rule', 'TEXT')):
                 if name not in columns:
                     conn.execute(f'ALTER TABLE tickets ADD COLUMN {name} {kind}')
+        # Waiting AI tickets from older versions also need a person.
+        conn.execute('''INSERT INTO reviews(ticket_id,reasons,explanation,created_at)
+            SELECT id,'no_decision','Ticket from an older version without a saved decision.',created_at
+            FROM tickets WHERE status='escalated' AND demo_owner IS NOT NULL AND requester_email IS NULL
+            AND id NOT IN (SELECT ticket_id FROM reviews)''')
         if legacy_articles or migrate or not conn.execute('SELECT 1 FROM categories LIMIT 1').fetchone():
             conn.execute('INSERT OR IGNORE INTO categories(name) SELECT DISTINCT category FROM articles WHERE approved=1')
 

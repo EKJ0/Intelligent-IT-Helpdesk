@@ -5,7 +5,7 @@ The baseline is the part of HelpWise that gives advice without AI. It reads the 
 - It shows **one approved article** if the text meets all conditions of exactly one article rule.
 - Otherwise it names the **human support queue** for the request.
 
-It implements the keyword rules of SR-03 as a separate component. It is not yet connected to the AI demo as a fallback, so the two can be compared without influencing each other.
+It implements the keyword rules of SR-03 as a separate component. The [decision engine](09_human_oversight.md) of the AI demo uses the same rules when the model fails or is uncertain, and as a safety check.
 
 | Part | Content |
 | --- | --- |
@@ -66,6 +66,7 @@ No comparison has been made yet, so there are no quality results. To keep a late
 4. Give both components exactly the same text and the same approved articles.
 5. Treat `solution_suggested` from the AI and `article` from the baseline as the same kind of decision, and `escalated` and `human` as the other.
 6. Test the AI with the model loaded. A case where the model failed is a handoff, not a baseline result.
+7. Compare the model alone, with its threshold, and not the complete AI demo. The decision engine also uses the baseline rules, which would mix the two.
 
 | Measure | Calculation |
 | --- | --- |

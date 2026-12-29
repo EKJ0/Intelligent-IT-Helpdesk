@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="1291.6" viewBox="0 0 1640 1291.6"
+<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="1349.2" viewBox="0 0 1640 1349.2"
  font-family="Arial, sans-serif" fill="#19334a" text-anchor="middle">
 <title>HelpWise AI use case diagram</title>
 <defs>
@@ -9,7 +9,7 @@
 </defs>
 <rect width="100%" height="100%" fill="#f8fbfd"/>
 <text x="800" y="36" font-size="24" font-weight="700" >HelpWise AI: use case diagram</text>
-<rect x="235" y="60" width="990" height="1174.6" rx="6" fill="#ffffff" stroke="#19334a" stroke-width="2"/>
+<rect x="235" y="60" width="990" height="1232.2" rx="6" fill="#ffffff" stroke="#19334a" stroke-width="2"/>
 <text x="250" y="86" font-size="17" font-weight="700" text-anchor="start">HelpWise AI</text>
 <path d="M144 313 L250.0 185.0" fill="none" stroke="#35637b" stroke-width="1.5" />
 <path d="M144 313 L250.0 249.0" fill="none" stroke="#35637b" stroke-width="1.5" />
@@ -33,6 +33,7 @@
 <path d="M1346 978.6 L1210.0 1068.2" fill="none" stroke="#35637b" stroke-width="1.5" />
 <path d="M1346 978.6 L1210.0 1125.8" fill="none" stroke="#35637b" stroke-width="1.5" />
 <path d="M1346 978.6 L1210.0 1183.4" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M1346 978.6 L1210.0 1241.0" fill="none" stroke="#35637b" stroke-width="1.5" />
 <path d="M120 271 V127.4 H590" fill="none" stroke="#35637b" stroke-width="1.5" />
 <path d="M70 313 H40 V697 H930" fill="none" stroke="#35637b" stroke-width="1.5" />
 <path d="M70 313 H96" fill="none" stroke="#35637b" stroke-width="1.5" />
@@ -50,6 +51,8 @@
 <text x="900.0" y="425.6" font-size="13" font-weight="400" >«extend»</text>
 <path d="M941.0 482.5 L859.0 476.3" fill="none" stroke="#35637b" stroke-width="1.5" stroke-dasharray="7 5" marker-end="url(#open)"/>
 <text x="900.0" y="470.4" font-size="13" font-weight="400" >«extend»</text>
+<path d="M970.4 509.8 L730 537.2 L471.0 487.0" fill="none" stroke="#35637b" stroke-width="1.5" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="730" y="556.2" font-size="13" font-weight="400" >«extend»</text>
 <ellipse cx="730" cy="127.4" rx="140" ry="25" fill="#dbeafe" stroke="#2563a8" stroke-width="1.5"/>
 <text x="730" y="124.4" font-size="12" font-weight="700" >UC-17</text>
 <text x="730" y="140.4" font-size="13" font-weight="400" >Sign in</text>
@@ -88,7 +91,7 @@
 <text x="1070" y="415.6" font-size="13" font-weight="400" >Classify ticket</text>
 <ellipse cx="1070" cy="492.2" rx="140" ry="25" fill="#d1fae5" stroke="#2e8b57" stroke-width="1.5"/>
 <text x="1070" y="489.2" font-size="12" font-weight="700" >UC-19</text>
-<text x="1070" y="505.2" font-size="13" font-weight="400" >Review category suggestion</text>
+<text x="1070" y="505.2" font-size="13" font-weight="400" >Review AI suggestion</text>
 <ellipse cx="1070" cy="569" rx="140" ry="25" fill="#dbeafe" stroke="#2563a8" stroke-width="1.5"/>
 <text x="1070" y="566" font-size="12" font-weight="700" >UC-09</text>
 <text x="1070" y="582" font-size="13" font-weight="400" >Work on ticket</text>
@@ -122,6 +125,9 @@
 <ellipse cx="1070" cy="1183.4" rx="140" ry="25" fill="#d1fae5" stroke="#2e8b57" stroke-width="1.5"/>
 <text x="1070" y="1180.4" font-size="12" font-weight="700" >UC-24</text>
 <text x="1070" y="1196.4" font-size="13" font-weight="400" >Decide on learning update</text>
+<ellipse cx="1070" cy="1241.0" rx="140" ry="25" fill="#d1fae5" stroke="#2e8b57" stroke-width="1.5"/>
+<text x="1070" y="1238.0" font-size="12" font-weight="700" >UC-25</text>
+<text x="1070" y="1254.0" font-size="13" font-weight="400" >Approve high-stakes action</text>
 <circle cx="120" cy="285" r="10" fill="#ffffff" stroke="#19334a" stroke-width="2"/>
 <path d="M120 295 V319 M102 305 H138 M120 319 l-14 20 M120 319 l14 20" fill="none" stroke="#19334a" stroke-width="2"/>
 <text x="120" y="358" font-size="15" font-weight="700" >University</text>
@@ -142,9 +148,9 @@
 <circle cx="1370" cy="950.6" r="10" fill="#ffffff" stroke="#19334a" stroke-width="2"/>
 <path d="M1370 960.6 V984.6 M1352 970.6 H1388 M1370 984.6 l-14 20 M1370 984.6 l14 20" fill="none" stroke="#19334a" stroke-width="2"/>
 <text x="1370" y="1023.6" font-size="15" font-weight="700" >Administrator</text>
-<ellipse cx="270" cy="1261.6" rx="22" ry="10" fill="#dbeafe" stroke="#2563a8"/>
-<text x="300" y="1266.6" font-size="14" font-weight="400" text-anchor="start">conventional system</text>
-<ellipse cx="490" cy="1261.6" rx="22" ry="10" fill="#d1fae5" stroke="#2e8b57"/>
-<text x="520" y="1266.6" font-size="14" font-weight="400" text-anchor="start">added by the smart system</text>
-<text x="740" y="1266.6" font-size="14" font-weight="400" text-anchor="start">Hollow arrow: generalisation (both staff roles are IT technicians)</text>
+<ellipse cx="270" cy="1319.2" rx="22" ry="10" fill="#dbeafe" stroke="#2563a8"/>
+<text x="300" y="1324.2" font-size="14" font-weight="400" text-anchor="start">conventional system</text>
+<ellipse cx="490" cy="1319.2" rx="22" ry="10" fill="#d1fae5" stroke="#2e8b57"/>
+<text x="520" y="1324.2" font-size="14" font-weight="400" text-anchor="start">added by the smart system</text>
+<text x="740" y="1324.2" font-size="14" font-weight="400" text-anchor="start">Hollow arrow: generalisation (both staff roles are IT technicians)</text>
 </svg>

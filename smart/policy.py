@@ -1,12 +1,17 @@
-"""Governance rules: may the AI be used, and is a suggestion good enough to show?"""
+"""Decision engine: may an article be shown, or must a person look at it first (SR-04)?"""
 import logging
 import math
+import random
 
+import baseline
 from db import connect
 from smart.adapter import RetrievalResult
-from smart.fallback import deterministic_fallback, manual_handoff
+from smart.fallback import manual_handoff
+from smart.retrieval import approved_articles
 
 log = logging.getLogger(__name__)
+
+HELD = 'A person from IT support checks this request before an article is shown.'
 
 
 def degraded():
@@ -22,27 +27,75 @@ def set_degraded(flag):
                      ('1' if flag else '0',))
 
 
-def decide(retriever, description, threshold):
-    """Suggest an approved article, or hand the ticket over to staff."""
-    if degraded():
-        return manual_handoff('AI degraded; human routing active')
+def ask_model(retriever, description):
+    """Return (result, None), or (None, explanation) if there is no usable answer."""
     try:
         result = retriever.retrieve(description)
         if not isinstance(result, RetrievalResult):
             raise ValueError('Unexpected adapter response')
         if result.error_status:
-            return deterministic_fallback(description, result.explanation)
+            return None, result.explanation
         score = result.raw_similarity
         if (type(result.article_id) is not int or result.article_id <= 0
                 or type(result.article_version) is not int or result.article_version <= 0
                 or type(score) not in (float, int) or not math.isfinite(score)
                 or not -1 <= score <= 1):
             raise ValueError('Invalid retrieval match')
+        return result, None
     except Exception:
         log.warning('Article retrieval failed', exc_info=True)
-        return deterministic_fallback(description, 'AI unavailable.')
-    if not score >= threshold:
-        return deterministic_fallback(description, similarity=score)
-    return {'status': 'solution_suggested', 'article_id': result.article_id,
-            'article_version': result.article_version, 'method': 'model',
-            'similarity': score, 'notice': None}
+        return None, 'AI unavailable.'
+
+
+def decide(retriever, description, threshold, previous_failures=0, spot_check_rate=0):
+    """Show a safe and certain article, or hold it back for human review."""
+    if degraded():
+        return manual_handoff('AI degraded; human routing active')
+    result, problem = ask_model(retriever, description)
+    rows = approved_articles()
+    rules = baseline.decide(description, rows)
+    by_rule = next((r for r in rows if r['id'] == rules['article_id']), None)
+    by_model = result and next((r for r in rows if (r['id'], r['version']) ==
+                                (result.article_id, result.article_version)), None)
+    certain = bool(by_model) and result.raw_similarity >= threshold
+
+    # The rules replace the model when it failed or is uncertain.
+    if certain:
+        article, method = by_model, 'model'
+    elif by_rule:
+        article, method = by_rule, 'rules'
+    else:
+        article, method = by_model, 'model' if by_model else None
+
+    reasons = []
+    if rules['rule'].startswith('S') and rules['rule'] != 'S7':
+        reasons.append('unsafe')
+    elif article and not baseline.is_low_risk(article):
+        reasons.append('unsafe')
+    if result and not certain:
+        reasons.append('low_confidence')
+    if rules['rule'] == 'S7' or previous_failures or (certain and by_rule and by_rule['id'] != by_model['id']):
+        reasons.append('contested')
+    if not article:
+        reasons.append('no_recommendation')
+    if not reasons and random.random() < spot_check_rate:
+        reasons.append('spot_check')
+
+    model_text = (f'Model: article {result.article_id}, similarity {result.raw_similarity:.2f}, '
+                  f'limit {threshold:.2f}.' if result else f'Model: {problem}')
+    explanation = (f"{model_text} Rules: {rules['rule']}, {rules['reason']}"
+                   f"{' (article %d)' % by_rule['id'] if by_rule else ''}. "
+                   f'Earlier failed solutions for the same text: {previous_failures}.')
+    similarity = result.raw_similarity if result else None
+    if not reasons:
+        return {'status': 'solution_suggested', 'article_id': article['id'],
+                'article_version': article['version'], 'method': method,
+                'similarity': similarity if method == 'model' else None,
+                'notice': None if method == 'model' else 'Suggested by the helpdesk rules.'}
+    notice = f'{problem} {HELD}' if problem else HELD
+    return dict(manual_handoff(notice, similarity), review=dict(
+        reasons=reasons, explanation=explanation, method=method, similarity=similarity,
+        article_id=article['id'] if article else None,
+        article_version=article['version'] if article else None,
+        confidence=result.calibrated_confidence if result else None,
+        model_version=result.model_version if result else None))

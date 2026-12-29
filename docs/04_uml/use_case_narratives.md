@@ -245,7 +245,7 @@ Two rules apply to all use cases:
 | Exception flows | 4a. Model and keyword rules both give no category: the ticket goes to the review queue without a suggestion. |
 | Postconditions | The ticket is classified or waits for review. A prediction record exists. |
 
-### UC-19 Review category suggestion
+### UC-19 Review AI suggestion
 
 | | |
 | --- | --- |
@@ -253,10 +253,10 @@ Two rules apply to all use cases:
 | Requirement | SR-04, SR-12 |
 | Trigger | A ticket is in the review queue. |
 | Preconditions | The agent is signed in. |
-| Main flow | 1. The system shows ticket, suggestion, confidence and reason.<br>2. The agent accepts the suggested category and priority.<br>3. The system saves category, priority and due time.<br>4. The system stores a labelled example and an audit entry and marks the review as done. |
-| Alternative flows | 2a. The agent corrects category or priority: the corrected values are saved, and the example contains both the suggested and the correct category. |
-| Exception flows | 2b. The category is not in the list: the decision is rejected and the ticket stays in the queue.<br>2c. Another agent has already reviewed the ticket: the second decision is rejected. |
-| Postconditions | The ticket is classified by a person. The labelled example can be used in UC-24. |
+| Main flow | 1. The system shows ticket, suggested article or category, confidence, explanation and routing reason.<br>2. The agent approves the suggestion and enters a reason.<br>3. The system saves the decision with the reason and marks the review as done.<br>4. For an article, the system shows it to the requester. For a category, it saves category, priority and due time and stores a labelled example. |
+| Alternative flows | 2a. The agent overrides the suggestion: another approved article or category is saved, or the ticket goes to the staff triage list.<br>2b. The agent requests information: the requester answers the question, and the ticket returns to the queue. |
+| Exception flows | 2c. The reason is missing: the decision is rejected.<br>2d. The article was changed or withdrawn: it cannot be approved.<br>2e. Another agent has already decided: the second decision is rejected. |
+| Postconditions | A person has decided, and the reason is stored. A labelled example can be used in UC-24. |
 
 ### UC-20 Get article recommendation
 
@@ -266,9 +266,9 @@ Two rules apply to all use cases:
 | Requirement | SR-05, SR-13 |
 | Trigger | UC-01 has saved a ticket. |
 | Preconditions | At least one approved article exists. |
-| Main flow | 1. The system sends the ticket text and approved article texts to the model.<br>2. The model returns similarity scores.<br>3. The best score reaches the threshold, so the system shows the article and stores the recommendation.<br>4. The requester marks the article as helpful.<br>5. The system saves the article steps as the solution, sets the status to resolved and continues with UC-12. |
-| Alternative flows | 3a. No score reaches the threshold: no article is shown and staff handle the ticket.<br>4a. The article is not helpful, or the requester asks for a person: the answer is saved as an input event and the ticket goes to the staff triage list with its support queue.<br>4b. The requester gives no feedback: the ticket stays open for staff. |
-| Exception flows | 1a. The AI is off, too slow or not available: the ticket stays saved, no article is shown and staff handle the ticket. |
+| Main flow | 1. The system sends the ticket text and approved article texts to the model.<br>2. The model returns similarity scores.<br>3. The best score reaches the threshold and no reason for a review applies, so the system shows the article and stores the recommendation.<br>4. The requester marks the article as helpful.<br>5. The system saves the article steps as the solution, sets the status to resolved and continues with UC-12. |
+| Alternative flows | 3a. The suggestion is uncertain, unsafe, contested or chosen for a spot check: no article is shown, and a person decides in UC-19.<br>4a. The article is not helpful, or the requester asks for a person: the answer is saved as an input event and the ticket goes to the staff triage list with its support queue.<br>4b. The requester gives no feedback: the ticket stays open for staff. |
+| Exception flows | 1a. The model is too slow or not available: a matching low-risk rule names the article. Without a rule, or if the AI is off, a person decides in UC-19. |
 | Postconditions | The ticket is resolved by an article or remains open for staff. |
 
 ### UC-21 View monitoring dashboard
@@ -322,3 +322,16 @@ Two rules apply to all use cases:
 | Alternative flows | 2a. One category dominates: an imbalance warning is shown with the proposal.<br>4a. The administrator rejects the update: examples and threshold stay unchanged. |
 | Exception flows | 5a. The update cannot be saved completely: all parts are undone and the old values stay active. |
 | Postconditions | The next cycle uses the approved update, or the previous values. |
+
+### UC-25 Approve high-stakes action
+
+| | |
+| --- | --- |
+| Actor | Administrator |
+| Requirement | SR-15 |
+| Trigger | An IT technician has requested a high-stakes action for a ticket and entered a reason. |
+| Preconditions | The administrator is signed in. The request is pending, and nothing has been changed. |
+| Main flow | 1. The system shows ticket number, action, requester of the action and reason.<br>2. The administrator approves the action and enters a reason.<br>3. The system saves the approval, runs the action and adds a history entry. |
+| Alternative flows | 2a. The administrator rejects the request with a reason: the action is not run. |
+| Exception flows | 2b. The reason is missing, or the administrator made the request: the decision is rejected.<br>2c. The request was already decided: the second decision is rejected.<br>3a. The action fails: all changes are undone and the request stays pending. |
+| Postconditions | The action was run with the approval of a second person, or nothing has changed. |

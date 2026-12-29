@@ -34,6 +34,9 @@ h2,h3{margin:.25em 0}#notice{color:#953520}a{color:#14588b}
 <label>Skills (select one or more)<select name="skills" multiple required></select></label>
 <label>Available<input type="checkbox" name="available" checked></label><button>Save technician</button></form>
 </section>
+<section id="actions" hidden><h3>High-stakes actions</h3>
+<p>Nothing runs before you approve it. Check the identity of the requester first.</p><div id="actionList"></div></section>
+<section id="reviews" hidden><h3>Review of AI suggestions</h3><nav id="reviewList"></nav><div id="reviewDetail" hidden></div></section>
 <div id="work" hidden>
 <form id="filters">
 <label>Status<select name="status"><option value="">All</option><option>open</option><option>closed</option></select></label>
@@ -48,4 +51,5 @@ h2,h3{margin:.25em 0}#notice{color:#953520}a{color:#14588b}
 </main>
 <script src="/static/session.js"></script>
 <script src="/static/desk.js"></script>
+<script src="/static/oversight.js"></script>
 </html>

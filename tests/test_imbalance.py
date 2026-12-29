@@ -55,7 +55,7 @@ def test_reference_file_fits_the_queues():
 
 @pytest.fixture
 def settings(tmp_path):
-    return Settings(database=tmp_path / 'test.db', imbalance_min_sample=5)
+    return Settings(database=tmp_path / 'test.db', imbalance_min_sample=5, spot_check_rate=0)
 
 
 def test_dashboard_reports_flags_from_real_submissions(student, manager):

@@ -27,7 +27,7 @@ class WordCountModel:
 
 @pytest.fixture
 def settings(tmp_path):
-    return Settings(database=tmp_path / 'test.db')
+    return Settings(database=tmp_path / 'test.db', spot_check_rate=0)  # No random results
 
 
 @pytest.fixture

@@ -21,7 +21,7 @@ cases = {
     "07": ("Prioritise ticket", RIGHT, 1, False),
     "08": ("Assign ticket", RIGHT, 2, False),
     "06": ("Classify ticket", RIGHT, 3.4, False),
-    "19": ("Review category suggestion", RIGHT, 4.8, True),
+    "19": ("Review AI suggestion", RIGHT, 4.8, True),
     "09": ("Work on ticket", RIGHT, 6, False),
     "11": ("Resolve ticket", RIGHT, 7, False),
     "10": ("Request more information", RIGHT, 8, False),
@@ -33,6 +33,7 @@ cases = {
     "22": ("Receive AI alarm", RIGHT, 13.8, True),
     "23": ("Approve AI recovery", RIGHT, 14.7, True),
     "24": ("Decide on learning update", RIGHT, 15.6, True),
+    "25": ("Approve high-stakes action", RIGHT, 16.5, True),
 }
 # name: (x, y, label lines, use cases joined by a straight line)
 actors = {
@@ -41,7 +42,7 @@ actors = {
     "A": (1370, TOP+2.2*STEP, ["Helpdesk agent"], "05 07 08 06 19"),
     "T": (1370, TOP+7*STEP, ["Support technician"], "09 11 10"),
     "IT": (1550, TOP+4.6*STEP, ["IT technician"], ""),
-    "M": (1370, TOP+12.4*STEP, ["Administrator"], "13 14 15 16 21 22 23 24"),
+    "M": (1370, TOP+12.4*STEP, ["Administrator"], "13 14 15 16 21 22 23 24 25"),
 }
 relations = [("01", "03", "include"), ("02", "01", "extend"), ("20", "01", "extend"),
              ("18", "06", "extend"), ("19", "18", "extend")]
@@ -70,7 +71,7 @@ def build():
         out.append(f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" {extra}>'
                    f'{escape(value)}</text>')
 
-    bottom = TOP+16.4*STEP
+    bottom = TOP+17.3*STEP
     text(800, 36, "HelpWise AI: use case diagram", 24, 700)
     out.append(f'<rect x="235" y="60" width="990" height="{bottom-60}" rx="6" '
                'fill="#ffffff" stroke="#19334a" stroke-width="2"/>')
@@ -104,6 +105,13 @@ def build():
         vertical = abs(x1-x2) < 5
         text((x1+x2)/2+(42 if vertical else 0), (y1+y2)/2+(4 if vertical else -9),
              f"«{kind}»", 13)
+
+    # UC-19 also extends UC-20. The line runs below UC-18.
+    x1, y1 = edge("19", MID, centre("19")[1]+60)
+    x2, y2 = edge("20", MID, centre("19")[1]+60)
+    path(f"M{x1:.1f} {y1:.1f} L{MID} {centre('19')[1]+45} L{x2:.1f} {y2:.1f}",
+         'stroke-dasharray="7 5" marker-end="url(#open)"')
+    text(MID, centre("19")[1]+64, "«extend»", 13)
 
     for key, (name, _, _, smart) in cases.items():
         x, y = centre(key)

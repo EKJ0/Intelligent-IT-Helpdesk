@@ -35,7 +35,10 @@
     Check official university guidance before acting on a suggestion.</p>
     <section class="panel"><h2>1. Submit IT incident</h2><textarea id="issue">My university VPN disconnects every five minutes.</textarea>
     <p><button onclick="ticket()">Submit ticket</button></p><pre id="ticketOut">Submit a ticket to see a recommendation.</pre></section>
-    <section class="panel"><h2>2. Report feedback</h2><p>Ticket ID <input type="number" id="ticketId" min="1" value="1"></p>
+    <section class="panel"><h2>2. Follow up</h2><p>Ticket ID <input type="number" id="ticketId" min="1" value="1">
+    <button onclick="check()">Check ticket</button></p><pre id="stateOut" role="status">Some requests are checked by a person first. Look here for the result.</pre>
+    <p><label>Answer to a question from IT staff <input id="answer"></label> <button onclick="sendAnswer()">Send answer</button></p>
+    <h3>Report feedback</h3>
     <button onclick="feedback('helpful')">Solution worked</button><button onclick="feedback('failed')">Solution failed</button><button onclick="feedback('needs_human')">I need a person</button>
     <p><label>Comment (optional) <input id="feedbackComment"></label></p>
     <pre id="feedbackOut" role="status">One answer per ticket. If the solution failed or you need a person, the ticket goes to IT staff.</pre></section>
@@ -69,6 +72,18 @@
         if (result.ticket_id) form.reset();
     };
     async function ticket(){let d=await call('/api/tickets','POST',{description:document.getElementById('issue').value});document.getElementById('ticketOut').textContent=JSON.stringify(d,null,2);if(d.ticket_id)document.getElementById('ticketId').value=d.ticket_id}
+    async function check(){
+        const d = await call('/api/tickets/' + document.getElementById('ticketId').value);
+        document.getElementById('stateOut').textContent = d.error || (d.article ? d.article.title + '\n' + d.article.content :
+            d.question ? 'Question from IT staff: ' + d.question :
+            d.review === 'pending' ? 'A person from IT support is checking your request.' :
+            d.status === 'resolved' ? 'The ticket is resolved.' : 'Your ticket is with IT staff. Follow it in the ticket desk.');
+    }
+    async function sendAnswer(){
+        const d = await call('/api/tickets/' + document.getElementById('ticketId').value + '/information', 'POST',
+            {answer: document.getElementById('answer').value});
+        document.getElementById('stateOut').textContent = d.error || 'Answer sent. A person will check it.';
+    }
     async function feedback(value){let id=document.getElementById('ticketId').value;let d=await call('/api/tickets/'+id+'/feedback','POST',{outcome:value,comment:document.getElementById('feedbackComment').value});
         document.getElementById('feedbackOut').textContent = d.error || {
             resolved: 'Thank you. The ticket is resolved.', closed: 'Thank you. The ticket is closed.',

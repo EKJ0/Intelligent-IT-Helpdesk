@@ -14,7 +14,7 @@
 
 1. Validate the request. Reject missing, non-text or short descriptions (fewer than 15 trimmed characters). The conventional form also validates contact fields. Invalid submissions produce no ticket or signal.
 2. [signals.py](../signals.py) masks recognizable secrets before storage. [tickets.py](../tickets.py) and [lifecycle.py](../lifecycle.py) write one submission event in the ticket transaction. A unique index prevents a second submission event for that ticket.
-3. For the authenticated AI demo, [app.py](../app.py) passes only the sanitized description to the existing recommendation policy. The initial ticket is saved as escalated before inference so model failure cannot lose the request. A successful decision updates that ticket. If only redaction markers remain, retrieval is skipped.
+3. For the authenticated AI demo, [app.py](../app.py) passes only the sanitized description to the existing recommendation policy. The initial ticket is saved as escalated with a waiting [review](09_human_oversight.md) before inference, so model failure cannot lose the request. A successful decision updates that ticket. If only redaction markers remain, retrieval is skipped.
 4. Conventional submissions run the [offline baseline](06_baseline.md) independently. A redaction marker retains the S1 security handoff. The conventional form never invokes the model.
 5. Accepted feedback adds a signal in the same transaction as the outcome. A failed recommendation or a request for a person hands the demo ticket to the staff desk ([details](08_feedback_and_balance.md)). A rejected staff solution reopens the conventional ticket. Both contribute to later failure counts. No automatic retry, retraining or scoring change occurs. Missing feedback is unknown.
 

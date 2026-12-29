@@ -62,7 +62,7 @@ These states describe the manual process. Resolution records a proposed fix. Clo
 
 The [Flask prototype](../app.py) uses all-MiniLM-L6-v2 to match descriptions to approved articles by meaning. This can reduce repeated searches when users describe familiar symptoms in different words. Similarity alone cannot establish the cause or urgency of a fault.
 
-The prototype records a qualifying match as `solution_suggested`. Helpful feedback changes it to `resolved`. Failed feedback, a weak match or unavailable recommendations lead to `escalated` for human review. The prototype currently assigns a fixed VPN category and implements only part of the manual lifecycle.
+The prototype records a qualifying match as `solution_suggested`. Helpful feedback changes it to `resolved`. A weak, risky or contested match stays `escalated` until a person has reviewed it. Failed feedback hands the ticket to staff. The prototype currently assigns a fixed VPN category and implements only part of the manual lifecycle.
 
 Staff remain responsible for classification, priority, assignment, sensitive decisions and complex diagnosis. They also review misleading suggestions and decide which guidance to approve.
 

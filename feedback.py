@@ -57,13 +57,15 @@ def submit(ticket_id, owner, data):
                 support_queue=ticket['support_queue'])
 
 
-def hand_over(db, ticket, owner, reason):
+def hand_over(db, ticket, owner, reason, author=None):
     """Move an AI demo ticket into the triage queue of the staff desk."""
     account = db.execute('SELECT name FROM accounts WHERE email=?', (owner,)).fetchone()
     db.execute('INSERT INTO requesters(email,name) VALUES (?,?) ON CONFLICT(email) DO NOTHING',
                (owner, account['name']))
     # The category came from the article that did not help, so staff classify again.
-    db.execute('UPDATE tickets SET requester_email=?,name=?,category_id=NULL WHERE id=?',
+    db.execute("UPDATE tickets SET requester_email=?,name=?,category_id=NULL,status='open' WHERE id=?",
                (owner, account['name'], ticket['id']))
-    event(db, ticket['id'], owner, 'handover', reason, ticket['status'], 'open')
+    db.execute("""UPDATE reviews SET status='withdrawn' WHERE ticket_id=?
+                  AND status IN ('pending','waiting_for_requester')""", (ticket['id'],))
+    event(db, ticket['id'], author or owner, 'handover', reason, ticket['status'], 'open')
     notify(db, ticket['id'], owner, 'A person from IT support will handle your request.')

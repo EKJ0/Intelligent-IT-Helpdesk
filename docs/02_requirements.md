@@ -148,7 +148,7 @@ These requirements are not part of the conventional system and do not count towa
 | SR-01 | Record the trigger, its source and derived signals for each ticket sent to the AI component. | DFD 2.1, assignment item 6 | FR-01, FR-12 |
 | SR-02 | Suggest a category with a confidence value, without sending name, email or phone fields to the model. | DFD 2.2, assignment item 7 | FR-06 |
 | SR-03 | Use keyword rules when the model is off, too slow or not available. | DFD 2.3, assignment item 7 | FR-06, FR-07 |
-| SR-04 | Send suggestions with low confidence to a human review queue. | DFD 2.4, 2.6, assignment item 7 | FR-06 |
+| SR-04 | Send suggestions that are uncertain, unsafe, contested or chosen for a spot check to a human review queue. | DFD 2.4, 2.6, assignment item 7 | FR-06 |
 | SR-05 | Suggest an approved knowledge base article for a ticket. This exists in the prototype but not yet in the diagrams. | [app.py](../app.py), PF | FR-11 |
 | SR-06 | Warn the IT manager when one category dominates the labelled examples. | DFD 9.2, assignment item 6 | FR-13 |
 | SR-07 | Use corrections and reopened tickets to prepare an update for the next cycle. | DFD 9.1, 9.3, 9.5, assignment item 8 | FR-12 |
@@ -159,14 +159,17 @@ These requirements are not part of the conventional system and do not count towa
 | SR-12 | Record AI-related decisions, updates and safety actions in an audit log. | DFD D11, assignment item 10 | None |
 | SR-13 | Save the requester's answer to a recommended article as an input event, and hand the ticket to staff if the article failed or a person is requested. | Assignment item 6, UC-20 | FR-12 |
 | SR-14 | Warn the IT manager when new tickets are spread unevenly over categories or channels. | Assignment item 6 | FR-15 |
+| SR-15 | Keep high-stakes or irreversible actions pending until a second person approves them with a written reason. | Assignment item 7 | None |
 
 [SR-13 and SR-14](08_feedback_and_balance.md) are built and tested in [test_feedback.py](../tests/test_feedback.py) and [test_imbalance.py](../tests/test_imbalance.py).
 
 [SR-01 input acquisition](07_input_acquisition.md) records submission and feedback events with derived counts. [Signal tests](../tests/test_signals.py) cover the inputs and redaction boundary.
 
-**Status of SR-03:** the rules exist as a separate [rule-based baseline](06_baseline.md) that names an article or a support queue, tested in [test_baseline.py](../tests/test_baseline.py). The automatic switch from the model to these rules is not built yet.
+**Status of SR-03:** the rules exist as a separate [rule-based baseline](06_baseline.md) that names an article or a support queue, tested in [test_baseline.py](../tests/test_baseline.py). The AI demo switches to these rules when the model fails, is too slow or is uncertain.
 
-**Decision still open:** the smart diagrams save a confident category suggestion automatically, while the problem framing says that staff remain responsible for classification. The team must choose one rule before SR-02 and SR-04 are built.
+**Status of SR-04 and SR-15:** the review queue for article suggestions and the approval of high-stakes actions are built and described in [human oversight](09_human_oversight.md). They are tested in [test_oversight.py](../tests/test_oversight.py). The review of category suggestions follows with SR-02.
+
+**Decision still open:** the smart diagrams save a confident category suggestion automatically, while the problem framing says that staff remain responsible for classification. The team must choose one rule before SR-02 is built.
 
 ## 7. Security requirements
 

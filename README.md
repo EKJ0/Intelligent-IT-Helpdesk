@@ -1,6 +1,6 @@
 # HelpWise AI
 
-HelpWise AI is a university IT helpdesk prototype for the course Smart Information Systems Engineering. It suggests an approved knowledge base article for an IT problem and hands the ticket to staff when no suitable article is found.
+HelpWise AI is a university IT helpdesk prototype for the course Smart Information Systems Engineering. It suggests an approved knowledge base article for an IT problem and lets a person decide when the suggestion is uncertain or risky.
 
 **This is an educational prototype. It is not suitable for real support work.**
 
@@ -18,7 +18,7 @@ pip install -r requirements.txt -r requirements-test.txt
 python app.py
 ```
 
-Open http://127.0.0.1:5000. The conventional form works offline. The first AI demo ticket downloads the pretrained model from Hugging Face unless it is already cached. If the model cannot be loaded, tickets are still saved and escalated to staff.
+Open http://127.0.0.1:5000. The conventional form works offline. The first AI demo ticket downloads the pretrained model from Hugging Face unless it is already cached. If the model cannot be loaded, tickets are still saved. Fixed rules or a person then take over.
 
 ### Settings
 
@@ -46,7 +46,7 @@ Each record has a stable positive integer `id`, `category`, `title`, `content`, 
 2. From the repository root run `flask --app app import-articles`. To import a subset, use `flask --app app import-articles --source updates.json` with a JSON list. Identical records are skipped. A malformed record, duplicate ID, downgrade or changed record without a higher version rejects the whole batch.
 3. Sign in as the manager and select **Rebuild article index** on the home page to force a fresh encoding. The result shows the number of approved articles indexed in that worker. This action reads SQLite and cannot import files or grant approval.
 
-Workers compare approved SQLite rows with their cached snapshot on each retrieval. A change triggers a refresh before matching. If encoding fails, times out or produces no qualifying match, the demo tries the deterministic rules. A single eligible rule can suggest an approved article with a null similarity. Otherwise staff receive the ticket. Explicit degraded mode always routes to staff.
+Workers compare approved SQLite rows with their cached snapshot on each retrieval. A change triggers a refresh before matching. If encoding fails, times out or produces no qualifying match, the demo tries the deterministic rules. A single eligible rule can suggest an approved article with a null similarity. Otherwise the ticket enters the [review queue](docs/09_human_oversight.md). Explicit degraded mode always routes to staff.
 
 `SemanticAdapter.retrieve(description)` takes redacted issue text and returns an immutable `RetrievalResult`. The catalog callback supplies approved rows ordered by ID. The result includes the article ID and version, raw cosine similarity in [-1, 1], explanation, model identifier with Hub revision when available, elapsed milliseconds and error status. Calibrated confidence stays null because there is no fitted calibrator. Policy applies the similarity threshold separately. A failure returns no article or score and one of `missing_input`, `unavailable`, `timeout`, `no_match` or `invalid_output`.
 
@@ -81,6 +81,9 @@ HelpWise uses its own local accounts. **It is not connected to a university sign
 | Classify and assign | No | No | Yes | No | No |
 | Note, question, resolve | No | No | No | Assigned | No |
 | AI article demo, feedback on articles | No | Own | No | No | No |
+| Review AI suggestions | No | No | Yes | No | No |
+| Request a high-stakes action | No | No | Yes | Assigned | No |
+| Approve a high-stakes action | No | No | No | No | Yes |
 | Categories, rules, technicians | No | No | Read categories and rules | No | Yes |
 | Monitoring, AI off and recovery | No | No | No | No | Yes |
 
@@ -101,7 +104,13 @@ pip install -c requirements.txt Flask python-dotenv
 python app.py
 ```
 
-In this installation the AI demo hands every ticket to staff.
+In this installation the AI demo uses the rules or sends the ticket to the review queue.
+
+## Human oversight
+
+The AI demo shows an article directly only if the suggestion is certain and low-risk. Uncertain, unsafe and contested suggestions and a random 10% of the others wait in a review queue. The helpdesk approves, overrides or asks a question, always with a written reason. The requester can look up the result with **Check ticket** on the start page.
+
+Unlocking a HelpWise account and erasing the text of a ticket need a request by a technician and the approval of an administrator. Details are in [docs/09_human_oversight.md](docs/09_human_oversight.md).
 
 ## Solution feedback and balance of new tickets
 
@@ -123,14 +132,16 @@ The structure follows the [smart architecture](docs/05_smart_architecture.md).
 | `signals.py` | [SISE item 6 input acquisition](docs/07_input_acquisition.md), secret redaction and ticket event counts |
 | `baseline.py`, `baseline_rules.json` | Rule-based advice without AI: approved article or support queue |
 | `feedback.py` | Answers to recommended articles and the next action |
+| `oversight.py`, `static/oversight.js` | Routes and page parts for reviews and approvals |
+| `approvals.py` | High-stakes actions that wait for a second person |
 | `desk.py`, `lifecycle.py` | Desk API, reference data and conventional lifecycle decisions |
 | `templates/desk.html`, `static/desk.js` | Role-specific ticket workspace |
 | `smart/adapter.py`, `smart/retrieval.py` | Pretrained semantic adapter and approved SQLite catalog |
-| `smart/policy.py` | Governance: AI on or off, similarity threshold, decision |
-| `smart/fallback.py` | Rule-based suggestions and handoff to staff |
+| `smart/policy.py` | Decision engine: show an article or send it to human review, AI on or off |
+| `smart/fallback.py` | Handoff to a person without a suggestion |
 | `smart/monitoring.py` | Alarm rules, demo cycles and dashboard data |
 | `smart/imbalance.py`, `input_reference.json` | Balance check of incoming tickets and expected shares |
-| `smart/review.py` | Governance: decisions by a person, today only the demo recovery |
+| `smart/review.py` | Review queue, decisions by a person and the demo recovery |
 | `templates/index.html`, `templates/login.html`, `static/session.js` | Start page, sign-in page and sign-out |
 | `knowledge_base.json` | Versioned demo articles and approval flags |
 | `tests/` | Automated tests |
@@ -189,14 +200,20 @@ Paths below start with `/api/desk`. Sign in first with `POST /api/auth/login` an
 
 ## Demo endpoints
 
-All endpoints except `/health` need sign-in: the ticket endpoints as student or staff member, the others as administrator.
+All endpoints except `/health` need sign-in: the ticket endpoints as student or staff member, reviews as helpdesk agent, the others as administrator. `POST /api/actions` is for the helpdesk or the assigned technician.
 
 | Endpoint | Purpose |
 | --- | --- |
-| `POST /api/tickets` with `{"description": "..."}` | Suggest an article or escalate the ticket |
+| `POST /api/tickets` with `{"description": "..."}` | Suggest an article or send the ticket to human review (`"review": "pending"`) |
+| `GET /api/tickets/<id>` | State of an own AI ticket with a question or the released article |
+| `POST /api/tickets/<id>/information` with `{"answer": "..."}` | Answer a question of the reviewer |
+| `GET /api/reviews`, `GET /api/reviews/<id>` | Open reviews (`?status=closed` for finished ones) or one review with all details |
+| `POST /api/reviews/<id>/approve`, `/override` or `/request_information` | Decide with `reason`. Override accepts `article_id`, request_information needs `question`. |
+| `POST /api/actions` with `ticket_id`, `action` and `reason` | Request `unlock_account` or `erase_ticket_text` |
+| `GET /api/actions`, `POST /api/actions/<id>/approve` or `/reject` | List requests or decide with `reason` |
 | `POST /api/tickets/<id>/feedback` with `{"outcome": "helpful"}`, `"failed"` or `"needs_human"`, optional `comment` | Save one answer and carry out the next action, also for articles from the support form |
 | `POST /api/articles/rebuild` | Rebuild the approved article index (manager session and CSRF token required) |
-| `GET /api/dashboard` | Ticket counts, balance of incoming tickets, demo monitoring values and alarms |
+| `GET /api/dashboard` | Ticket counts, open reviews and approvals, balance of incoming tickets, demo monitoring values and alarms |
 | `POST /api/demo/evaluate` | Load six **invented** cycles and switch recommendations off |
 | `POST /api/demo/recover` | Switch recommendations on again (demo only) |
 | `GET /health` | Application status |
@@ -208,5 +225,5 @@ All endpoints except `/health` need sign-in: the ticket endpoints as student or 
 3. A similarity of 0.70 is not a 70% chance of being correct. The threshold has not been validated.
 4. Conventional classification uses staff decisions. Demo tickets use the matched article category when available and otherwise remain unclassified.
 5. Feedback is stored, but the system does not learn from it yet.
-6. An AI demo ticket without an article reaches the staff desk only after the requester asks for a person. The full form always reaches staff.
+6. AI demo tickets wait in the review queue and reach the staff ticket list only when a reviewer or the requester asks for it. The full form always reaches the ticket list.
 7. Do not enter passwords or real personal data.

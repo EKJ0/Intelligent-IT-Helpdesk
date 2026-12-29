@@ -31,6 +31,12 @@ def matches(text, rule):
             and not contains(text, rule.get('none', [])))
 
 
+def is_low_risk(article):
+    """True if the team judged exactly this version of the article as low risk."""
+    return any((r['article_id'], r['article_version'], r['title']) ==
+               (article['id'], article['version'], article['title']) for r in RULES['article_rules'])
+
+
 def decide(text, articles):
     """Choose one approved article or a human support queue.
 

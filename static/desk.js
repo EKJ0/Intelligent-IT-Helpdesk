@@ -138,6 +138,7 @@ async function show(id) {
             await api(endpoint.startsWith('/') ? endpoint : path + '/' + endpoint, {...data, ...fixed});
             await refresh();
             await show(id);
+            if (endpoint === '/api/actions') $('#notice').textContent = 'Request saved. An administrator must approve it.';
         });
     }
     if (role === 'agent' && !t.technician_id && t.status === 'open') {
@@ -161,6 +162,11 @@ async function show(id) {
             action('Ask requester', 'question', ['text']);
             action('Resolve', 'resolve', ['cause','solution_steps']);
         }
+    }
+    if (role === 'agent' || role === 'technician') {
+        // These only create a request. An administrator must approve it.
+        action('Request: unlock HelpWise account', '/api/actions', ['reason'], {ticket_id: id, action: 'unlock_account'});
+        action('Request: erase ticket text', '/api/actions', ['reason'], {ticket_id: id, action: 'erase_ticket_text'});
     }
     if (role === 'requester' && t.article_id && !t.feedback && t.status === 'open' && !t.technician_id) {
         const url = '/api/tickets/' + id + '/feedback';

@@ -22,6 +22,7 @@ class Settings:
     database: Path = ROOT / 'helpwise.db'
     model_name: str = 'sentence-transformers/all-MiniLM-L6-v2'
     similarity_threshold: float = 0.70  # Illustrative: validate before use in production
+    spot_check_rate: float = 0.10  # Share of certain suggestions that a person checks first
     # Balance check of incoming tickets (SR-14). Team choices, see docs/08_feedback_and_balance.md.
     imbalance_min_sample: int = 50
     imbalance_window_days: int = 30
@@ -42,6 +43,11 @@ class Settings:
         https_only = env.get('HELPWISE_HTTPS_ONLY') or '0'
         if https_only not in ('0', '1'):
             raise ValueError('HELPWISE_HTTPS_ONLY must be 0 or 1')
+        threshold = _number('HELPWISE_SIMILARITY_THRESHOLD', cls.similarity_threshold, float)
+        spot_check_rate = _number('HELPWISE_SPOT_CHECK_RATE', cls.spot_check_rate, float)
+        if not 0 < threshold <= 1 or not 0 <= spot_check_rate <= 1:
+            raise ValueError('HELPWISE_SIMILARITY_THRESHOLD must be above 0 and at most 1, '
+                             'HELPWISE_SPOT_CHECK_RATE from 0 to 1')
         min_sample = _number('HELPWISE_IMBALANCE_MIN_SAMPLE', cls.imbalance_min_sample, int)
         window_days = _number('HELPWISE_IMBALANCE_WINDOW_DAYS', cls.imbalance_window_days, int)
         max_excess = _number('HELPWISE_IMBALANCE_MAX_EXCESS', cls.imbalance_max_excess, float)
@@ -56,8 +62,8 @@ class Settings:
             https_only=https_only == '1',
             database=Path(env.get('HELPWISE_DB') or cls.database),
             model_name=env.get('HELPWISE_MODEL') or cls.model_name,
-            similarity_threshold=_number('HELPWISE_SIMILARITY_THRESHOLD',
-                                         cls.similarity_threshold, float),
+            similarity_threshold=threshold,
+            spot_check_rate=spot_check_rate,
             host=env.get('HELPWISE_HOST') or cls.host,
             port=_number('HELPWISE_PORT', cls.port, int),
         )
