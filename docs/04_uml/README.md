@@ -57,8 +57,8 @@ An included use case always runs as part of the other one. An extending use case
 | UC-17 Sign in | All users | SEC-01 to SEC-04, needed for FR-04, FR-09, FR-12 | C 1.1 | SD-1 |
 | UC-18 Get category suggestion | AI model (supporting) | SR-01, SR-02, SR-03 | S 2.1, 2.2, 2.3, 2.4, 2.5 | SD-3 |
 | UC-19 Review category suggestion | Helpdesk agent | SR-04, SR-12 | S 2.6 | SD-3 |
-| UC-20 Get article recommendation | University student / staff | SR-05 | Missing, see G1 | SD-4 |
-| UC-21 View monitoring dashboard | Administrator | SR-09 | S 8.1, 8.5 | |
+| UC-20 Get article recommendation | University student / staff | SR-05, SR-13 | Missing, see G1 | SD-4 |
+| UC-21 View monitoring dashboard | Administrator | SR-09, SR-14 | S 8.1, 8.5 | |
 | UC-22 Receive AI alarm | Administrator | SR-10, SR-12 | S 8.2, 8.3, 8.4 | |
 | UC-23 Approve AI recovery | Administrator | SR-11, SR-12 | S 8.6 | |
 | UC-24 Decide on learning update | Administrator | SR-06, SR-07, SR-08, SR-12 | S 9.1, 9.2, 9.3, 9.4, 9.5 | |
@@ -112,6 +112,9 @@ Each class is one planned SQLite table, and D1 to D11 are the data stores of the
 | Prediction 1 to 0..1 ReviewItem | Only predictions with low confidence are reviewed. |
 | Ticket 0..1 to 0..* LabelledExample | Starting examples do not come from a ticket. |
 | Ticket 1 to 0..1 Recommendation | At most one article is recommended for each ticket. |
+| Ticket 1 to 0..* Signal | Submission and feedback are separate input events. Older tickets have none. |
+| Signal 1 to 0..1 Feedback | An answer is one input event. `ticket_id` is unique in Feedback, so each ticket accepts one answer. |
+| Recommendation 0..1 to 0..1 Feedback | A person can be requested although no article was found. |
 
 Sessions are not stored in the database. The table Account holds a session version, and signing out changes it, so older cookies stop working. Account has no foreign key. It is matched by email with the requester or technician record.
 
@@ -124,7 +127,7 @@ A changed table can be added to the existing prototype database only with a migr
 | Status `solution_suggested` | Status open with a Recommendation |
 | Status `escalated` | Status open, handled by staff |
 | Status `resolved` | Status resolved |
-| Ticket fields `article_id`, `similarity`, `feedback` | Recommendation |
+| Ticket fields `article_id`, `similarity`, `feedback` | Recommendation and Feedback. Both tables exist now, the ticket fields remain for older data. |
 | Tables `evaluations`, `alerts` | CycleMeasure and AuditEntry |
 
 ## Consistency with the DFDs
@@ -144,6 +147,7 @@ A changed table can be added to the existing prototype database only with a migr
 | G7 | A category that was saved automatically cannot be corrected in the smart DFDs, so wrong confident suggestions are never recorded. | Not solved here, team decision needed |
 | G8 | Process C 1.1 receives a sign-in assertion from the university and reads no store. The implemented sign-in uses local accounts. | UC-17, SD-1 and the class Account show the local sign-in |
 | G9 | Process C 1.0 has no step that names a support queue or shows an article by fixed rules. | SD-2 and the Ticket fields `support_queue` and `baseline_rule` |
+| G10 | The smart DFDs do not show the answer to an article, the request for a person or the balance check of new tickets. | SD-4, UC-20, UC-21 and the classes Signal and Feedback |
 
 **Assumption.** The models follow the smart DFDs: a confident category is saved automatically, and a person decides in all other cases. The [problem framing](../01_problem_framing.md) still says that staff are responsible for classification. This point is open in the requirements and must be confirmed by the team.
 

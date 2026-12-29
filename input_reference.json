@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "basis": "Team assumption: equal shares. Not measured at a university.",
+  "category": {
+    "VPN": 1, "Network": 1, "Email": 1, "Moodle": 1, "Microsoft Teams": 1, "Printer": 1, "Software": 1,
+    "IT security and accounts": 1, "General IT support": 1
+  },
+  "channel": {"desk": 1, "ai_demo": 1}
+}

@@ -75,7 +75,16 @@ def init_db(path):
         legacy_articles = bool(article_columns) and 'version' not in article_columns
         if legacy_articles:
             rename += 'ALTER TABLE articles RENAME TO original_articles;'
+        signals = conn.execute("SELECT sql FROM sqlite_master WHERE name='signals'").fetchone()
+        old_signals = signals and 'human_requested' not in signals['sql']
+        if old_signals:
+            # SQLite cannot change a CHECK rule, so the table is created again.
+            rename += ('ALTER TABLE signals RENAME TO original_signals;'
+                       'DROP INDEX IF EXISTS submission_signal;DROP INDEX IF EXISTS incident_signals;')
         conn.executescript('BEGIN IMMEDIATE;' + rename + schema)
+        if old_signals:
+            conn.execute('INSERT INTO signals SELECT * FROM original_signals')
+            conn.execute('DROP TABLE original_signals')
         if legacy_articles:
             # Recreate the old table so omitted approval defaults to a draft.
             conn.execute('''INSERT INTO articles(id,category,title,content,approved)

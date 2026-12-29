@@ -155,9 +155,26 @@ class "Recommendation" as Recommendation <<smart>> {
   id : integer {PK}
   ticket_id : integer {FK}
   article_id : integer {FK}
-  similarity : real
-  feedback : text [0..1]
+  article_version : integer
+  method : Method
+  similarity : real [0..1]
   created_at : datetime
+}
+class "Signal" as Signal <<smart>> {
+  id : integer {PK}
+  ticket_id : integer {FK}
+  source : text
+  event_type : text
+  occurred_at : datetime
+}
+class "Feedback" as Feedback <<smart>> {
+  id : integer {PK}
+  ticket_id : integer {FK}
+  recommendation_id : integer [0..1] {FK}
+  signal_id : integer {FK}
+  outcome : text
+  comment : text
+  next_action : text
 }
 enum TicketStatus {
   open
@@ -196,6 +213,9 @@ Ticket "0..1" -- "0..*" Audit : is logged in >
 Category "1" -- "0..*" Article : groups >
 Ticket "1" -- "0..1" Recommendation : receives >
 Article "1" -- "0..*" Recommendation : is used in >
+Ticket "1" -- "0..*" Signal : triggers >
+Recommendation "0..1" -- "0..1" Feedback : is answered by >
+Signal "1" -- "0..1" Feedback : records >
 Measure -[hidden]- Setting
 Setting -[hidden]- Account
 @enduml

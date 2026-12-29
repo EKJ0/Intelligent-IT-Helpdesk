@@ -36,8 +36,9 @@
     <section class="panel"><h2>1. Submit IT incident</h2><textarea id="issue">My university VPN disconnects every five minutes.</textarea>
     <p><button onclick="ticket()">Submit ticket</button></p><pre id="ticketOut">Submit a ticket to see a recommendation.</pre></section>
     <section class="panel"><h2>2. Report feedback</h2><p>Ticket ID <input type="number" id="ticketId" min="1" value="1"></p>
-    <button onclick="feedback('helpful')">Solution worked</button><button onclick="feedback('failed')">Solution failed</button>
-    <pre id="feedbackOut">Feedback changes ticket state.</pre></section>
+    <button onclick="feedback('helpful')">Solution worked</button><button onclick="feedback('failed')">Solution failed</button><button onclick="feedback('needs_human')">I need a person</button>
+    <p><label>Comment (optional) <input id="feedbackComment"></label></p>
+    <pre id="feedbackOut" role="status">One answer per ticket. If the solution failed or you need a person, the ticket goes to IT staff.</pre></section>
     {% endif %}
     {% if user and user.role == "manager" %}
     <section class="panel"><h2>Demo knowledge base</h2>
@@ -46,7 +47,8 @@
     <p id="indexResult" role="status"></p></section>
     <section class="panel"><h2>Monitoring dashboard</h2>
     <button onclick="dashboard()">Refresh dashboard</button><button onclick="simulate()">Run synthetic drift scenario</button>
-    <button onclick="recover()">Admin: acknowledge and recover (demo)</button><pre id="dashOut"></pre></section>
+    <button onclick="recover()">Admin: acknowledge and recover (demo)</button><h3>Balance of incoming tickets</h3><pre id="balanceOut" role="status"></pre>
+    <h3>All monitoring data</h3><pre id="dashOut"></pre></section>
     {% endif %}
     <script src="/static/session.js"></script>
     <script>
@@ -67,14 +69,28 @@
         if (result.ticket_id) form.reset();
     };
     async function ticket(){let d=await call('/api/tickets','POST',{description:document.getElementById('issue').value});document.getElementById('ticketOut').textContent=JSON.stringify(d,null,2);if(d.ticket_id)document.getElementById('ticketId').value=d.ticket_id}
-    async function feedback(value){let id=document.getElementById('ticketId').value;let d=await call('/api/tickets/'+id+'/feedback','POST',{outcome:value});document.getElementById('feedbackOut').textContent=JSON.stringify(d,null,2)}
+    async function feedback(value){let id=document.getElementById('ticketId').value;let d=await call('/api/tickets/'+id+'/feedback','POST',{outcome:value,comment:document.getElementById('feedbackComment').value});
+        document.getElementById('feedbackOut').textContent = d.error || {
+            resolved: 'Thank you. The ticket is resolved.', closed: 'Thank you. The ticket is closed.',
+            handed_to_staff: 'Your ticket is now with IT staff. Follow it in the ticket desk.',
+            kept_in_queue: 'Your answer is saved. The ticket stays with IT staff.'
+        }[d.next_action] + ' Support queue: ' + d.support_queue}
     async function rebuildArticles(){
         const output = document.getElementById('indexResult');
         output.textContent = 'Building index...';
         const result = await call('/api/articles/rebuild','POST',{});
         output.textContent = result.error || result.indexed + ' approved demo articles indexed.';
     }
-    async function dashboard(){document.getElementById('dashOut').textContent=JSON.stringify(await call('/api/dashboard'),null,2)}
+    async function dashboard(){
+        const data = await call('/api/dashboard');
+        document.getElementById('dashOut').textContent = JSON.stringify(data, null, 2);
+        const b = data.input_balance;
+        document.getElementById('balanceOut').textContent = ['category', 'channel'].map(name => {
+            const flags = b[name].flags.map(f => f.group + ' ' + f.type.replace('_', ' ')).join(', ');
+            return name + ': ' + b[name].status.replaceAll('_', ' ') + ' (' + b[name].sample_size + ' tickets, minimum ' +
+                b.min_sample + ')' + (flags ? '\n  Flags: ' + flags : '');
+        }).join('\n') + '\nLast ' + b.window_days + ' days. Reference: ' + b.reference;
+    }
     async function simulate(){document.getElementById('dashOut').textContent=JSON.stringify(await call('/api/demo/evaluate','POST',{}),null,2)}
     async function recover(){document.getElementById('dashOut').textContent=JSON.stringify(await call('/api/demo/recover','POST',{}),null,2)}
     if (document.getElementById('dashOut')) dashboard();

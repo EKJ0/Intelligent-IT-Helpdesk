@@ -61,9 +61,9 @@ def record(db, ticket_id, *, history_id=None, outcome=None):
     """, (ticket_id, source, key, owner)).fetchone()
     event = {None: 'ticket_submitted', 'failed': 'solution_failed',
              'not solved': 'solution_failed', 'helpful': 'solution_helpful',
-             'solved': 'solution_helpful'}[outcome]
-    # Desk feedback concerns the technician's fix, not the original article hint.
-    article_id = ticket['article_id'] if not desk or outcome is None else None
+             'solved': 'solution_helpful', 'needs_human': 'human_requested'}[outcome]
+    # These two answers concern the technician's fix, not the recommended article.
+    article_id = None if outcome in ('solved', 'not solved') else ticket['article_id']
     timestamp = ticket['created_at'] if outcome is None else now()
     db.execute("""
         INSERT INTO signals(source,event_type,occurred_at,ticket_id,history_id,article_id,

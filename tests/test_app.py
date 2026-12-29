@@ -46,7 +46,8 @@ def test_model_failure_still_saves_the_ticket(student, manager, retriever, known
     assert manager.get('/api/dashboard').json['ticket_counts'] == {'escalated': 1}
 
 
-@pytest.mark.parametrize('outcome, status', [('helpful', 'resolved'), ('failed', 'escalated')])
+@pytest.mark.parametrize('outcome, status', [('helpful', 'resolved'), ('failed', 'open'),
+                                             ('needs_human', 'open')])
 def test_feedback_changes_the_status_once(student, known_issue, outcome, status):
     ticket_id = submit(student, known_issue).json['ticket_id']
     url = f'/api/tickets/{ticket_id}/feedback'

@@ -263,11 +263,11 @@ Two rules apply to all use cases:
 | | |
 | --- | --- |
 | Actor | University student / staff, with the AI model as supporting actor |
-| Requirement | SR-05 |
+| Requirement | SR-05, SR-13 |
 | Trigger | UC-01 has saved a ticket. |
 | Preconditions | At least one approved article exists. |
 | Main flow | 1. The system sends the ticket text and approved article texts to the model.<br>2. The model returns similarity scores.<br>3. The best score reaches the threshold, so the system shows the article and stores the recommendation.<br>4. The requester marks the article as helpful.<br>5. The system saves the article steps as the solution, sets the status to resolved and continues with UC-12. |
-| Alternative flows | 3a. No score reaches the threshold: no article is shown and staff handle the ticket.<br>4a. The article is not helpful: the feedback is stored and the ticket stays open for staff.<br>4b. The requester gives no feedback: the ticket stays open for staff. |
+| Alternative flows | 3a. No score reaches the threshold: no article is shown and staff handle the ticket.<br>4a. The article is not helpful, or the requester asks for a person: the answer is saved as an input event and the ticket goes to the staff triage list with its support queue.<br>4b. The requester gives no feedback: the ticket stays open for staff. |
 | Exception flows | 1a. The AI is off, too slow or not available: the ticket stays saved, no article is shown and staff handle the ticket. |
 | Postconditions | The ticket is resolved by an article or remains open for staff. |
 
@@ -276,11 +276,11 @@ Two rules apply to all use cases:
 | | |
 | --- | --- |
 | Actor | Administrator |
-| Requirement | SR-09 |
+| Requirement | SR-09, SR-14 |
 | Trigger | The administrator wants to check the AI component. |
 | Preconditions | The administrator is signed in. |
-| Main flow | 1. The administrator chooses a range of cycles.<br>2. The system shows recall, calibration error, escalation rate, PSI and p95 latency for each cycle in a chart.<br>3. The system shows alarms and recent audit entries. |
-| Alternative flows | 2a. A measure cannot be calculated, for example without labelled cases: it is shown as "no data". |
+| Main flow | 1. The administrator chooses a range of cycles.<br>2. The system shows recall, calibration error, escalation rate, PSI and p95 latency for each cycle in a chart.<br>3. The system shows alarms, recent audit entries and flags for unevenly spread incoming tickets. |
+| Alternative flows | 2a. A measure cannot be calculated, for example without labelled cases: it is shown as "no data".<br>3a. There are too few new tickets for the balance check: "not enough data" is shown. |
 | Exception flows | 1a. The range is invalid: the request is rejected. |
 | Postconditions | No data has changed. |
 

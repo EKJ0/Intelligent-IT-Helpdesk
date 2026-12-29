@@ -22,6 +22,10 @@ class Settings:
     database: Path = ROOT / 'helpwise.db'
     model_name: str = 'sentence-transformers/all-MiniLM-L6-v2'
     similarity_threshold: float = 0.70  # Illustrative: validate before use in production
+    # Balance check of incoming tickets (SR-14). Team choices, see docs/08_feedback_and_balance.md.
+    imbalance_min_sample: int = 50
+    imbalance_window_days: int = 30
+    imbalance_max_excess: float = 0.25
     host: str = '127.0.0.1'
     port: int = 5000
     # Signs the session cookie. A random key ends all sessions when the server restarts.
@@ -38,7 +42,16 @@ class Settings:
         https_only = env.get('HELPWISE_HTTPS_ONLY') or '0'
         if https_only not in ('0', '1'):
             raise ValueError('HELPWISE_HTTPS_ONLY must be 0 or 1')
+        min_sample = _number('HELPWISE_IMBALANCE_MIN_SAMPLE', cls.imbalance_min_sample, int)
+        window_days = _number('HELPWISE_IMBALANCE_WINDOW_DAYS', cls.imbalance_window_days, int)
+        max_excess = _number('HELPWISE_IMBALANCE_MAX_EXCESS', cls.imbalance_max_excess, float)
+        if min_sample < 1 or not 1 <= window_days <= 3650 or not 0 < max_excess < 1:
+            raise ValueError('HELPWISE_IMBALANCE_*: sample at least 1, days 1 to 3650, '
+                             'excess between 0 and 1')
         return cls(
+            imbalance_min_sample=min_sample,
+            imbalance_window_days=window_days,
+            imbalance_max_excess=max_excess,
             secret_key=secret_key,
             https_only=https_only == '1',
             database=Path(env.get('HELPWISE_DB') or cls.database),

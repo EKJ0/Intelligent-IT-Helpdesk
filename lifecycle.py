@@ -75,6 +75,9 @@ def register(db, data):
         VALUES (:email,:name,:department,:phone,:subject,:device_number,:description,'open',:created_at,
                 :support_queue,:baseline_rule,:article_id)''',
         values).lastrowid
+    if article:
+        db.execute('''INSERT INTO recommendations(ticket_id,article_id,article_version,method,created_at)
+            VALUES (?,?,?,'rules',?)''', (tid, article['id'], article['version'], values['created_at']))
     entry = event(db, tid, data['email'], 'created', data['description'], None, 'open')
     signals.record(db, tid, history_id=entry)
     notify(db, tid, data['email'], f"{values['created_at']} | {values['subject'] or ''} | open")

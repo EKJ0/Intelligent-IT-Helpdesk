@@ -1,4 +1,5 @@
 """Conventional ticket service. It owns all ticket changes and never loads the model."""
+import baseline
 import signals
 from db import connect, now
 
@@ -24,12 +25,14 @@ def validate_description(value):
 def create_ticket(description, owner):
     """Commit a recoverable ticket and trigger before the slow model call."""
     description = signals.redact(validate_description(description))
+    # Only a queue name for staff and monitoring. The AI does not see it.
+    queue = baseline.decide(description, [])['queue']
     with connect() as conn:
         conn.execute('BEGIN IMMEDIATE')
         tid = conn.execute("""
-            INSERT INTO tickets(description,status,demo_owner,created_at)
-            VALUES (?,'escalated',?,?)
-        """, (description, owner, now())).lastrowid
+            INSERT INTO tickets(description,status,demo_owner,support_queue,created_at)
+            VALUES (?,'escalated',?,?,?)
+        """, (description, owner, queue, now())).lastrowid
         safe_text = signals.record(conn, tid)
     return tid, safe_text
 
@@ -43,34 +46,22 @@ def apply_decision(ticket_id, decision):
                                (decision['article_id'],)).fetchone()
         if decision['status'] == 'solution_suggested' and not article:
             return None
-        conn.execute("""
+        changed = conn.execute("""
             UPDATE tickets SET category_id=(SELECT id FROM categories WHERE name=?),
-                   status=?,article_id=?,similarity=? WHERE id=?
+                   status=?,article_id=?,similarity=?
+            WHERE id=? AND status='escalated' AND requester_email IS NULL
         """, (article['category'] if article else None, decision['status'],
-              decision['article_id'], decision['similarity'], ticket_id))
+              decision['article_id'], decision['similarity'], ticket_id)).rowcount
+        if not changed:
+            return None  # Handed over to staff while the model was running
+        if article:
+            conn.execute('''INSERT INTO recommendations
+                (ticket_id,article_id,article_version,method,similarity,created_at)
+                VALUES (?,?,?,'model',?,?)''',
+                (ticket_id, article['id'], article['version'], decision['similarity'], now()))
     if article:
         return dict(article, approved=bool(article['approved']), demo=bool(article['demo']))
     return None
-
-
-def record_feedback(ticket_id, outcome, owner):
-    """Resolve or escalate the owner's AI demo ticket with a recommended solution."""
-    if outcome not in ('helpful', 'failed'):
-        raise TicketError("outcome must be 'helpful' or 'failed'", 400)
-    with connect() as conn:
-        conn.execute('BEGIN IMMEDIATE')
-        ticket = conn.execute('SELECT status FROM tickets WHERE id=? AND demo_owner=?',
-                              (ticket_id, owner)).fetchone()
-        if not ticket:
-            raise TicketError('Ticket not found', 404)
-        if ticket['status'] != 'solution_suggested':
-            raise TicketError('Only tickets with a recommended solution can receive '
-                              'resolution feedback', 409)
-        status = 'resolved' if outcome == 'helpful' else 'escalated'
-        conn.execute('UPDATE tickets SET feedback=?,status=? WHERE id=?',
-                     (outcome, status, ticket_id))
-        signals.record(conn, ticket_id, outcome=outcome)
-    return status
 
 
 def count_by_status():

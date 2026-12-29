@@ -64,7 +64,7 @@ CREATE TABLE IF NOT EXISTS signals (
     id INTEGER PRIMARY KEY,
     source TEXT NOT NULL CHECK(source IN ('desk','ai_demo')),
     event_type TEXT NOT NULL CHECK(event_type IN
-        ('ticket_submitted','solution_failed','solution_helpful')),
+        ('ticket_submitted','solution_failed','solution_helpful','human_requested')),
     occurred_at TEXT NOT NULL,
     ticket_id INTEGER NOT NULL REFERENCES tickets(id),
     history_id INTEGER UNIQUE REFERENCES history(id),
@@ -76,3 +76,18 @@ CREATE TABLE IF NOT EXISTS signals (
 CREATE UNIQUE INDEX IF NOT EXISTS submission_signal
     ON signals(ticket_id) WHERE event_type='ticket_submitted';
 CREATE INDEX IF NOT EXISTS incident_signals ON signals(source,incident_key);
+
+-- SR-05, SR-13. The article as it was shown, and the requester's single answer to it.
+CREATE TABLE IF NOT EXISTS recommendations (
+    id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL UNIQUE REFERENCES tickets(id),
+    article_id INTEGER NOT NULL, article_version INTEGER NOT NULL,
+    method TEXT NOT NULL CHECK(method IN ('model','rules')), similarity REAL,
+    created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS feedback (
+    id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL UNIQUE REFERENCES tickets(id),
+    recommendation_id INTEGER UNIQUE REFERENCES recommendations(id),  -- empty if no article was shown
+    signal_id INTEGER NOT NULL UNIQUE REFERENCES signals(id),
+    outcome TEXT NOT NULL CHECK(outcome IN ('helpful','failed','needs_human')),
+    comment TEXT NOT NULL,
+    next_action TEXT NOT NULL CHECK(next_action IN
+        ('resolved','closed','handed_to_staff','kept_in_queue')));

@@ -3,7 +3,7 @@ const role = $('main').dataset.role;
 let catalog;
 
 async function api(path, data) {
-    const response = await fetch('/api/desk/' + path, {
+    const response = await fetch(path.startsWith('/') ? path : '/api/desk/' + path, {
         method: data ? 'POST' : 'GET',
         headers: {'X-CSRF-Token': csrfToken, 'Content-Type': 'application/json'},
         body: data ? JSON.stringify(data) : undefined
@@ -95,7 +95,7 @@ async function show(id) {
     add(panel, 'p', t.description);
     add(panel, 'p', [t.category, t.priority, t.due_at, t.technician_email].filter(Boolean).join(' · '));
     if (t.support_queue) {
-        add(panel, 'p', 'Support queue: ' + t.support_queue + ' (rule ' + t.baseline_rule + ')' +
+        add(panel, 'p', 'Support queue: ' + t.support_queue + (t.baseline_rule ? ' (rule ' + t.baseline_rule + ')' : '') +
             (t.article_id ? ' · Article ' + t.article_id + ' was shown to the requester' : ''));
     }
     if (t.solution_steps) add(panel, 'p', 'Solution: ' + t.solution_steps);
@@ -135,7 +135,7 @@ async function show(id) {
                 });
                 data.attachment = {file_name: file.name, content};
             }
-            await api(path + '/' + endpoint, {...data, ...fixed});
+            await api(endpoint.startsWith('/') ? endpoint : path + '/' + endpoint, {...data, ...fixed});
             await refresh();
             await show(id);
         });
@@ -161,6 +161,12 @@ async function show(id) {
             action('Ask requester', 'question', ['text']);
             action('Resolve', 'resolve', ['cause','solution_steps']);
         }
+    }
+    if (role === 'requester' && t.article_id && !t.feedback && t.status === 'open' && !t.technician_id) {
+        const url = '/api/tickets/' + id + '/feedback';
+        action('Article solved it, close ticket', url, [], {outcome:'helpful'});
+        action('Article did not help', url, ['comment'], {outcome:'failed'});
+        action('I need a person', url, [], {outcome:'needs_human'});
     }
     if (role === 'requester' && t.status === 'waiting for reply') action('Reply', 'reply', ['text','attachment']);
     if (role === 'requester' && t.status === 'resolved') {

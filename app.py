@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 from flask import Flask, current_app, jsonify, redirect, render_template, url_for
 
 import baseline
+import feedback
 import tickets
 from signals import MASK
 from smart.fallback import manual_handoff
@@ -17,7 +18,7 @@ from auth import current_account, identity, init_auth
 from config import ROOT, Settings
 from db import connect, import_articles, init_db
 from desk import desk, payload, submit
-from smart import monitoring, policy, review
+from smart import imbalance, monitoring, policy, review
 from smart.retrieval import Retriever
 
 
@@ -29,7 +30,10 @@ def create_app(settings=None, retriever=None):
     app = Flask(__name__)
     app.config.update(DATABASE=settings.database,
                       SIMILARITY_THRESHOLD=settings.similarity_threshold,
-                      HOST=settings.host, PORT=settings.port)
+                      HOST=settings.host, PORT=settings.port,
+                      IMBALANCE=dict(min_sample=settings.imbalance_min_sample,
+                                     window_days=settings.imbalance_window_days,
+                                     max_excess=settings.imbalance_max_excess))
     app.config.update(SECRET_KEY=settings.secret_key, SESSION_COOKIE_NAME='helpwise_session',
                       SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax',
                       SESSION_COOKIE_SECURE=settings.https_only,
@@ -114,10 +118,7 @@ def create_ticket():
 
 def post_feedback(ticket_id):
     _, owner = identity('requester')
-    data = payload()
-    outcome = data.get('outcome')
-    status = tickets.record_feedback(ticket_id, outcome, owner)
-    return jsonify(ticket_id=ticket_id, feedback=outcome, status=status)
+    return jsonify(feedback.submit(ticket_id, owner, payload()))
 
 
 def rebuild_articles():
@@ -134,6 +135,7 @@ def dashboard():
     identity('manager')
     return jsonify(degraded=policy.degraded(), ticket_counts=tickets.count_by_status(),
                    evaluation_type='synthetic class demo, not measured model quality',
+                   input_balance=imbalance.report(**current_app.config['IMBALANCE']),
                    **monitoring.dashboard_data())
 
 

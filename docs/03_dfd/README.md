@@ -1,6 +1,6 @@
 # HelpWise AI conventional data flow diagrams
 
-These diagrams cover [FR-01 to FR-16](../02_requirements.md). They describe the proposed service. The Flask starter implements only part of it. The smart extensions SR-01 to SR-12 are outside this boundary.
+These diagrams cover [FR-01 to FR-16](../02_requirements.md). They describe the proposed service. The Flask starter implements only part of it. The smart extensions SR-01 to SR-14 are outside this boundary.
 
 ## Support form
 

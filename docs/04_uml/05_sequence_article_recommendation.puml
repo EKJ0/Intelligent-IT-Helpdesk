@@ -26,11 +26,14 @@ end
 alt article found and similarity at or above threshold
   W -> K : save recommendation
   W --> R : ticket ID and approved article
-  R -> W : helpful or not helpful
-  W -> K : save feedback
-  opt helpful
+  R -> W : helpful, failed or person needed
+  W -> K : save answer as input event,\nlinked to the recommendation
+  alt helpful
     W -> D1 : article steps as solution,\nstatus resolved, status change
     W --> R : resolved, confirm with UC-12
+  else failed or person needed
+    W -> D1 : status open, staff triage list,\nsupport queue, history entry
+    W --> R : IT staff will handle the ticket
   end
 else no suitable article, or AI failed
   W --> R : ticket ID, staff will handle the ticket

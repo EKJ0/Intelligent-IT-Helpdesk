@@ -76,7 +76,7 @@ HelpWise uses its own local accounts. **It is not connected to a university sign
 | Reply, confirm or reopen | No | Own | No | No | No |
 | Classify and assign | No | No | Yes | No | No |
 | Note, question, resolve | No | No | No | Assigned | No |
-| AI article demo and feedback | No | Own | No | No | No |
+| AI article demo, feedback on articles | No | Own | No | No | No |
 | Categories, rules, technicians | No | No | Read categories and rules | No | Yes |
 | Monitoring, AI off and recovery | No | No | No | No | Yes |
 
@@ -99,6 +99,12 @@ python app.py
 
 In this installation the AI demo hands every ticket to staff.
 
+## Solution feedback and balance of new tickets
+
+A signed-in requester can say that a recommended article worked, that it failed, or that a person is needed. In the last two cases the ticket goes to, or stays in, the staff queue. Each ticket accepts one answer.
+
+Administrators also see whether new tickets are spread unevenly over categories or channels. The check needs at least 50 tickets. The expected shares are a team assumption and not measured data. Rules, limits and settings are in [docs/08_feedback_and_balance.md](docs/08_feedback_and_balance.md).
+
 ## Project structure
 
 The structure follows the [smart architecture](docs/05_smart_architecture.md).
@@ -109,15 +115,17 @@ The structure follows the [smart architecture](docs/05_smart_architecture.md).
 | `config.py` | Settings from environment variables or `.env` |
 | `db.py`, `schema.sql` | SQLite connection, tables and starting data |
 | `auth.py` | Accounts, password hashes, sessions and access checks for all routes |
-| `tickets.py` | Shared ticket errors, demo registration, feedback and counts |
+| `tickets.py` | Shared ticket errors, demo registration and counts |
 | `signals.py` | [SISE item 6 input acquisition](docs/07_input_acquisition.md), secret redaction and ticket event counts |
 | `baseline.py`, `baseline_rules.json` | Rule-based advice without AI: approved article or support queue |
+| `feedback.py` | Answers to recommended articles and the next action |
 | `desk.py`, `lifecycle.py` | Desk API, reference data and conventional lifecycle decisions |
 | `templates/desk.html`, `static/desk.js` | Role-specific ticket workspace |
 | `smart/retrieval.py` | Adapter for the pretrained model, returns article and similarity |
 | `smart/policy.py` | Governance: AI on or off, similarity threshold, decision |
 | `smart/fallback.py` | Handoff to staff without the model |
 | `smart/monitoring.py` | Alarm rules, demo cycles and dashboard data |
+| `smart/imbalance.py`, `input_reference.json` | Balance check of incoming tickets and expected shares |
 | `smart/review.py` | Governance: decisions by a person, today only the demo recovery |
 | `templates/index.html`, `templates/login.html`, `static/session.js` | Start page, sign-in page and sign-out |
 | `knowledge_base.json` | Versioned demo articles and approval flags |
@@ -182,19 +190,19 @@ All endpoints except `/health` need sign-in: the ticket endpoints as student or 
 | Endpoint | Purpose |
 | --- | --- |
 | `POST /api/tickets` with `{"description": "..."}` | Suggest an article or escalate the ticket |
-| `POST /api/tickets/<id>/feedback` with `{"outcome": "helpful"}` or `"failed"` | Resolve or escalate a ticket with a suggested article |
+| `POST /api/tickets/<id>/feedback` with `{"outcome": "helpful"}`, `"failed"` or `"needs_human"`, optional `comment` | Save one answer and carry out the next action, also for articles from the support form |
 | `POST /api/articles/rebuild` | Rebuild the approved article index (manager session and CSRF token required) |
-| `GET /api/dashboard` | Ticket counts, demo monitoring values and alarms |
+| `GET /api/dashboard` | Ticket counts, balance of incoming tickets, demo monitoring values and alarms |
 | `POST /api/demo/evaluate` | Load six **invented** cycles and switch recommendations off |
 | `POST /api/demo/recover` | Switch recommendations on again (demo only) |
 | `GET /health` | Application status |
 
 ## Current limits
 
-1. The monitoring values are **invented** for demonstration. They do not measure the quality of the AI.
+1. The monitoring cycles are **invented** for demonstration. Only ticket counts and the balance check use stored tickets. They do not measure the quality of the AI.
 2. Accounts are local and there is no university SSO. The development server uses HTTP, so keep it on `127.0.0.1`.
 3. A similarity of 0.70 is not a 70% chance of being correct. The threshold has not been validated.
 4. Conventional classification uses staff decisions. Demo tickets use the matched article category when available and otherwise remain unclassified.
 5. Feedback is stored, but the system does not learn from it yet.
-6. The original description-only demo records escalation separately from the desk. Use the full form for staff handling.
+6. An AI demo ticket without an article reaches the staff desk only after the requester asks for a person. The full form always reaches staff.
 7. Do not enter passwords or real personal data.
