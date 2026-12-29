@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1059" viewBox="0 0 1500 1059"
+ font-family="Arial, sans-serif" text-anchor="middle">
+<title>1.0  /  Authenticate and register tickets</title>
+<defs><marker id="tip" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+<path d="M0 0 L8 4 L0 8 Z" fill="#35637b"/></marker></defs>
+<rect width="100%" height="100%" fill="#f8fbfd"/>
+<text x="750" y="47.84" font-size="26" fill="#19334a" font-weight="700">1.0  /  Authenticate and register tickets</text>
+<text x="320" y="87.76" font-size="14" fill="#236d71" font-weight="700">INPUTS</text>
+<text x="750" y="87.76" font-size="14" fill="#236d71" font-weight="700">PROCESS</text>
+<text x="1180" y="87.76" font-size="14" fill="#236d71" font-weight="700">OUTPUTS</text>
+<rect x="635" y="105" width="230" height="142" rx="18" fill="#164264"/>
+<text x="750" y="142.46" font-size="19" fill="#8de2d3" font-weight="700">1.1</text>
+<text x="750" y="184.12" font-size="18" fill="white" font-weight="700">Verify requester</text>
+<text x="750" y="204.12" font-size="18" fill="white" font-weight="700">identity</text>
+<rect x="15" y="143.0" width="210" height="66" fill="#ddf4ef" stroke="#398578"/>
+<text x="120" y="181.44" font-size="16" fill="#12564e" font-weight="700">Requester</text>
+<path d="M225 186.0 H631" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="430.0" y="176.44" font-size="16" fill="#19334a" font-weight="400">University sign-in assertion</text>
+<rect x="1275" y="143.0" width="210" height="66" fill="#ddf4ef" stroke="#398578"/>
+<text x="1380" y="181.44" font-size="16" fill="#12564e" font-weight="700">Requester</text>
+<path d="M865 186.0 H1271" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="1070.0" y="176.44" font-size="16" fill="#19334a" font-weight="400">Session or sign-in error</text>
+<path d="M750 247 v57" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="956" y="282.44" font-size="16" fill="#19334a" font-weight="400">Verified identity</text>
+<rect x="635" y="307" width="230" height="184" rx="18" fill="#164264"/>
+<text x="750" y="365.46" font-size="19" fill="#8de2d3" font-weight="700">1.2</text>
+<text x="750" y="407.12" font-size="18" fill="white" font-weight="700">Validate request and</text>
+<text x="750" y="427.12" font-size="18" fill="white" font-weight="700">match contact</text>
+<rect x="15" y="320.0" width="210" height="66" fill="#ddf4ef" stroke="#398578"/>
+<text x="120" y="358.44" font-size="16" fill="#12564e" font-weight="700">Requester</text>
+<path d="M225 363.0 H631" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="430.0" y="353.44" font-size="16" fill="#19334a" font-weight="400">Support form</text>
+<path d="M15 411.0 h210 v68 h-210 Z" fill="#fff4d9"/>
+<path d="M15 411.0 h210 M15 479.0 h210" stroke="#ae791d" stroke-width="2"/>
+<text x="120" y="450.44" font-size="16" fill="#754b00" font-weight="700">D2 Requesters</text>
+<path d="M225 455.0 H631" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="430.0" y="445.44" font-size="16" fill="#19334a" font-weight="400">Contact by email</text>
+<rect x="1275" y="320.0" width="210" height="66" fill="#ddf4ef" stroke="#398578"/>
+<text x="1380" y="358.44" font-size="16" fill="#12564e" font-weight="700">Requester</text>
+<path d="M865 363.0 H1271" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="1070.0" y="353.44" font-size="16" fill="#19334a" font-weight="400">Privacy notice and field errors</text>
+<path d="M1275 411.0 h210 v68 h-210 Z" fill="#fff4d9"/>
+<path d="M1275 411.0 h210 M1275 479.0 h210" stroke="#ae791d" stroke-width="2"/>
+<text x="1380" y="450.44" font-size="16" fill="#754b00" font-weight="700">D2 Requesters</text>
+<path d="M865 455.0 H1271" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="1070.0" y="445.44" font-size="16" fill="#19334a" font-weight="400">New or updated contact</text>
+<path d="M750 491 v57" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="956" y="526.44" font-size="16" fill="#19334a" font-weight="400">Validated form and contact</text>
+<rect x="635" y="551" width="230" height="184" rx="18" fill="#164264"/>
+<text x="750" y="609.46" font-size="19" fill="#8de2d3" font-weight="700">1.3</text>
+<text x="750" y="651.12" font-size="18" fill="white" font-weight="700">Register and confirm</text>
+<text x="750" y="671.12" font-size="18" fill="white" font-weight="700">ticket</text>
+<path d="M15 609.0 h210 v68 h-210 Z" fill="#fff4d9"/>
+<path d="M15 609.0 h210 M15 677.0 h210" stroke="#ae791d" stroke-width="2"/>
+<text x="120" y="648.44" font-size="16" fill="#754b00" font-weight="700">D1 Tickets</text>
+<path d="M225 653.0 H631" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="430.0" y="643.44" font-size="16" fill="#19334a" font-weight="400">Last ticket ID</text>
+<path d="M1275 563.0 h210 v68 h-210 Z" fill="#fff4d9"/>
+<path d="M1275 563.0 h210 M1275 631.0 h210" stroke="#ae791d" stroke-width="2"/>
+<text x="1380" y="602.44" font-size="16" fill="#754b00" font-weight="700">D1 Tickets</text>
+<path d="M865 607.0 H1271" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="1070.0" y="597.44" font-size="16" fill="#19334a" font-weight="400">New open ticket</text>
+<rect x="1275" y="656.0" width="210" height="66" fill="#ddf4ef" stroke="#398578"/>
+<text x="1380" y="694.44" font-size="16" fill="#12564e" font-weight="700">Requester</text>
+<path d="M865 699.0 H1271" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="1070.0" y="689.44" font-size="16" fill="#19334a" font-weight="400">Registration confirmation</text>
+<rect x="635" y="759" width="230" height="276" rx="18" fill="#164264"/>
+<text x="750" y="863.46" font-size="19" fill="#8de2d3" font-weight="700">1.4</text>
+<text x="750" y="915.12" font-size="18" fill="white" font-weight="700">Show own tickets</text>
+<rect x="15" y="772.0" width="210" height="66" fill="#ddf4ef" stroke="#398578"/>
+<text x="120" y="810.44" font-size="16" fill="#12564e" font-weight="700">Requester</text>
+<path d="M225 815.0 H631" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="430.0" y="805.44" font-size="16" fill="#19334a" font-weight="400">Session and ticket filter</text>
+<path d="M15 863.0 h210 v68 h-210 Z" fill="#fff4d9"/>
+<path d="M15 863.0 h210 M15 931.0 h210" stroke="#ae791d" stroke-width="2"/>
+<text x="120" y="902.44" font-size="16" fill="#754b00" font-weight="700">D1 Tickets</text>
+<path d="M225 907.0 H631" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="430.0" y="897.44" font-size="16" fill="#19334a" font-weight="400">Ticket and owner records</text>
+<path d="M15 955.0 h210 v68 h-210 Z" fill="#fff4d9"/>
+<path d="M15 955.0 h210 M15 1023.0 h210" stroke="#ae791d" stroke-width="2"/>
+<text x="120" y="994.44" font-size="16" fill="#754b00" font-weight="700">D5 History</text>
+<path d="M225 999.0 H631" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="430.0" y="989.44" font-size="16" fill="#19334a" font-weight="400">Requester-visible comments</text>
+<rect x="1275" y="864.0" width="210" height="66" fill="#ddf4ef" stroke="#398578"/>
+<text x="1380" y="902.44" font-size="16" fill="#12564e" font-weight="700">Requester</text>
+<path d="M865 907.0 H1271" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="1070.0" y="897.44" font-size="16" fill="#19334a" font-weight="400">Own tickets or access error</text></svg>

@@ -1,0 +1,191 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1765" viewBox="0 0 1500 1765"
+ font-family="Arial, sans-serif" text-anchor="middle">
+<title>HelpWise  /  Level 0</title>
+<defs><marker id="tip" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+<path d="M0 0 L8 4 L0 8 Z" fill="#35637b"/></marker></defs>
+<rect width="100%" height="100%" fill="#f8fbfd"/>
+<text x="750" y="47.84" font-size="26" fill="#19334a" font-weight="700">HelpWise  /  Level 0</text>
+<text x="320" y="87.76" font-size="14" fill="#236d71" font-weight="700">INPUTS</text>
+<text x="750" y="87.76" font-size="14" fill="#236d71" font-weight="700">PROCESS</text>
+<text x="1180" y="87.76" font-size="14" fill="#236d71" font-weight="700">OUTPUTS</text>
+<rect x="635" y="105" width="230" height="368" rx="18" fill="#164264"/>
+<text x="750" y="255.46" font-size="19" fill="#8de2d3" font-weight="700">1.0</text>
+<text x="750" y="297.12" font-size="18" fill="white" font-weight="700">Authenticate and</text>
+<text x="750" y="317.12" font-size="18" fill="white" font-weight="700">register tickets</text>
+<rect x="15" y="118.0" width="210" height="66" fill="#ddf4ef" stroke="#398578"/>
+<text x="120" y="156.44" font-size="16" fill="#12564e" font-weight="700">Requester</text>
+<path d="M225 171.0 H631" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="430.0" y="141.44" font-size="16" fill="#19334a" font-weight="400">University sign-in assertion / Support</text>
+<text x="430.0" y="161.44" font-size="16" fill="#19334a" font-weight="400">form / Session and ticket filter</text>
+<path d="M15 209.0 h210 v68 h-210 Z" fill="#fff4d9"/>
+<path d="M15 209.0 h210 M15 277.0 h210" stroke="#ae791d" stroke-width="2"/>
+<text x="120" y="248.44" font-size="16" fill="#754b00" font-weight="700">D2 Requesters</text>
+<path d="M225 253.0 H631" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="430.0" y="243.44" font-size="16" fill="#19334a" font-weight="400">Contact by email</text>
+<path d="M15 301.0 h210 v68 h-210 Z" fill="#fff4d9"/>
+<path d="M15 301.0 h210 M15 369.0 h210" stroke="#ae791d" stroke-width="2"/>
+<text x="120" y="340.44" font-size="16" fill="#754b00" font-weight="700">D1 Tickets</text>
+<path d="M225 355.0 H631" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="430.0" y="325.44" font-size="16" fill="#19334a" font-weight="400">Last ticket ID / Ticket and owner</text>
+<text x="430.0" y="345.44" font-size="16" fill="#19334a" font-weight="400">records</text>
+<path d="M15 393.0 h210 v68 h-210 Z" fill="#fff4d9"/>
+<path d="M15 393.0 h210 M15 461.0 h210" stroke="#ae791d" stroke-width="2"/>
+<text x="120" y="432.44" font-size="16" fill="#754b00" font-weight="700">D5 History</text>
+<path d="M225 437.0 H631" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="430.0" y="427.44" font-size="16" fill="#19334a" font-weight="400">Requester-visible comments</text>
+<rect x="1275" y="180.0" width="210" height="66" fill="#ddf4ef" stroke="#398578"/>
+<text x="1380" y="218.44" font-size="16" fill="#12564e" font-weight="700">Requester</text>
+<path d="M865 237.0 H1271" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="1070.0" y="167.44" font-size="16" fill="#19334a" font-weight="400">Session or sign-in error / Privacy</text>
+<text x="1070.0" y="187.44" font-size="16" fill="#19334a" font-weight="400">notice and field errors / Registration</text>
+<text x="1070.0" y="207.44" font-size="16" fill="#19334a" font-weight="400">confirmation / Own tickets or access</text>
+<text x="1070.0" y="227.44" font-size="16" fill="#19334a" font-weight="400">error</text>
+<path d="M1275 269.0 h210 v68 h-210 Z" fill="#fff4d9"/>
+<path d="M1275 269.0 h210 M1275 337.0 h210" stroke="#ae791d" stroke-width="2"/>
+<text x="1380" y="308.44" font-size="16" fill="#754b00" font-weight="700">D2 Requesters</text>
+<path d="M865 313.0 H1271" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="1070.0" y="303.44" font-size="16" fill="#19334a" font-weight="400">New or updated contact</text>
+<path d="M1275 361.0 h210 v68 h-210 Z" fill="#fff4d9"/>
+<path d="M1275 361.0 h210 M1275 429.0 h210" stroke="#ae791d" stroke-width="2"/>
+<text x="1380" y="400.44" font-size="16" fill="#754b00" font-weight="700">D1 Tickets</text>
+<path d="M865 405.0 H1271" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="1070.0" y="395.44" font-size="16" fill="#19334a" font-weight="400">New open ticket</text>
+<rect x="635" y="497" width="230" height="752" rx="18" fill="#164264"/>
+<text x="750" y="839.46" font-size="19" fill="#8de2d3" font-weight="700">2.0</text>
+<text x="750" y="881.12" font-size="18" fill="white" font-weight="700">Classify, assign and</text>
+<text x="750" y="901.12" font-size="18" fill="white" font-weight="700">handle tickets</text>
+<rect x="15" y="550.0" width="210" height="66" fill="#ddf4ef" stroke="#398578"/>
+<text x="120" y="588.44" font-size="16" fill="#12564e" font-weight="700">Helpdesk agent</text>
+<path d="M225 603.0 H631" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="430.0" y="573.44" font-size="16" fill="#19334a" font-weight="400">Filters and category choice / Urgency</text>
+<text x="430.0" y="593.44" font-size="16" fill="#19334a" font-weight="400">and impact / Technician choice</text>
+<path d="M15 671.0 h210 v68 h-210 Z" fill="#fff4d9"/>
+<path d="M15 671.0 h210 M15 739.0 h210" stroke="#ae791d" stroke-width="2"/>
+<text x="120" y="710.44" font-size="16" fill="#754b00" font-weight="700">D1 Tickets</text>
+<path d="M225 729.0 H631" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="430.0" y="659.44" font-size="16" fill="#19334a" font-weight="400">Ticket queue and details / Classified</text>
+<text x="430.0" y="679.44" font-size="16" fill="#19334a" font-weight="400">queue and workloads / Assigned cases</text>
+<text x="430.0" y="699.44" font-size="16" fill="#19334a" font-weight="400">and owners / Assignment and requester</text>
+<text x="430.0" y="719.44" font-size="16" fill="#19334a" font-weight="400">contact</text>
+<path d="M15 761.0 h210 v68 h-210 Z" fill="#fff4d9"/>
+<path d="M15 761.0 h210 M15 829.0 h210" stroke="#ae791d" stroke-width="2"/>
+<text x="120" y="790.44" font-size="16" fill="#754b00" font-weight="700">D3 Category and</text>
+<text x="120" y="810.44" font-size="16" fill="#754b00" font-weight="700">priority rules</text>
+<path d="M225 815.0 H631" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="430.0" y="785.44" font-size="16" fill="#19334a" font-weight="400">Category list / Priority and response</text>
+<text x="430.0" y="805.44" font-size="16" fill="#19334a" font-weight="400">rules / Current categories and rules</text>
+<path d="M15 853.0 h210 v68 h-210 Z" fill="#fff4d9"/>
+<path d="M15 853.0 h210 M15 921.0 h210" stroke="#ae791d" stroke-width="2"/>
+<text x="120" y="892.44" font-size="16" fill="#754b00" font-weight="700">D4 Technicians</text>
+<path d="M225 907.0 H631" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="430.0" y="877.44" font-size="16" fill="#19334a" font-weight="400">Skills and availability / Technician</text>
+<text x="430.0" y="897.44" font-size="16" fill="#19334a" font-weight="400">records</text>
+<rect x="15" y="946.0" width="210" height="66" fill="#ddf4ef" stroke="#398578"/>
+<text x="120" y="984.44" font-size="16" fill="#12564e" font-weight="700">Support technician</text>
+<path d="M225 989.0 H631" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="430.0" y="979.44" font-size="16" fill="#19334a" font-weight="400">Case selection and work note / Question</text>
+<rect x="15" y="1038.0" width="210" height="66" fill="#ddf4ef" stroke="#398578"/>
+<text x="120" y="1076.44" font-size="16" fill="#12564e" font-weight="700">Requester</text>
+<path d="M225 1081.0 H631" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="430.0" y="1071.44" font-size="16" fill="#19334a" font-weight="400">Reply and optional attachment</text>
+<rect x="15" y="1130.0" width="210" height="66" fill="#ddf4ef" stroke="#398578"/>
+<text x="120" y="1168.44" font-size="16" fill="#12564e" font-weight="700">IT manager</text>
+<path d="M225 1173.0 H631" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="430.0" y="1163.44" font-size="16" fill="#19334a" font-weight="400">Category, rule and staff edits</text>
+<rect x="1275" y="520.0" width="210" height="66" fill="#ddf4ef" stroke="#398578"/>
+<text x="1380" y="558.44" font-size="16" fill="#12564e" font-weight="700">Helpdesk agent</text>
+<path d="M865 577.0 H1271" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="1070.0" y="527.44" font-size="16" fill="#19334a" font-weight="400">Matches, oldest case, categories or</text>
+<text x="1070.0" y="547.44" font-size="16" fill="#19334a" font-weight="400">error / Rule error / Ranked cases and</text>
+<text x="1070.0" y="567.44" font-size="16" fill="#19334a" font-weight="400">candidates</text>
+<path d="M1275 619.0 h210 v68 h-210 Z" fill="#fff4d9"/>
+<path d="M1275 619.0 h210 M1275 687.0 h210" stroke="#ae791d" stroke-width="2"/>
+<text x="1380" y="658.44" font-size="16" fill="#754b00" font-weight="700">D1 Tickets</text>
+<path d="M865 677.0 H1271" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="1070.0" y="627.44" font-size="16" fill="#19334a" font-weight="400">Category, priority and due time / Timed</text>
+<text x="1070.0" y="647.44" font-size="16" fill="#19334a" font-weight="400">assignment and status / In progress</text>
+<text x="1070.0" y="667.44" font-size="16" fill="#19334a" font-weight="400">status / Waiting for reply status</text>
+<rect x="1275" y="710.0" width="210" height="66" fill="#ddf4ef" stroke="#398578"/>
+<text x="1380" y="748.44" font-size="16" fill="#12564e" font-weight="700">Support technician</text>
+<path d="M865 763.0 H1271" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="1070.0" y="733.44" font-size="16" fill="#19334a" font-weight="400">Assignment notice / Case details or</text>
+<text x="1070.0" y="753.44" font-size="16" fill="#19334a" font-weight="400">access error / Reply and attachment</text>
+<path d="M1275 801.0 h210 v68 h-210 Z" fill="#fff4d9"/>
+<path d="M1275 801.0 h210 M1275 869.0 h210" stroke="#ae791d" stroke-width="2"/>
+<text x="1380" y="840.44" font-size="16" fill="#754b00" font-weight="700">D5 History</text>
+<path d="M865 855.0 H1271" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="1070.0" y="825.44" font-size="16" fill="#19334a" font-weight="400">Timed note and status change /</text>
+<text x="1070.0" y="845.44" font-size="16" fill="#19334a" font-weight="400">Question, reply, file and status change</text>
+<rect x="1275" y="894.0" width="210" height="66" fill="#ddf4ef" stroke="#398578"/>
+<text x="1380" y="932.44" font-size="16" fill="#12564e" font-weight="700">Requester</text>
+<path d="M865 937.0 H1271" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="1070.0" y="927.44" font-size="16" fill="#19334a" font-weight="400">Question notice</text>
+<rect x="1275" y="986.0" width="210" height="66" fill="#ddf4ef" stroke="#398578"/>
+<text x="1380" y="1024.44" font-size="16" fill="#12564e" font-weight="700">IT manager</text>
+<path d="M865 1029.0 H1271" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="1070.0" y="1019.44" font-size="16" fill="#19334a" font-weight="400">Change receipt or error</text>
+<path d="M1275 1077.0 h210 v68 h-210 Z" fill="#fff4d9"/>
+<path d="M1275 1077.0 h210 M1275 1145.0 h210" stroke="#ae791d" stroke-width="2"/>
+<text x="1380" y="1106.44" font-size="16" fill="#754b00" font-weight="700">D3 Category and</text>
+<text x="1380" y="1126.44" font-size="16" fill="#754b00" font-weight="700">priority rules</text>
+<path d="M865 1121.0 H1271" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="1070.0" y="1111.44" font-size="16" fill="#19334a" font-weight="400">Validated categories and rules</text>
+<path d="M1275 1169.0 h210 v68 h-210 Z" fill="#fff4d9"/>
+<path d="M1275 1169.0 h210 M1275 1237.0 h210" stroke="#ae791d" stroke-width="2"/>
+<text x="1380" y="1208.44" font-size="16" fill="#754b00" font-weight="700">D4 Technicians</text>
+<path d="M865 1213.0 H1271" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="1070.0" y="1203.44" font-size="16" fill="#19334a" font-weight="400">Validated technician details</text>
+<rect x="635" y="1273" width="230" height="468" rx="18" fill="#164264"/>
+<text x="750" y="1473.46" font-size="19" fill="#8de2d3" font-weight="700">3.0</text>
+<text x="750" y="1515.12" font-size="18" fill="white" font-weight="700">Resolve, collect</text>
+<text x="750" y="1535.12" font-size="18" fill="white" font-weight="700">feedback and report</text>
+<rect x="15" y="1286.0" width="210" height="66" fill="#ddf4ef" stroke="#398578"/>
+<text x="120" y="1324.44" font-size="16" fill="#12564e" font-weight="700">Support technician</text>
+<path d="M225 1329.0 H631" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="430.0" y="1319.44" font-size="16" fill="#19334a" font-weight="400">Cause and solution steps</text>
+<path d="M15 1387.0 h210 v68 h-210 Z" fill="#fff4d9"/>
+<path d="M15 1387.0 h210 M15 1455.0 h210" stroke="#ae791d" stroke-width="2"/>
+<text x="120" y="1426.44" font-size="16" fill="#754b00" font-weight="700">D1 Tickets</text>
+<path d="M225 1445.0 H631" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="430.0" y="1395.44" font-size="16" fill="#19334a" font-weight="400">Assigned case and contact / Owner,</text>
+<text x="430.0" y="1415.44" font-size="16" fill="#19334a" font-weight="400">status and technician / Cases,</text>
+<text x="430.0" y="1435.44" font-size="16" fill="#19334a" font-weight="400">categories, staff and times</text>
+<rect x="15" y="1478.0" width="210" height="66" fill="#ddf4ef" stroke="#398578"/>
+<text x="120" y="1516.44" font-size="16" fill="#12564e" font-weight="700">Requester</text>
+<path d="M225 1521.0 H631" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="430.0" y="1511.44" font-size="16" fill="#19334a" font-weight="400">Outcome and comment</text>
+<rect x="15" y="1570.0" width="210" height="66" fill="#ddf4ef" stroke="#398578"/>
+<text x="120" y="1608.44" font-size="16" fill="#12564e" font-weight="700">IT manager</text>
+<path d="M225 1613.0 H631" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="430.0" y="1603.44" font-size="16" fill="#19334a" font-weight="400">Period and optional filters</text>
+<path d="M15 1661.0 h210 v68 h-210 Z" fill="#fff4d9"/>
+<path d="M15 1661.0 h210 M15 1729.0 h210" stroke="#ae791d" stroke-width="2"/>
+<text x="120" y="1700.44" font-size="16" fill="#754b00" font-weight="700">D5 History</text>
+<path d="M225 1705.0 H631" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="430.0" y="1695.44" font-size="16" fill="#19334a" font-weight="400">Reopening events</text>
+<path d="M1275 1289.0 h210 v68 h-210 Z" fill="#fff4d9"/>
+<path d="M1275 1289.0 h210 M1275 1357.0 h210" stroke="#ae791d" stroke-width="2"/>
+<text x="1380" y="1328.44" font-size="16" fill="#754b00" font-weight="700">D1 Tickets</text>
+<path d="M865 1343.0 H1271" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="1070.0" y="1313.44" font-size="16" fill="#19334a" font-weight="400">Timed resolution and status / Closed or</text>
+<text x="1070.0" y="1333.44" font-size="16" fill="#19334a" font-weight="400">open status</text>
+<rect x="1275" y="1382.0" width="210" height="66" fill="#ddf4ef" stroke="#398578"/>
+<text x="1380" y="1420.44" font-size="16" fill="#12564e" font-weight="700">Support technician</text>
+<path d="M865 1435.0 H1271" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="1070.0" y="1405.44" font-size="16" fill="#19334a" font-weight="400">Resolution error / Reopen notice and</text>
+<text x="1070.0" y="1425.44" font-size="16" fill="#19334a" font-weight="400">comment</text>
+<rect x="1275" y="1474.0" width="210" height="66" fill="#ddf4ef" stroke="#398578"/>
+<text x="1380" y="1512.44" font-size="16" fill="#12564e" font-weight="700">Requester</text>
+<path d="M865 1527.0 H1271" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="1070.0" y="1497.44" font-size="16" fill="#19334a" font-weight="400">Solution and confirmation request /</text>
+<text x="1070.0" y="1517.44" font-size="16" fill="#19334a" font-weight="400">Closure receipt or feedback error</text>
+<path d="M1275 1565.0 h210 v68 h-210 Z" fill="#fff4d9"/>
+<path d="M1275 1565.0 h210 M1275 1633.0 h210" stroke="#ae791d" stroke-width="2"/>
+<text x="1380" y="1604.44" font-size="16" fill="#754b00" font-weight="700">D5 History</text>
+<path d="M865 1609.0 H1271" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="1070.0" y="1599.44" font-size="16" fill="#19334a" font-weight="400">Feedback and timed status transition</text>
+<rect x="1275" y="1658.0" width="210" height="66" fill="#ddf4ef" stroke="#398578"/>
+<text x="1380" y="1696.44" font-size="16" fill="#12564e" font-weight="700">IT manager</text>
+<path d="M865 1711.0 H1271" stroke="#35637b" stroke-width="2" marker-end="url(#tip)"/>
+<text x="1070.0" y="1681.44" font-size="16" fill="#19334a" font-weight="400">Volume and quality reports or date</text>
+<text x="1070.0" y="1701.44" font-size="16" fill="#19334a" font-weight="400">error</text></svg>
