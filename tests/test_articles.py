@@ -21,7 +21,7 @@ def test_sr05_catalog_and_draft(app, retriever):
     with app.app_context():
         for row in articles:
             assert row['demo'] is True and row['version'] >= 1
-            match, _ = retriever.retrieve(article_text(row))
+            match = retriever.retrieve(article_text(row)).article_id
             if row['approved']:
                 assert match == row['id']
             else:
@@ -45,7 +45,8 @@ def test_sr05_final_approval_check(app, student, retriever, known_issue, monkeyp
     def stale_match(description):
         with connect() as db:
             db.execute('UPDATE articles SET approved=0 WHERE id=1')
-        return 1, 1.0
+        from smart.adapter import RetrievalResult
+        return RetrievalResult(1, 1., None, 'match', 'stub', 1., None, 1)
 
     monkeypatch.setattr(retriever, 'retrieve', stale_match)
     result = student.post('/api/tickets', json={'description': known_issue}).json
@@ -84,9 +85,9 @@ def test_sr05_versioned_import_and_refresh(app, retriever, tmp_path):
                  content='Example quiz interruption guidance.', approved=True, demo=True)
     text = article_text(draft)
     with app.app_context():
-        assert retriever.retrieve(text)[0] != 18
+        assert retriever.retrieve(text).article_id != 18
         assert publish(draft).exit_code == 0
-        assert retriever.retrieve(text)[0] == 18
+        assert retriever.retrieve(text).article_id == 18
         assert '0 articles changed' in publish(draft).output
         revised = dict(draft, title='Edited quiz title', version=3)
         conflict = dict(draft, id=1, version=1)
@@ -94,7 +95,7 @@ def test_sr05_versioned_import_and_refresh(app, retriever, tmp_path):
         with connect() as db:
             assert db.execute('SELECT version FROM articles WHERE id=18').fetchone()[0] == 2
         assert publish(dict(revised, approved=False)).exit_code == 0
-        assert retriever.retrieve(text)[0] != 18
+        assert retriever.retrieve(text).article_id != 18
         assert publish(draft).exit_code != 0
 
 

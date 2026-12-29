@@ -32,7 +32,8 @@ def test_sr01_redaction_and_commit_before_ai(student, retriever, monkeypatch, se
 
     def retrieve(description):
         seen.append((description, rows(settings)))
-        return None, 0.0
+        from smart.adapter import RetrievalResult
+        return RetrievalResult(None, None, None, 'Empty catalog', 'stub', 1., 'no_match')
 
     monkeypatch.setattr(retriever, 'retrieve', retrieve)
     text = 'Network connection keeps failing.\nPassword: demo123\nBearer demo.token'

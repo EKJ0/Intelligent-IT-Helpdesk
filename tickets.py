@@ -44,7 +44,8 @@ def apply_decision(ticket_id, decision):
         article = conn.execute("""SELECT id,title,content,category,approved,version,demo
                                   FROM articles WHERE id=? AND approved=1""",
                                (decision['article_id'],)).fetchone()
-        if decision['status'] == 'solution_suggested' and not article:
+        if decision['status'] == 'solution_suggested' and (
+                not article or article['version'] != decision.get('article_version', article['version'])):
             return None
         changed = conn.execute("""
             UPDATE tickets SET category_id=(SELECT id FROM categories WHERE name=?),
@@ -57,8 +58,9 @@ def apply_decision(ticket_id, decision):
         if article:
             conn.execute('''INSERT INTO recommendations
                 (ticket_id,article_id,article_version,method,similarity,created_at)
-                VALUES (?,?,?,'model',?,?)''',
-                (ticket_id, article['id'], article['version'], decision['similarity'], now()))
+                VALUES (?,?,?,?,?,?)''',
+                (ticket_id, article['id'], article['version'], decision.get('method', 'model'),
+                 decision['similarity'], now()))
     if article:
         return dict(article, approved=bool(article['approved']), demo=bool(article['demo']))
     return None

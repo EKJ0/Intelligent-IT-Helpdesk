@@ -34,21 +34,21 @@ def test_demo_switches_ai_off_and_recovery_switches_it_on(student, manager, know
 
 def test_only_approved_articles_are_retrieved(app, retriever, known_issue):
     with app.app_context():
-        assert retriever.retrieve(known_issue)[0] == 1
+        assert retriever.retrieve(known_issue).article_id == 1
         with connect() as conn:
             conn.execute('UPDATE articles SET approved=0 WHERE id=1')
         retriever.rebuild_index()
-        assert retriever.retrieve(known_issue)[0] != 1
+        assert retriever.retrieve(known_issue).article_id != 1
         with connect() as conn:
             conn.execute('UPDATE articles SET approved=0')
         retriever.rebuild_index()
-        assert retriever.retrieve(known_issue) == (None, 0.0)
+        assert retriever.retrieve(known_issue).error_status == 'no_match'
 
 
 @pytest.mark.model
 def test_real_model_finds_the_vpn_article(app):
     with app.app_context():
-        article_id, similarity = Retriever(Settings.model_name).retrieve(
+        result = Retriever(Settings.model_name, timeout_seconds=300).retrieve(
             'My university VPN disconnects every five minutes.')
-    assert article_id == 1
-    assert similarity >= 0.70
+    assert result.article_id == 1
+    assert result.raw_similarity >= 0.70

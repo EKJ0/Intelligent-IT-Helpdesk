@@ -46,7 +46,11 @@ Each record has a stable positive integer `id`, `category`, `title`, `content`, 
 2. From the repository root run `flask --app app import-articles`. To import a subset, use `flask --app app import-articles --source updates.json` with a JSON list. Identical records are skipped. A malformed record, duplicate ID, downgrade or changed record without a higher version rejects the whole batch.
 3. Sign in as the manager and select **Rebuild article index** on the home page to force a fresh encoding. The result shows the number of approved articles indexed in that worker. This action reads SQLite and cannot import files or grant approval.
 
-Workers also compare the approved SQLite rows with their cached snapshot on each retrieval. A change triggers a refresh before matching. The demo falls back to escalation if encoding fails or no approved article qualifies. Rebuilding leaves the monitoring and degradation settings unchanged.
+Workers compare approved SQLite rows with their cached snapshot on each retrieval. A change triggers a refresh before matching. If encoding fails, times out or produces no qualifying match, the demo tries the deterministic rules. A single eligible rule can suggest an approved article with a null similarity. Otherwise staff receive the ticket. Explicit degraded mode always routes to staff.
+
+`SemanticAdapter.retrieve(description)` takes redacted issue text and returns an immutable `RetrievalResult`. The catalog callback supplies approved rows ordered by ID. The result includes the article ID and version, raw cosine similarity in [-1, 1], explanation, model identifier with Hub revision when available, elapsed milliseconds and error status. Calibrated confidence stays null because there is no fitted calibrator. Policy applies the similarity threshold separately. A failure returns no article or score and one of `missing_input`, `unavailable`, `timeout`, `no_match` or `invalid_output`.
+
+Each adapter allows one active model call. Retrieval and index rebuild each wait up to five seconds by default, including time spent waiting for the model slot. A late call can finish warming the cache. If native inference hangs permanently, restart that worker to restore semantic search. SQLite operations have their own timeouts.
 
 ### Demo accounts
 
@@ -121,9 +125,9 @@ The structure follows the [smart architecture](docs/05_smart_architecture.md).
 | `feedback.py` | Answers to recommended articles and the next action |
 | `desk.py`, `lifecycle.py` | Desk API, reference data and conventional lifecycle decisions |
 | `templates/desk.html`, `static/desk.js` | Role-specific ticket workspace |
-| `smart/retrieval.py` | Adapter for the pretrained model, returns article and similarity |
+| `smart/adapter.py`, `smart/retrieval.py` | Pretrained semantic adapter and approved SQLite catalog |
 | `smart/policy.py` | Governance: AI on or off, similarity threshold, decision |
-| `smart/fallback.py` | Handoff to staff without the model |
+| `smart/fallback.py` | Rule-based suggestions and handoff to staff |
 | `smart/monitoring.py` | Alarm rules, demo cycles and dashboard data |
 | `smart/imbalance.py`, `input_reference.json` | Balance check of incoming tickets and expected shares |
 | `smart/review.py` | Governance: decisions by a person, today only the demo recovery |

@@ -1,8 +1,10 @@
 """Governance rules: may the AI be used, and is a suggestion good enough to show?"""
 import logging
+import math
 
 from db import connect
-from smart.fallback import manual_handoff
+from smart.adapter import RetrievalResult
+from smart.fallback import deterministic_fallback, manual_handoff
 
 log = logging.getLogger(__name__)
 
@@ -25,12 +27,22 @@ def decide(retriever, description, threshold):
     if degraded():
         return manual_handoff('AI degraded; human routing active')
     try:
-        article_id, similarity = retriever.retrieve(description)
-    except Exception as exc:
-        # Model unavailable: keep the conventional helpdesk working.
+        result = retriever.retrieve(description)
+        if not isinstance(result, RetrievalResult):
+            raise ValueError('Unexpected adapter response')
+        if result.error_status:
+            return deterministic_fallback(description, result.explanation)
+        score = result.raw_similarity
+        if (type(result.article_id) is not int or result.article_id <= 0
+                or type(result.article_version) is not int or result.article_version <= 0
+                or type(score) not in (float, int) or not math.isfinite(score)
+                or not -1 <= score <= 1):
+            raise ValueError('Invalid retrieval match')
+    except Exception:
         log.warning('Article retrieval failed', exc_info=True)
-        return manual_handoff(f'AI unavailable ({type(exc).__name__}); ticket escalated safely.')
-    if article_id is None or similarity < threshold:
-        return manual_handoff(similarity=similarity)
-    return {'status': 'solution_suggested', 'article_id': article_id,
-            'similarity': similarity, 'notice': None}
+        return deterministic_fallback(description, 'AI unavailable.')
+    if not score >= threshold:
+        return deterministic_fallback(description, similarity=score)
+    return {'status': 'solution_suggested', 'article_id': result.article_id,
+            'article_version': result.article_version, 'method': 'model',
+            'similarity': score, 'notice': None}
