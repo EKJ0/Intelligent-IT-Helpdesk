@@ -147,7 +147,7 @@ def test_public_routes_do_not_show_private_data(client):
     assert b'AI demonstration' not in page and b'Monitoring dashboard' not in page
 
 
-MANAGER_ONLY = [('GET', '/api/dashboard'), ('POST', '/api/demo/evaluate'),
+MANAGER_ONLY = [('POST', '/api/articles/rebuild'), ('GET', '/api/dashboard'), ('POST', '/api/demo/evaluate'),
                 ('POST', '/api/demo/recover'), ('POST', '/api/desk/categories'),
                 ('POST', '/api/desk/rules'), ('POST', '/api/desk/technicians')]
 

@@ -1,4 +1,6 @@
 """Adapter around the pretrained embedding model. Returns scores, takes no decisions."""
+from threading import Lock
+
 import numpy as np
 
 from db import connect
@@ -11,7 +13,8 @@ class Retriever:
         self.model_name = model_name
         self._model = None
         self._vectors = None
-        self._article_ids = []
+        self._articles = None
+        self._lock = Lock()
 
     def load_model(self):
         """Load the model on first use, so the helpdesk also starts without it."""
@@ -20,23 +23,41 @@ class Retriever:
             self._model = SentenceTransformer(self.model_name)
         return self._model
 
-    def rebuild_index(self):
+    @staticmethod
+    def _approved():
+        # A full snapshot is small for this catalog and catches edits in other processes.
         with connect() as conn:
-            rows = conn.execute('SELECT * FROM articles WHERE approved=1 ORDER BY id').fetchall()
-        if not rows:
-            self._vectors, self._article_ids = None, []
-            return
-        texts = [f"{r['category']} {r['title']} {r['content']}" for r in rows]
-        self._vectors = np.asarray(self.load_model().encode(texts, normalize_embeddings=True))
-        self._article_ids = [r['id'] for r in rows]
+            return conn.execute("""SELECT id,version,category,title,content
+                                   FROM articles WHERE approved=1 ORDER BY id""").fetchall()
+
+    def _build(self, rows):
+        vectors = None
+        if rows:
+            texts = [f"{r['category']} {r['title']} {r['content']}" for r in rows]
+            vectors = np.asarray(self.load_model().encode(texts, normalize_embeddings=True))
+            if vectors.ndim != 2 or len(vectors) != len(rows) or not np.isfinite(vectors).all():
+                raise ValueError('Invalid article embeddings')
+        # Publish only after the entire batch succeeds, under the same lock as reads.
+        self._articles, self._vectors = rows, vectors
+        return len(rows)
+
+    def rebuild_index(self):
+        """Force a fresh encoding of approved SQLite rows in this worker."""
+        with self._lock:
+            return self._build(self._approved())
 
     def retrieve(self, description):
-        """Return (article ID, cosine similarity), or (None, 0.0) without articles."""
-        if self._vectors is None:
-            self.rebuild_index()
-        if self._vectors is None:
-            return None, 0.0
-        query = self.load_model().encode([description], normalize_embeddings=True)[0]
-        scores = self._vectors @ query
-        best = int(np.argmax(scores))
-        return self._article_ids[best], float(scores[best])
+        """Return (article ID, cosine similarity), or no match for an empty index."""
+        with self._lock:
+            rows = self._approved()
+            if rows != self._articles:
+                self._build(rows)
+            if not rows:
+                return None, 0.0
+            query = self.load_model().encode([description], normalize_embeddings=True)[0]
+            scores = self._vectors @ query
+            best = int(np.argmax(scores))
+            # An editor may have withdrawn or replaced an article during encoding.
+            if not np.isfinite(scores[best]) or rows != self._approved():
+                return None, 0.0
+            return rows[best]['id'], float(scores[best])

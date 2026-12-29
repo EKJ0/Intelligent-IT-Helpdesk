@@ -1,8 +1,13 @@
 """Settings, database initialisation and test isolation."""
+import json
+
 import pytest
 
-from config import Settings
+from config import ROOT, Settings
 from db import connect, init_db
+
+
+ARTICLE_COUNT = len(json.loads((ROOT / 'knowledge_base.json').read_text(encoding='utf-8')))
 
 
 def test_tests_use_a_temporary_database(app, tmp_path):
@@ -27,14 +32,14 @@ def test_init_db_keeps_existing_data(tmp_path):
     path = tmp_path / 'new' / 'helpwise.db'
     init_db(path)
     with connect(path) as conn:
-        assert conn.execute('SELECT COUNT(*) FROM articles').fetchone()[0] == 6
+        assert conn.execute('SELECT COUNT(*) FROM articles').fetchone()[0] == ARTICLE_COUNT
         conn.execute("UPDATE articles SET title='Changed' WHERE id=1")
         conn.execute("UPDATE settings SET value='1' WHERE key='degraded'")
     init_db(path)
     with connect(path) as conn:
         assert conn.execute('SELECT title FROM articles WHERE id=1').fetchone()[0] == 'Changed'
         assert conn.execute('SELECT value FROM settings').fetchone()[0] == '1'
-        assert conn.execute('SELECT COUNT(*) FROM articles').fetchone()[0] == 6
+        assert conn.execute('SELECT COUNT(*) FROM articles').fetchone()[0] == ARTICLE_COUNT
 
 
 def test_failed_write_is_rolled_back(app):
@@ -44,7 +49,7 @@ def test_failed_write_is_rolled_back(app):
                 conn.execute('DELETE FROM articles')
                 raise RuntimeError
         with connect() as conn:
-            assert conn.execute('SELECT COUNT(*) FROM articles').fetchone()[0] == 6
+            assert conn.execute('SELECT COUNT(*) FROM articles').fetchone()[0] == ARTICLE_COUNT
 
 
 def test_init_db_command(app):

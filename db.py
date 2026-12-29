@@ -22,6 +22,47 @@ def connect(path=None):
         conn.close()
 
 
+def import_articles(conn, source, *, new_only=False):
+    """Validate the entire demo catalog before applying versioned edits."""
+    rows = json.loads(source.read_text(encoding='utf-8'))
+    if not isinstance(rows, list) or not rows:
+        raise ValueError('Expected a non-empty article list')
+    seen = set()
+    for row in rows:
+        if not isinstance(row, dict) or not all(
+            type(row.get(k)) is int and 0 < row[k] < 2**63 for k in ('id', 'version')
+        ):
+            raise ValueError('Each article needs a positive integer ID and version')
+        if row['id'] in seen:
+            raise ValueError(f"Duplicate article ID {row['id']}")
+        seen.add(row['id'])
+        if type(row.get('approved')) is not bool or row.get('demo') is not True:
+            raise ValueError(f"Article {row['id']} needs boolean approval and demo=true")
+        if not all(isinstance(row.get(k), str) and row[k].strip()
+                   for k in ('category', 'title', 'content')):
+            raise ValueError(f"Article {row['id']} needs a category, title and content")
+
+    changed = 0
+    for row in rows:
+        old = conn.execute('SELECT * FROM articles WHERE id=?', (row['id'],)).fetchone()
+        if old and new_only:
+            continue
+        if old and old['version'] >= row['version']:
+            if all(old[k] == row[k] for k in old.keys()):
+                continue
+            raise ValueError(f"Article {row['id']} requires a higher version")
+        conn.execute("""
+            INSERT INTO articles(id,category,title,content,approved,version,demo)
+            VALUES (:id,:category,:title,:content,:approved,:version,:demo)
+            ON CONFLICT(id) DO UPDATE SET category=excluded.category,title=excluded.title,
+                content=excluded.content,approved=excluded.approved,version=excluded.version
+        """, row)
+        if row['approved']:
+            conn.execute('INSERT OR IGNORE INTO categories(name) VALUES (?)', (row['category'],))
+        changed += 1
+    return changed
+
+
 def init_db(path):
     """Create missing tables and load the articles once. Safe to run again."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -30,7 +71,18 @@ def init_db(path):
         columns = {r['name'] for r in conn.execute('PRAGMA table_info(tickets)')}
         migrate = 'category' in columns and 'category_id' not in columns
         rename = 'ALTER TABLE tickets RENAME TO prototype_tickets;' if migrate else ''
+        article_columns = {r['name'] for r in conn.execute('PRAGMA table_info(articles)')}
+        legacy_articles = bool(article_columns) and 'version' not in article_columns
+        if legacy_articles:
+            rename += 'ALTER TABLE articles RENAME TO original_articles;'
         conn.executescript('BEGIN IMMEDIATE;' + rename + schema)
+        if legacy_articles:
+            # Recreate the old table so omitted approval defaults to a draft.
+            conn.execute('''INSERT INTO articles(id,category,title,content,approved)
+                            SELECT id,category,title,content,approved FROM original_articles''')
+            conn.execute('DROP TABLE original_articles')
+        if not article_columns or legacy_articles:
+            import_articles(conn, ROOT / 'knowledge_base.json', new_only=True)
         if migrate:
             # Preserve historical values, including the old demo category, without
             # treating them as classifications of new conventional requests.
@@ -43,14 +95,8 @@ def init_db(path):
         elif columns and 'demo_owner' not in columns:
             # Older demo tickets keep no owner, so nobody can change them any more.
             conn.execute('ALTER TABLE tickets ADD COLUMN demo_owner TEXT COLLATE NOCASE')
-        if not conn.execute('SELECT COUNT(*) FROM articles').fetchone()[0]:
-            seed = json.loads((ROOT / 'knowledge_base.json').read_text(encoding='utf-8'))
-            conn.executemany(
-                'INSERT INTO articles(id,category,title,content,approved) VALUES (?,?,?,?,1)',
-                [(a['id'], a['category'], a['title'], a['content']) for a in seed])
-
-        if not conn.execute('SELECT 1 FROM categories LIMIT 1').fetchone() or migrate:
-            conn.execute('INSERT OR IGNORE INTO categories(name) SELECT DISTINCT category FROM articles')
+        if legacy_articles or migrate or not conn.execute('SELECT 1 FROM categories LIMIT 1').fetchone():
+            conn.execute('INSERT OR IGNORE INTO categories(name) SELECT DISTINCT category FROM articles WHERE approved=1')
 
 
 def now():

@@ -1,8 +1,164 @@
 [
-  {"id": 1, "category": "VPN", "title": "VPN disconnects repeatedly", "content": "Check whether your internet connection is stable. Restart the approved VPN client. Confirm that the university VPN profile is current. If the issue persists, contact IT support."},
-  {"id": 2, "category": "VPN", "title": "VPN credentials rejected", "content": "Confirm your university account credentials. Check whether the VPN profile uses current login settings. Never share your password with IT staff."},
-  {"id": 3, "category": "Network", "title": "University Wi-Fi connection fails", "content": "Confirm that the correct campus network is selected. Forget and reconnect to the network. Follow the university's official Wi-Fi configuration guidance."},
-  {"id": 4, "category": "Email", "title": "Outlook login fails after password update", "content": "Restart Outlook. Check the account sign-in page. Update saved credentials using the official university account instructions; escalate if multi-factor authentication fails."},
-  {"id": 5, "category": "Software", "title": "Microsoft Teams sign-in errors", "content": "Restart the Teams application. Confirm the correct university account is selected and that network access is available. Contact IT if login is blocked."},
-  {"id": 6, "category": "Printer", "title": "Library printer unavailable", "content": "Check whether the printer is powered on and shows an error. Verify that the correct university printer is selected. Contact staff for hardware faults."}
+  {
+    "id": 1,
+    "category": "VPN",
+    "title": "VPN disconnects repeatedly",
+    "content": "Check whether your internet connection is stable. Restart the approved VPN client. Confirm that the university VPN profile is current. If the issue persists, contact IT support.",
+    "approved": true,
+    "version": 1,
+    "demo": true
+  },
+  {
+    "id": 2,
+    "category": "VPN",
+    "title": "VPN credentials rejected",
+    "content": "Confirm your university account credentials. Check whether the VPN profile uses current login settings. Never share your password with IT staff.",
+    "approved": true,
+    "version": 1,
+    "demo": true
+  },
+  {
+    "id": 3,
+    "category": "Network",
+    "title": "University Wi-Fi connection fails",
+    "content": "Confirm that the correct campus network is selected. Forget and reconnect to the network. Follow the university's official Wi-Fi configuration guidance.",
+    "approved": true,
+    "version": 1,
+    "demo": true
+  },
+  {
+    "id": 4,
+    "category": "Email",
+    "title": "Outlook login fails after password update",
+    "content": "Restart Outlook. Check the account sign-in page. Update saved credentials using the official university account instructions; escalate if multi-factor authentication fails.",
+    "approved": true,
+    "version": 1,
+    "demo": true
+  },
+  {
+    "id": 5,
+    "category": "Software",
+    "title": "Microsoft Teams sign-in errors",
+    "content": "Restart the Teams application. Confirm the correct university account is selected and that network access is available. Contact IT if login is blocked.",
+    "approved": true,
+    "version": 1,
+    "demo": true
+  },
+  {
+    "id": 6,
+    "category": "Printer",
+    "title": "Library printer unavailable",
+    "content": "Check whether the printer is powered on and shows an error. Verify that the correct university printer is selected. Contact staff for hardware faults.",
+    "approved": true,
+    "version": 1,
+    "demo": true
+  },
+  {
+    "id": 7,
+    "category": "Network",
+    "title": "Campus Wi-Fi connects but websites will not open",
+    "content": "Check whether a second site loads and whether another device has the same problem. Disconnect and rejoin the campus Wi-Fi network using the published campus profile. If several devices fail, report the building, room and time of the outage.",
+    "approved": true,
+    "version": 1,
+    "demo": true
+  },
+  {
+    "id": 8,
+    "category": "VPN",
+    "title": "Connected to VPN but cannot reach a campus resource",
+    "content": "Check whether the resource opens on campus and whether other campus sites work through the VPN. Reconnect using the profile recommended for your service. If only one resource fails, send its name and the exact error to support so they can check access.",
+    "approved": true,
+    "version": 1,
+    "demo": true
+  },
+  {
+    "id": 9,
+    "category": "Moodle",
+    "title": "An enrolled course is missing from Moodle",
+    "content": "Sign in with the account used for registration. Clear dashboard filters and check hidden courses. Compare the course code and semester with your enrolment record. Ask the instructor whether the course is visible before requesting an enrolment check.",
+    "approved": true,
+    "version": 1,
+    "demo": true
+  },
+  {
+    "id": 10,
+    "category": "Moodle",
+    "title": "Moodle assignment upload fails",
+    "content": "Save a local copy. Check the assignment deadline, accepted file types and size limit. Retry with a supported file and check the submission status before uploading again. If blocked near the deadline, record the error and time and contact the instructor promptly.",
+    "approved": true,
+    "version": 1,
+    "demo": true
+  },
+  {
+    "id": 11,
+    "category": "Email",
+    "title": "University email messages are missing",
+    "content": "Check university webmail first. Search all folders, including junk and deleted items, and review inbox rules. If webmail has the message but your mail app does not, refresh the app. Otherwise report the sender domain and approximate delivery time without forwarding private content.",
+    "approved": true,
+    "version": 1,
+    "demo": true
+  },
+  {
+    "id": 12,
+    "category": "Microsoft Teams",
+    "title": "No microphone audio in a Teams meeting",
+    "content": "Check the meeting mute button and headset mute switch. Select the intended microphone in Teams device settings and check that the input meter moves. Close other calling apps and rejoin the meeting. If it still fails, report whether the microphone works in other apps.",
+    "approved": true,
+    "version": 1,
+    "demo": true
+  },
+  {
+    "id": 13,
+    "category": "Printer",
+    "title": "A print job is stuck in the campus queue",
+    "content": "Check that the selected queue matches the printer label. Look for a paused job or a release prompt. Cancel only your own duplicate jobs. Before resending, check whether a copy printed or a charge was recorded. Report the queue name and job time if it remains stuck.",
+    "approved": true,
+    "version": 1,
+    "demo": true
+  },
+  {
+    "id": 14,
+    "category": "Account access",
+    "title": "University account locked after repeated login attempts",
+    "content": "Stop retrying and check that you are using the correct university account. Use the account recovery link from the university website. If recovery is unavailable, contact the helpdesk through its published channel. Never include passwords or one-time codes in a ticket.",
+    "approved": true,
+    "version": 1,
+    "demo": true
+  },
+  {
+    "id": 15,
+    "category": "Account access",
+    "title": "Cannot complete sign-in after replacing an authentication device",
+    "content": "Use a previously registered alternative sign-in method if one is available. Otherwise contact the university service desk for identity verification and device registration. Do not approve unexpected sign-in prompts or share recovery codes.",
+    "approved": true,
+    "version": 1,
+    "demo": true
+  },
+  {
+    "id": 16,
+    "category": "Software",
+    "title": "Required course software is missing from a lab computer",
+    "content": "Check the course instructions for the required version and supported lab locations. Search the managed software catalogue. If the package is unavailable, report the course code, software version, room and device number so staff can check deployment.",
+    "approved": true,
+    "version": 1,
+    "demo": true
+  },
+  {
+    "id": 17,
+    "category": "Software",
+    "title": "Software reports an expired university licence",
+    "content": "Check the device date and time and confirm that the application is signed in with your university account. Check the university software catalogue for eligibility and renewal instructions. If the warning remains, report the application version and error text without including a licence key.",
+    "approved": true,
+    "version": 1,
+    "demo": true
+  },
+  {
+    "id": 18,
+    "category": "Moodle",
+    "title": "Draft example for a quiz attempt that will not resume",
+    "content": "Record the quiz name and the time the attempt stopped. Contact the instructor to check the attempt status before trying again.",
+    "approved": false,
+    "version": 1,
+    "demo": true
+  }
 ]

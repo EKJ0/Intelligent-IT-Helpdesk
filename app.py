@@ -3,6 +3,7 @@
 Entry point and Flask routes. Start with `python app.py`.
 """
 from datetime import timedelta
+from pathlib import Path
 
 import click
 from dotenv import load_dotenv
@@ -11,7 +12,7 @@ from flask import Flask, current_app, jsonify, redirect, render_template, url_fo
 import tickets
 from auth import current_account, identity, init_auth
 from config import ROOT, Settings
-from db import init_db
+from db import connect, import_articles, init_db
 from desk import desk, payload, submit
 from smart import monitoring, policy, review
 from smart.retrieval import Retriever
@@ -43,6 +44,19 @@ def create_app(settings=None, retriever=None):
         init_db(settings.database)
         click.echo(f'Database ready: {settings.database}')
 
+    @app.cli.command('import-articles')
+    @click.option('--source', type=click.Path(exists=True, dir_okay=False, path_type=Path),
+                  default=ROOT / 'knowledge_base.json')
+    def import_command(source):
+        """Apply reviewed catalog changes to SQLite in one transaction."""
+        try:
+            with connect() as conn:
+                conn.execute('BEGIN IMMEDIATE')
+                count = import_articles(conn, source)
+        except (ValueError, OSError) as exc:
+            raise click.ClickException(str(exc)) from exc
+        click.echo(f'{count} articles changed. Retrieval refreshes on next use.')
+
     return app
 
 
@@ -50,6 +64,7 @@ def register_routes(app):
     app.add_url_rule('/', view_func=home, methods=['GET'])
     app.add_url_rule('/desk', view_func=desk_page, methods=['GET'])
     app.add_url_rule('/health', view_func=health, methods=['GET'])
+    app.add_url_rule('/api/articles/rebuild', view_func=rebuild_articles, methods=['POST'])
     app.add_url_rule('/api/dashboard', view_func=dashboard, methods=['GET'])
     app.add_url_rule('/api/tickets', view_func=create_ticket, methods=['POST'])
     app.add_url_rule('/api/tickets/<int:ticket_id>/feedback', view_func=post_feedback,
@@ -82,6 +97,9 @@ def create_ticket():
                              current_app.config['SIMILARITY_THRESHOLD'])
     ticket_id, article = tickets.create_ticket(
         description, decision['status'], decision['article_id'], decision['similarity'], owner)
+    if decision['status'] == 'solution_suggested' and not article:
+        return jsonify(ticket_id=ticket_id, status='escalated', article=None, similarity=None,
+                       notice='Article unavailable. Ticket escalated.'), 201
     return jsonify(ticket_id=ticket_id, status=decision['status'],
                    similarity=decision['similarity'], article=article,
                    notice=decision['notice']), 201
@@ -93,6 +111,16 @@ def post_feedback(ticket_id):
     outcome = data.get('outcome')
     status = tickets.record_feedback(ticket_id, outcome, owner)
     return jsonify(ticket_id=ticket_id, feedback=outcome, status=status)
+
+
+def rebuild_articles():
+    identity('manager')
+    try:
+        count = current_app.extensions['retriever'].rebuild_index()
+    except Exception:
+        current_app.logger.exception('Article index rebuild failed')
+        return jsonify(error='Could not rebuild the article index.'), 503
+    return jsonify(indexed=count)
 
 
 def dashboard():

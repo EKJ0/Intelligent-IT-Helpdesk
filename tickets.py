@@ -23,14 +23,19 @@ def validate_description(value):
 def create_ticket(description, status, article_id=None, similarity=None, owner=None):
     """Save an AI demo ticket and return its ID with the recommended article, if there is one."""
     with connect() as conn:
-        article = conn.execute('SELECT id,title,content,category FROM articles WHERE id=?',
-                               (article_id,)).fetchone()
+        conn.execute('BEGIN IMMEDIATE')
+        article = conn.execute('''SELECT id,title,content,category,approved,version,demo
+                                  FROM articles WHERE id=? AND approved=1''', (article_id,)).fetchone()
+        if status == 'solution_suggested' and not article:
+            status, article_id, similarity = 'escalated', None, None
         ticket_id = conn.execute(
             '''INSERT INTO tickets(description,category_id,status,article_id,similarity,demo_owner,created_at)
                VALUES (?,(SELECT id FROM categories WHERE name=?),?,?,?,?,?)''',
             (description, article['category'] if article else None, status,
              article_id, similarity, owner, now())).lastrowid
-    return ticket_id, dict(article) if article else None
+    if article:
+        article = dict(article, approved=bool(article['approved']), demo=bool(article['demo']))
+    return ticket_id, article
 
 
 def record_feedback(ticket_id, outcome, owner):

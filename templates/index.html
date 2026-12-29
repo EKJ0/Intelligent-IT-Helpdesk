@@ -28,6 +28,8 @@
     </section>
     {% if user and user.role == "requester" %}
     <h2>AI demonstration</h2>
+    <p>Support articles are illustrative demo content. Approval is for this exercise only.
+    Check official university guidance before acting on a suggestion.</p>
     <section class="panel"><h2>1. Submit IT incident</h2><textarea id="issue">My university VPN disconnects every five minutes.</textarea>
     <p><button onclick="ticket()">Submit ticket</button></p><pre id="ticketOut">Submit a ticket to see a recommendation.</pre></section>
     <section class="panel"><h2>2. Report feedback</h2><p>Ticket ID <input type="number" id="ticketId" min="1" value="1"></p>
@@ -35,6 +37,10 @@
     <pre id="feedbackOut">Feedback changes ticket state.</pre></section>
     {% endif %}
     {% if user and user.role == "manager" %}
+    <section class="panel"><h2>Demo knowledge base</h2>
+    <p>Rebuild from approved articles in the local database. This does not approve drafts.</p>
+    <button onclick="rebuildArticles()">Rebuild article index</button>
+    <p id="indexResult" role="status"></p></section>
     <section class="panel"><h2>Monitoring dashboard</h2>
     <button onclick="dashboard()">Refresh dashboard</button><button onclick="simulate()">Run synthetic drift scenario</button>
     <button onclick="recover()">Admin: acknowledge and recover (demo)</button><pre id="dashOut"></pre></section>
@@ -52,6 +58,12 @@
     };
     async function ticket(){let d=await call('/api/tickets','POST',{description:document.getElementById('issue').value});document.getElementById('ticketOut').textContent=JSON.stringify(d,null,2);if(d.ticket_id)document.getElementById('ticketId').value=d.ticket_id}
     async function feedback(value){let id=document.getElementById('ticketId').value;let d=await call('/api/tickets/'+id+'/feedback','POST',{outcome:value});document.getElementById('feedbackOut').textContent=JSON.stringify(d,null,2)}
+    async function rebuildArticles(){
+        const output = document.getElementById('indexResult');
+        output.textContent = 'Building index...';
+        const result = await call('/api/articles/rebuild','POST',{});
+        output.textContent = result.error || result.indexed + ' approved demo articles indexed.';
+    }
     async function dashboard(){document.getElementById('dashOut').textContent=JSON.stringify(await call('/api/dashboard'),null,2)}
     async function simulate(){document.getElementById('dashOut').textContent=JSON.stringify(await call('/api/demo/evaluate','POST',{}),null,2)}
     async function recover(){document.getElementById('dashOut').textContent=JSON.stringify(await call('/api/demo/recover','POST',{}),null,2)}

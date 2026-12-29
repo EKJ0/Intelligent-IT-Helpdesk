@@ -34,6 +34,20 @@ flask --app app init-db
 
 Both ways keep existing data. The database is a local file and is not stored in Git.
 
+### Demo support articles (SR-05)
+
+[knowledge_base.json](knowledge_base.json) contains illustrative examples for Wi-Fi, VPN, Moodle, university email, Microsoft Teams, printing, account access and software. These are **demo materials, not verified university instructions**. Approval means the article may be suggested in this exercise. The initial catalog has 17 approved articles and one unapproved Moodle draft (ID 18).
+
+Each record has a stable positive integer `id`, `category`, `title`, `content`, boolean `approved`, positive integer `version` and `demo: true`. The first startup loads the catalog. The one-time upgrade keeps existing article IDs, edits and approval flags and adds missing examples. Later restarts keep SQLite changes.
+
+**Updating the catalog**
+
+1. Review the wording and approval flag. Give new articles an unused ID and version 1. Increase the version for every change, including withdrawal. To withdraw an article set `approved` to `false`. Omitting an article from an import leaves it unchanged.
+2. From the repository root run `flask --app app import-articles`. To import a subset, use `flask --app app import-articles --source updates.json` with a JSON list. Identical records are skipped. A malformed record, duplicate ID, downgrade or changed record without a higher version rejects the whole batch.
+3. Sign in as the manager and select **Rebuild article index** on the home page to force a fresh encoding. The result shows the number of approved articles indexed in that worker. This action reads SQLite and cannot import files or grant approval.
+
+Workers also compare the approved SQLite rows with their cached snapshot on each retrieval. A change triggers a refresh before matching. The demo falls back to escalation if encoding fails or no approved article qualifies. Rebuilding leaves the monitoring and degradation settings unchanged.
+
 ### Demo accounts
 
 There are no accounts at first. Create the synthetic demo accounts and choose one shared password with at least 12 characters:
@@ -91,7 +105,7 @@ The structure follows the [smart architecture](docs/05_smart_architecture.md).
 | `smart/monitoring.py` | Alarm rules, demo cycles and dashboard data |
 | `smart/review.py` | Governance: decisions by a person, today only the demo recovery |
 | `templates/index.html`, `templates/login.html`, `static/session.js` | Start page, sign-in page and sign-out |
-| `knowledge_base.json` | Starting articles |
+| `knowledge_base.json` | Versioned demo articles and approval flags |
 | `tests/` | Automated tests |
 | `docs/`, `HelpWise-DFD/` | Requirements, diagrams and architecture |
 
@@ -154,6 +168,7 @@ All endpoints except `/health` need sign-in: the ticket endpoints as student or 
 | --- | --- |
 | `POST /api/tickets` with `{"description": "..."}` | Suggest an article or escalate the ticket |
 | `POST /api/tickets/<id>/feedback` with `{"outcome": "helpful"}` or `"failed"` | Resolve or escalate a ticket with a suggested article |
+| `POST /api/articles/rebuild` | Rebuild the approved article index (manager session and CSRF token required) |
 | `GET /api/dashboard` | Ticket counts, demo monitoring values and alarms |
 | `POST /api/demo/evaluate` | Load six **invented** cycles and switch recommendations off |
 | `POST /api/demo/recover` | Switch recommendations on again (demo only) |

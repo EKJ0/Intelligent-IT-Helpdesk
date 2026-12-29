@@ -1,6 +1,8 @@
 CREATE TABLE IF NOT EXISTS articles (
     id INTEGER PRIMARY KEY, category TEXT NOT NULL, title TEXT NOT NULL,
-    content TEXT NOT NULL, approved INTEGER NOT NULL DEFAULT 1);
+    content TEXT NOT NULL, approved INTEGER NOT NULL DEFAULT 0 CHECK(approved IN (0,1)),
+    version INTEGER NOT NULL DEFAULT 1 CHECK(version > 0),
+    demo INTEGER NOT NULL DEFAULT 1 CHECK(demo=1));
 CREATE TABLE IF NOT EXISTS accounts (
     id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL COLLATE NOCASE, name TEXT NOT NULL,
     role TEXT NOT NULL CHECK(role IN ('requester','agent','technician','manager')),
