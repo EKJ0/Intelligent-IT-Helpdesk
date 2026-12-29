@@ -1,0 +1,56 @@
+"""Conventional ticket service. It owns all ticket changes and never loads the model."""
+from db import connect, now
+
+MIN_DESCRIPTION_LENGTH = 15
+
+
+class TicketError(Exception):
+    """A rejected request, with the HTTP status the route should return."""
+
+    def __init__(self, message, status):
+        super().__init__(message)
+        self.status = status
+
+
+def validate_description(value):
+    description = str(value).strip()
+    if len(description) < MIN_DESCRIPTION_LENGTH:
+        raise TicketError(
+            f'Please describe the issue in at least {MIN_DESCRIPTION_LENGTH} characters.', 400)
+    return description
+
+
+def create_ticket(description, status, article_id=None, similarity=None):
+    """Save a ticket and return its ID with the recommended article, if there is one."""
+    with connect() as conn:
+        # The prototype still uses one fixed category. Classification follows with FR-06.
+        ticket_id = conn.execute(
+            'INSERT INTO tickets(description,category,status,article_id,similarity,created_at) '
+            'VALUES (?,?,?,?,?,?)',
+            (description, 'VPN', status, article_id, similarity, now())).lastrowid
+        article = conn.execute('SELECT id,title,content FROM articles WHERE id=?',
+                               (article_id,)).fetchone()
+    return ticket_id, dict(article) if article else None
+
+
+def record_feedback(ticket_id, outcome):
+    """Resolve or escalate a ticket that has a recommended solution."""
+    if outcome not in ('helpful', 'failed'):
+        raise TicketError("outcome must be 'helpful' or 'failed'", 400)
+    with connect() as conn:
+        ticket = conn.execute('SELECT status FROM tickets WHERE id=?', (ticket_id,)).fetchone()
+        if not ticket:
+            raise TicketError('Ticket not found', 404)
+        if ticket['status'] != 'solution_suggested':
+            raise TicketError('Only tickets with a recommended solution can receive '
+                              'resolution feedback', 409)
+        status = 'resolved' if outcome == 'helpful' else 'escalated'
+        conn.execute('UPDATE tickets SET feedback=?,status=? WHERE id=?',
+                     (outcome, status, ticket_id))
+    return status
+
+
+def count_by_status():
+    with connect() as conn:
+        return {r['status']: r['n'] for r in
+                conn.execute('SELECT status,COUNT(*) n FROM tickets GROUP BY status')}

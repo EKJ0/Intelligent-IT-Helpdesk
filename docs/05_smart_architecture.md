@@ -15,8 +15,8 @@ The [Flask prototype](../app.py) implements a narrower, reactive version of this
 | Function | Current behaviour | Proposed extension |
 | --- | --- | --- |
 | `rebuild_index`, `retrieve` | Encode approved article category, title and content with all-MiniLM-L6-v2. Rank by dot product against the normalised description embedding. | Keep semantic article retrieval. Use separately labelled examples for category suggestions. |
-| `create_ticket`, `degraded` | A best match scoring at least 0.70 yields `solution_suggested`. A weak or missing match, disabled model or retrieval exception yields `escalated`. Category is fixed to VPN. | Save the open ticket first, enforce a time limit and provide manual handling with optional keyword hints. |
-| `post_feedback` | Helpful feedback sets `resolved`. Failed feedback sets `escalated`. Neither changes the model or index. | Separate article feedback from confirmation of closure. Review corrections and reopened cases before changing examples or thresholds. |
+| `create_ticket`, `decide`, `degraded` | A best match scoring at least 0.70 yields `solution_suggested`. A weak or missing match, disabled model or retrieval exception yields `escalated`. Category is fixed to VPN. | Save the open ticket first, enforce a time limit and provide manual handling with optional keyword hints. |
+| `record_feedback` | Helpful feedback sets `resolved`. Failed feedback sets `escalated`. Neither changes the model or index. | Separate article feedback from confirmation of closure. Review corrections and reopened cases before changing examples or thresholds. |
 | `evaluate_demo`, `recover_demo` | Simulated periods demonstrate degradation. Recovery resets a flag without validating performance. | Derive alarms from measured outcomes and require passing checks plus administrator approval for recovery. |
 
 A keyword-only agent can miss paraphrases. Retrieval alone always ranks an available candidate, even for an unrelated request. Rules let the system abstain. The proposed agent uses ticket state, outcomes and service health to choose its next action. It needs no general-purpose planner or autonomous model retraining. The current threshold is illustrative and a cosine similarity of 0.70 does not mean 70% probability of success.
@@ -95,15 +95,17 @@ The proposed fallback works without embeddings. It can offer a keyword-based cat
 
 ## Proposed repository modules and traceability
 
-Only `app.py` exists among these application modules today. The proposed paths are relative to the repository root. The diagram uses filenames for readability. Store identifiers follow the [class model](04_uml/07_class.puml).
+All listed modules exist, but most contain only the prototype functions so far. The [README](../README.md#project-structure) describes their current content. The table gives the full planned responsibility, and paths are relative to the repository root. The diagram uses filenames for readability. Store identifiers follow the [class model](04_uml/07_class.puml).
 
-| Path | Responsibility and current starting point | Trace |
+| Path | Planned responsibility and current starting point | Trace |
 | --- | --- | --- |
-| `app.py` | Keep Flask routes, session checks, input validation and responses. Delegate business decisions currently inside route handlers. | UC-01, UC-02, UC-17, UC-20 |
-| `db.py` | Extract `db` and `init_db`. Provide SQLite access for D1–D11, articles and recommendations. Load initial articles from `knowledge_base.json`. | Shared persistence |
-| `tickets.py` | Own registration, tracking, triage, assignment, work history, resolution, feedback, reference data and conventional reports. Extract ticket writes from `create_ticket` and `post_feedback`. | FR-01–FR-16, D1–D5 |
-| `smart/retrieval.py` | Extract `load_model`, `rebuild_index` and `retrieve`. Keep article and category candidates separate and return scores without changing tickets. | SR-02, SR-05, UC-18, UC-20, D8 |
-| `smart/policy.py` | Record trigger and source, check approval, thresholds and service mode, enforce timeout, and log decisions and safety actions. Extract `degraded` and `set_degraded`. | SR-01, SR-04, SR-10–SR-12, D6, D10, D11 |
+| `app.py` | Keep Flask routes, session checks, input validation and responses. Delegate business decisions to the other modules. | UC-01, UC-02, UC-17, UC-20 |
+| `config.py` | Read settings from environment variables or a local `.env` file. | Shared configuration |
+| `auth.py` | Check access. Today an optional token protects the demo routes. University sign-in is still planned. | UC-17 |
+| `db.py` | Provide SQLite access for D1–D11, articles and recommendations. Load initial articles from `knowledge_base.json`. | Shared persistence |
+| `tickets.py` | Own registration, tracking, triage, assignment, work history, resolution, feedback, reference data and conventional reports. Today `create_ticket` and `record_feedback` exist. | FR-01–FR-16, D1–D5 |
+| `smart/retrieval.py` | Hold `load_model`, `rebuild_index` and `retrieve`. Keep article and category candidates separate and return scores without changing tickets. | SR-02, SR-05, UC-18, UC-20, D8 |
+| `smart/policy.py` | Record trigger and source, check approval, thresholds and service mode, enforce timeout, and log decisions and safety actions. Today `decide`, `degraded` and `set_degraded` exist. | SR-01, SR-04, SR-10–SR-12, D6, D10, D11 |
 | `smart/fallback.py` | Supply deterministic keyword hints or an explicit manual handoff without loading the model. | SR-03, UC-18 |
 | `smart/review.py` | Record human decisions and completed reviews. Prepare example or threshold changes, record approvals and apply only authorised changes after evaluation. | SR-04, SR-07, SR-08, SR-11, UC-19, D7, D8, D11 |
 | `smart/monitoring.py` | Compute cycle measures, check imbalance, evaluate alarm rules and supply dashboard data. Reuse the rule-checking approach of `metric_alarms`. Keep demo values outside evaluation. | SR-06, SR-09, SR-10, UC-21, D9 |

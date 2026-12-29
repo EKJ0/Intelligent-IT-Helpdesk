@@ -1,0 +1,5 @@
+# Direct dependencies. Run the command in the README to update requirements.txt.
+Flask>=3.0,<4
+numpy>=1.26,<3
+python-dotenv>=1.0,<2
+sentence-transformers>=3.0,<6

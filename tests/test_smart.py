@@ -1,0 +1,54 @@
+"""Retrieval, safe degradation, demo monitoring and recovery."""
+import pytest
+
+from config import Settings
+from db import connect
+from smart.monitoring import metric_alarms
+from smart.retrieval import Retriever
+
+
+def test_metric_alarms():
+    good = dict(accuracy=.9, wrong_high_confidence=.05, escalation=.2, feedback_coverage=.9)
+    assert metric_alarms(good) == []
+    bad = dict(accuracy=.6, wrong_high_confidence=.2, escalation=.5, feedback_coverage=.5)
+    assert len(metric_alarms(bad)) == 4
+
+
+def test_demo_switches_ai_off_and_recovery_switches_it_on(client, known_issue):
+    assert client.post('/api/demo/evaluate').json['evaluation_periods'] == 6
+    assert client.get('/health').json['ai_recommendations_enabled'] is False
+    data = client.get('/api/dashboard').json
+    assert [e['alarm'] for e in data['evaluations']] == [0, 0, 0, 1, 1, 0]
+    assert len(data['alerts']) == 2
+
+    ticket = client.post('/api/tickets', json={'description': known_issue}).json
+    assert ticket['status'] == 'escalated'
+    assert ticket['similarity'] is None
+    assert ticket['notice'] == 'AI degraded; human routing active'
+
+    client.post('/api/demo/recover')
+    assert all(a['acknowledged'] for a in client.get('/api/dashboard').json['alerts'])
+    ticket = client.post('/api/tickets', json={'description': known_issue}).json
+    assert ticket['status'] == 'solution_suggested'
+
+
+def test_only_approved_articles_are_retrieved(app, retriever, known_issue):
+    with app.app_context():
+        assert retriever.retrieve(known_issue)[0] == 1
+        with connect() as conn:
+            conn.execute('UPDATE articles SET approved=0 WHERE id=1')
+        retriever.rebuild_index()
+        assert retriever.retrieve(known_issue)[0] != 1
+        with connect() as conn:
+            conn.execute('UPDATE articles SET approved=0')
+        retriever.rebuild_index()
+        assert retriever.retrieve(known_issue) == (None, 0.0)
+
+
+@pytest.mark.model
+def test_real_model_finds_the_vpn_article(app):
+    with app.app_context():
+        article_id, similarity = Retriever(Settings.model_name).retrieve(
+            'My university VPN disconnects every five minutes.')
+    assert article_id == 1
+    assert similarity >= 0.70

@@ -137,7 +137,7 @@ This is the initial version. Use case names are planned and will be used in the 
 | FR-15 | D Administration and reporting | UC-15 View ticket volume report | IT manager | 6.1, 6.2, 6.4 | T-FR-15 |
 | FR-16 | D Administration and reporting | UC-16 View service quality report | IT manager | 6.1, 6.2, 6.4 | T-FR-16 |
 
-The existing test `test_missing_description_returns_400` in [test_app.py](../test_app.py) already checks one part of FR-02, the request text that is too short.
+The existing test `test_missing_description_returns_400` in [test_app.py](../tests/test_app.py) already checks one part of FR-02, the request text that is too short.
 
 ## 6. Additional smart-system requirements
 

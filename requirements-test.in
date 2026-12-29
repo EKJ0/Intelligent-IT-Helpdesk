@@ -1,0 +1,6 @@
+# Test tools and light runtime packages. The tests replace the model, so it is not needed.
+-c requirements.txt
+Flask
+numpy
+python-dotenv
+pytest>=8,<10
