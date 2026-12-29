@@ -6,6 +6,7 @@ skinparam sequenceMessageAlign center
 actor "Student / staff" as R
 box "HelpWise AI" #F3F8FE
 participant "Web application" as W
+participant "Rule-based baseline\n(baseline.py)" as B
 database "D2 Requesters" as D2
 database "D1 Tickets" as D1
 participant "Mail function" as N
@@ -23,10 +24,12 @@ end
 W -> D2 : find contact by email
 D2 --> W : contact or none
 W -> D2 : add or update contact
-W -> D1 : create ticket (status open, created at)
+W -> B : subject, request text, approved articles
+B --> W : article or none, support queue, rule
+W -> D1 : create ticket (status open, created at,\nsupport queue, rule)
 D1 --> W : ticket ID
 W -> N : send confirmation\n(ID, created at, subject, status)
-W --> R : ticket ID and status
+W --> R : ticket ID, status, support queue,\narticle if one was found
 ref over R, N
   Smart system only: SD-3 category suggestion and
   SD-4 article recommendation start after registration

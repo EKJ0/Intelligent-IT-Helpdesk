@@ -86,6 +86,19 @@ HelpWise uses its own local accounts. **It is not connected to a university sign
 - A new route needs sign-in unless it is added to the public list in `auth.py`.
 - There is no self-registration, because the prototype cannot check who owns an email address.
 
+## Rule-based baseline
+
+The support form works without AI. Fixed keyword rules show an approved article if exactly one low-risk rule matches. In all other cases they name a human support queue. The ticket always stays open for staff, and nothing is changed on accounts or devices. The rules and a plan for a fair comparison with the AI are in [docs/06_baseline.md](docs/06_baseline.md).
+
+This part needs no internet access, model or model packages. A small installation is enough to run it:
+
+```bash
+pip install -c requirements.txt Flask python-dotenv
+python app.py
+```
+
+In this installation the AI demo hands every ticket to staff.
+
 ## Project structure
 
 The structure follows the [smart architecture](docs/05_smart_architecture.md).
@@ -97,6 +110,7 @@ The structure follows the [smart architecture](docs/05_smart_architecture.md).
 | `db.py`, `schema.sql` | SQLite connection, tables and starting data |
 | `auth.py` | Accounts, password hashes, sessions and access checks for all routes |
 | `tickets.py` | Shared ticket errors, demo registration, feedback and counts |
+| `baseline.py`, `baseline_rules.json` | Rule-based advice without AI: approved article or support queue |
 | `desk.py`, `lifecycle.py` | Desk API, reference data and conventional lifecycle decisions |
 | `templates/desk.html`, `static/desk.js` | Role-specific ticket workspace |
 | `smart/retrieval.py` | Adapter for the pretrained model, returns article and similarity |
@@ -135,7 +149,7 @@ uv pip compile requirements-test.in --universal --python-version 3.12 --no-heade
 
 Use synthetic data. Submit the public form at `/`, then sign in at `/login` to work on tickets in the desk. The steps below use the [demo accounts](#demo-accounts). Use a separate private browser window for each role, or sign out in between.
 
-1. Submit a request as `sam@example.test`. The system saves an open, unclassified ticket. The contact is reused by email and the submitted details stay on each ticket.
+1. Submit a request as `sam@example.test`. The system saves an open, unclassified ticket and shows its support queue. The contact is reused by email and the submitted details stay on each ticket.
 2. Sign in as `manager@example.test`. Categories initially come from the knowledge base. Add a rule for Printer, urgency high, impact lab, priority high and four response hours. Add an available technician with `tech@example.test` and Printer skills. These values are examples for the exercise.
 3. Switch to `agent@example.test`. Select the ticket, choose the matching rule and assign a technician. Only available technicians with matching skills appear, ordered by unresolved workload.
 4. Switch to `tech@example.test`. Record a note or ask a question. The requester can reply with a file. A subsequent work note resumes work. Resolve the case with a cause and solution steps.
@@ -149,8 +163,8 @@ Paths below start with `/api/desk`. Sign in first with `POST /api/auth/login` an
 
 | Method and path | Data or result |
 | --- | --- |
-| POST /tickets | Required name, email, description (15 characters after trimming). Optional department, phone, subject, device_number. Returns HTTP 201. |
-| GET /me, GET /tickets, GET /tickets/{id} | Identity, visible cases or detail with history. Filter by status, category, priority, technician_id, keyword or queue (triage or assignment). |
+| POST /tickets | Required name, email, description (15 characters after trimming). Optional department, phone, subject, device_number. Returns HTTP 201 with `support_queue` and `article` (or null) from the rule-based baseline. |
+| GET /me, GET /tickets, GET /tickets/{id} | Identity, visible cases or detail with history. Filter by status, category, priority, technician_id, keyword, support_queue or queue (triage or assignment). |
 | GET /categories, POST /categories | Read categories and rules or save a name and optional description. Supply id to edit. |
 | POST /rules | category, urgency, impact, priority (low, medium, high, critical), response_hours (positive integer). Matching category, urgency and impact update the rule for future classifications. |
 | POST /technicians | name, email, skills (category names), available (boolean). Email identifies the record to update. |

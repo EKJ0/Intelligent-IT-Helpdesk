@@ -4,6 +4,7 @@ import binascii
 import re
 from datetime import datetime, timedelta
 
+import baseline
 from db import now
 from tickets import MIN_DESCRIPTION_LENGTH, TicketError
 
@@ -54,16 +55,26 @@ def register(db, data):
     require(not invalid, 'Correct these fields: ' + ', '.join(invalid))
     values = {k: data.get(k) for k in optional}
     values.update(data, created_at=now())
+    # The rule-based baseline only adds a hint. Staff still classify and close the ticket.
+    articles = [dict(r) for r in db.execute(
+        'SELECT id,version,category,title,content FROM articles WHERE approved=1')]
+    decision = baseline.decide(f"{values['subject'] or ''} {data['description']}", articles)
+    article = next((a for a in articles if a['id'] == decision['article_id']), None)
+    values.update(support_queue=decision['queue'], baseline_rule=decision['rule'],
+                  article_id=decision['article_id'])
     db.execute('''INSERT INTO requesters(email,name,department,phone)
         VALUES (:email,:name,:department,:phone) ON CONFLICT(email) DO UPDATE SET
         name=excluded.name,department=excluded.department,phone=excluded.phone''', values)
     tid = db.execute('''INSERT INTO tickets
-        (requester_email,name,department,phone,subject,device_number,description,status,created_at)
-        VALUES (:email,:name,:department,:phone,:subject,:device_number,:description,'open',:created_at)''',
+        (requester_email,name,department,phone,subject,device_number,description,status,created_at,
+         support_queue,baseline_rule,article_id)
+        VALUES (:email,:name,:department,:phone,:subject,:device_number,:description,'open',:created_at,
+                :support_queue,:baseline_rule,:article_id)''',
         values).lastrowid
     event(db, tid, data['email'], 'created', data['description'], None, 'open')
     notify(db, tid, data['email'], f"{values['created_at']} | {values['subject'] or ''} | open")
-    return dict(ticket_id=tid, created_at=values['created_at'], status='open')
+    return dict(ticket_id=tid, created_at=values['created_at'], status='open',
+                support_queue=decision['queue'], article=article)
 
 
 SELECT = '''SELECT t.*, c.name AS category, tech.email AS technician_email
@@ -88,7 +99,8 @@ def search(db, actor, filters):
     for key, value in filters.items():
         if key == 'status' and actor[0] == 'requester' and value == 'open':
             clause += " AND t.status!='closed'"
-        elif key in ('status', 'priority', 'technician_id', 'category_id', 'category'):
+        elif key in ('status', 'priority', 'technician_id', 'category_id', 'category',
+                     'support_queue'):
             column = 'c.name' if key == 'category' else 't.' + key
             clause += f' AND {column}=?'
             params.append(value)

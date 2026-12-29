@@ -92,9 +92,12 @@ def init_db(path):
                 SELECT t.id,t.description,c.id,t.status,t.article_id,t.similarity,t.feedback,t.created_at
                 FROM prototype_tickets t JOIN categories c ON c.name=t.category''')
             conn.execute('DROP TABLE prototype_tickets')
-        elif columns and 'demo_owner' not in columns:
+        elif columns:
             # Older demo tickets keep no owner, so nobody can change them any more.
-            conn.execute('ALTER TABLE tickets ADD COLUMN demo_owner TEXT COLLATE NOCASE')
+            for name, kind in (('demo_owner', 'TEXT COLLATE NOCASE'), ('support_queue', 'TEXT'),
+                               ('baseline_rule', 'TEXT')):
+                if name not in columns:
+                    conn.execute(f'ALTER TABLE tickets ADD COLUMN {name} {kind}')
         if legacy_articles or migrate or not conn.execute('SELECT 1 FROM categories LIMIT 1').fetchone():
             conn.execute('INSERT OR IGNORE INTO categories(name) SELECT DISTINCT category FROM articles WHERE approved=1')
 

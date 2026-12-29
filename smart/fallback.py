@@ -1,4 +1,5 @@
-"""Manual handoff that works without the model. Keyword hints (SR-03) are not built yet."""
+"""Manual handoff that works without the model. The keyword rules (SR-03) are in baseline.py
+and are not connected to the AI demo, so both can be compared separately."""
 
 
 def manual_handoff(notice=None, similarity=None):

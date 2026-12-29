@@ -50,6 +50,8 @@ class "Ticket (D1)" as Ticket {
   cause : text [0..1]
   solution_steps : text [0..1]
   resolved_at : datetime [0..1]
+  support_queue : text [0..1]
+  baseline_rule : text [0..1]
 }
 class "Category (D3)" as Category {
   id : integer {PK}

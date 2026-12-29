@@ -35,7 +35,8 @@ CREATE TABLE IF NOT EXISTS tickets (
     status TEXT NOT NULL CHECK(status IN ('open','assigned','in progress','waiting for reply',
         'resolved','closed','solution_suggested','escalated')),
     article_id INTEGER, similarity REAL, feedback TEXT, created_at TEXT NOT NULL,
-    demo_owner TEXT COLLATE NOCASE);  -- account that created an AI demo ticket
+    demo_owner TEXT COLLATE NOCASE,  -- account that created an AI demo ticket
+    support_queue TEXT, baseline_rule TEXT);  -- decision of the rule-based baseline
 CREATE TABLE IF NOT EXISTS history (
     id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES tickets(id),
     author TEXT NOT NULL, created_at TEXT NOT NULL, type TEXT NOT NULL,

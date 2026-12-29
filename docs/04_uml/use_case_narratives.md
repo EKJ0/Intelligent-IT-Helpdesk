@@ -17,8 +17,8 @@ Two rules apply to all use cases:
 | Requirement | FR-01 |
 | Trigger | The requester has an IT problem and opens the support form. |
 | Preconditions | The form is available. Signing in is not required. |
-| Main flow | 1. The system shows the form and the privacy notice.<br>2. The requester enters name, email and request text, and optionally department, phone, subject and device number.<br>3. The system checks the form.<br>4. The system finds or creates the contact by email.<br>5. The system saves one ticket with status open.<br>6. The system confirms the ticket (UC-03). |
-| Alternative flows | 3a. A field is faulty: continue with UC-02.<br>4a. The email is already known: the contact is updated and no second contact is created.<br>6a. Smart system: an article may be recommended (UC-20). |
+| Main flow | 1. The system shows the form and the privacy notice.<br>2. The requester enters name, email and request text, and optionally department, phone, subject and device number.<br>3. The system checks the form.<br>4. The system finds or creates the contact by email.<br>5. The system chooses a support queue with the rules of the [baseline](../06_baseline.md) and saves one ticket with status open.<br>6. The system confirms the ticket (UC-03). |
+| Alternative flows | 3a. A field is faulty: continue with UC-02.<br>4a. The email is already known: the contact is updated and no second contact is created.<br>5a. Exactly one low-risk article rule matches: the approved article is also shown. The ticket stays open.<br>6a. Smart system: an article may be recommended (UC-20). |
 | Exception flows | 5a. The database cannot be written: an error is shown and no ticket is created. |
 | Postconditions | One new open ticket is linked to the requester. |
 

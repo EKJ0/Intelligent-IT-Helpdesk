@@ -1,8 +1,6 @@
 """Adapter around the pretrained embedding model. Returns scores, takes no decisions."""
 from threading import Lock
 
-import numpy as np
-
 from db import connect
 
 
@@ -31,6 +29,7 @@ class Retriever:
                                    FROM articles WHERE approved=1 ORDER BY id""").fetchall()
 
     def _build(self, rows):
+        import numpy as np  # Loaded on first use, so the helpdesk also starts without it
         vectors = None
         if rows:
             texts = [f"{r['category']} {r['title']} {r['content']}" for r in rows]
@@ -48,6 +47,7 @@ class Retriever:
 
     def retrieve(self, description):
         """Return (article ID, cosine similarity), or no match for an empty index."""
+        import numpy as np
         with self._lock:
             rows = self._approved()
             if rows != self._articles:

@@ -75,6 +75,8 @@ UC-01 to UC-16 keep the names and IDs of the [traceability matrix](../02_require
 
 ![Ticket submission](03_sequence_ticket_submission.svg)
 
+The [rule-based baseline](../06_baseline.md) names a support queue for each ticket and may show an approved article. It works without the model.
+
 ### SD-3 AI category suggestion with fallback
 
 ![Category suggestion](04_sequence_category_suggestion.svg)
@@ -85,7 +87,7 @@ The file names are the planned modules from the smart DFDs. There are two safety
 
 ![Article recommendation](05_sequence_article_recommendation.svg)
 
-This is the function that exists in the prototype. It has no keyword fallback. Without the model the ticket goes to staff, as in the conventional system.
+This is the function that exists in the prototype. It has no keyword fallback yet, because the rule-based baseline is kept separate. Without the model the ticket goes to staff, as in the conventional system.
 
 ### SD-5 Ticket resolution with feedback
 
@@ -141,6 +143,7 @@ A changed table can be added to the existing prototype database only with a migr
 | G6 | SR-01 requires the signal source, but the flow "signal record" on page 13 does not list it. | Prediction has `source` |
 | G7 | A category that was saved automatically cannot be corrected in the smart DFDs, so wrong confident suggestions are never recorded. | Not solved here, team decision needed |
 | G8 | Process C 1.1 receives a sign-in assertion from the university and reads no store. The implemented sign-in uses local accounts. | UC-17, SD-1 and the class Account show the local sign-in |
+| G9 | Process C 1.0 has no step that names a support queue or shows an article by fixed rules. | SD-2 and the Ticket fields `support_queue` and `baseline_rule` |
 
 **Assumption.** The models follow the smart DFDs: a confident category is saved automatically, and a person decides in all other cases. The [problem framing](../01_problem_framing.md) still says that staff are responsible for classification. This point is open in the requirements and must be confirmed by the team.
 

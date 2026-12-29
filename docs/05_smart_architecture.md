@@ -106,7 +106,8 @@ All listed modules exist, but most contain only the prototype functions so far. 
 | `tickets.py` | Own registration, tracking, triage, assignment, work history, resolution, feedback, reference data and conventional reports. Today `create_ticket` and `record_feedback` exist. | FR-01–FR-16, D1–D5 |
 | `smart/retrieval.py` | Hold `load_model`, `rebuild_index` and `retrieve`. Keep article and category candidates separate and return scores without changing tickets. | SR-02, SR-05, UC-18, UC-20, D8 |
 | `smart/policy.py` | Record trigger and source, check approval, thresholds and service mode, enforce timeout, and log decisions and safety actions. Today `decide`, `degraded` and `set_degraded` exist. | SR-01, SR-04, SR-10–SR-12, D6, D10, D11 |
-| `smart/fallback.py` | Supply deterministic keyword hints or an explicit manual handoff without loading the model. | SR-03, UC-18 |
+| `baseline.py`, `baseline_rules.json` | Choose an approved article or a support queue with fixed rules, without the model. See the [baseline](06_baseline.md). | SR-03, UC-01 |
+| `smart/fallback.py` | Supply deterministic keyword hints or an explicit manual handoff without loading the model. Today only the handoff exists. The keyword rules in `baseline.py` are not connected yet. | SR-03, UC-18 |
 | `smart/review.py` | Record human decisions and completed reviews. Prepare example or threshold changes, record approvals and apply only authorised changes after evaluation. | SR-04, SR-07, SR-08, SR-11, UC-19, D7, D8, D11 |
 | `smart/monitoring.py` | Compute cycle measures, check imbalance, evaluate alarm rules and supply dashboard data. Reuse the rule-checking approach of `metric_alarms`. Keep demo values outside evaluation. | SR-06, SR-09, SR-10, UC-21, D9 |
 

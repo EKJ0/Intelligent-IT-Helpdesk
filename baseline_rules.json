@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "words": {
+    "sign_in": ["login", "logon", "signin", "log in", "log on", "logging in", "sign in", "signing in"],
+    "fails": ["fail", "fails", "failed", "failing", "failure", "error", "errors", "cannot", "can not", "cant",
+              "unable", "will not", "wont", "not working", "not work", "doesnt work"],
+    "wifi": ["wifi", "wi fi", "wireless", "eduroam"],
+    "campus": ["university", "campus", "library", "eduroam"],
+    "apps": ["software", "matlab", "spss", "autocad", "microsoft office", "excel"]
+  },
+  "topics": {
+    "VPN": ["vpn"],
+    "Network": ["@wifi", "ethernet", "no internet", "internet connection", "internet access", "network connection"],
+    "Email": ["email", "emails", "e mail", "e mails", "outlook", "webmail", "mailbox"],
+    "Moodle": ["moodle"],
+    "Microsoft Teams": ["teams"],
+    "Printer": ["printer", "printers", "print", "printing", "scanner"],
+    "Software": ["@apps", "licence", "license"]
+  },
+  "stop_rules": [
+    {"id": "S1", "reason": "Possible security incident", "queue": "IT security and accounts", "all": [
+      ["phishing", "phished", "hacked", "hacker", "compromised", "malware", "virus", "ransomware", "spyware",
+       "suspicious", "scam", "stolen", "leaked", "data breach", "unauthorised", "unauthorized", "my password is"]]},
+    {"id": "S2", "reason": "Account or password action", "queue": "IT security and accounts", "all": [
+      ["password", "passwords", "passcode", "pin", "account", "accounts", "credentials"],
+      ["reset", "resetting", "forgot", "forgotten", "forget", "recover", "recovery", "locked", "unlock", "blocked",
+       "disable", "disabled", "deactivate", "expired", "create", "remove", "share", "shared", "change my"]]},
+    {"id": "S3", "reason": "Access rights, authentication or protection settings", "queue": "IT security and accounts", "all": [
+      ["mfa", "2fa", "multi factor", "multifactor", "two factor", "authenticator", "authentication",
+       "verification code", "one time code", "recovery code", "recovery codes", "locked out", "admin rights",
+       "administrator rights", "access rights", "permission", "permissions", "firewall", "antivirus", "bitlocker"]]},
+    {"id": "S4", "reason": "Possible data loss or destructive action", "all": [
+      ["delete", "deleted", "deleting", "erase", "erased", "wipe", "wiped", "reformat", "format my", "format the",
+       "factory reset", "uninstall", "overwrite", "data loss", "lost data", "lost files", "lost my files"]]},
+    {"id": "S5", "reason": "Possible physical danger", "all": [
+      ["smoke", "smoking", "burning", "burnt", "fire", "sparks", "electric shock", "overheating", "water damage"]]},
+    {"id": "S6", "reason": "Several people or devices are affected", "all": [
+      ["outage", "everyone", "everybody", "nobody", "all users", "all students", "all devices", "several devices",
+       "several people", "whole class", "whole building", "entire building", "whole department", "entire department"]]},
+    {"id": "S7", "reason": "Usual steps were tried, or the problem is described as over", "all": [
+      ["already tried", "already restarted", "already reconnected", "followed the article", "followed the guide",
+       "did not help", "didnt help", "does not help", "doesnt help", "no longer"]]}
+  ],
+  "article_rules": [
+    {"id": "A1", "article_id": 1, "article_version": 1, "title": "VPN disconnects repeatedly", "all": [
+      ["vpn"],
+      ["disconnect", "disconnects", "disconnecting", "disconnected", "drops", "dropping", "cuts out"]]},
+    {"id": "A2", "article_id": 2, "article_version": 1, "title": "VPN credentials rejected", "all": [
+      ["vpn"],
+      ["credentials", "username", "password", "@sign_in"],
+      ["rejected", "rejects", "refused", "invalid", "incorrect", "wrong", "not accepted", "not accept"]]},
+    {"id": "A3", "article_id": 3, "article_version": 1, "title": "University Wi-Fi connection fails", "all": [
+      ["@wifi"],
+      ["@campus"],
+      ["cannot connect", "can not connect", "cant connect", "wont connect", "not connect", "not connecting",
+       "unable to connect", "fails to connect", "connection fails", "connection failed", "connection error"]]},
+    {"id": "A4", "article_id": 4, "article_version": 1, "title": "Outlook login fails after password update", "all": [
+      ["outlook"],
+      ["@sign_in"],
+      ["@fails"],
+      ["password"],
+      ["update", "updated", "change", "changed", "new"]]},
+    {"id": "A5", "article_id": 5, "article_version": 1, "title": "Microsoft Teams sign-in errors", "all": [
+      ["teams"],
+      ["@sign_in"],
+      ["@fails"]]},
+    {"id": "A6", "article_id": 6, "article_version": 1, "title": "Library printer unavailable", "all": [
+      ["printer"],
+      ["library"],
+      ["unavailable", "offline", "not available", "not responding", "not printing", "not print", "doesnt print",
+       "not working", "not work", "doesnt work"]]},
+    {"id": "A7", "article_id": 7, "article_version": 1, "title": "Campus Wi-Fi connects but websites will not open", "all": [
+      ["@wifi"],
+      ["@campus"],
+      ["connects", "connected"],
+      ["website", "websites", "web page", "web pages", "pages"],
+      ["not open", "not opening", "not load", "not loading", "wont open", "wont load", "dont open", "dont load",
+       "cannot open", "cant open"]],
+      "none": ["not connected"]},
+    {"id": "A8", "article_id": 8, "article_version": 1, "title": "Connected to VPN but cannot reach a campus resource", "all": [
+      ["vpn"],
+      ["connects", "connected"],
+      ["@campus", "resource", "intranet"],
+      ["cannot reach", "cant reach", "not reach", "unable to reach", "cannot access", "cant access",
+       "unable to access", "cannot open", "cant open"]],
+      "none": ["not connected"]},
+    {"id": "A9", "article_id": 9, "article_version": 1, "title": "An enrolled course is missing from Moodle", "all": [
+      ["moodle"],
+      ["course", "courses"],
+      ["missing", "not showing", "not shown", "not visible", "not appear", "doesnt appear", "cannot see",
+       "cant see", "cannot find", "cant find"]]},
+    {"id": "A10", "article_id": 10, "article_version": 1, "title": "Moodle assignment upload fails", "all": [
+      ["moodle"],
+      ["assignment", "submission", "homework"],
+      ["upload", "uploads", "uploading", "submit", "submitting"],
+      ["@fails"]]},
+    {"id": "A11", "article_id": 11, "article_version": 1, "title": "University email messages are missing", "all": [
+      ["email", "emails", "e mail", "e mails"],
+      ["@campus"],
+      ["missing", "not arrive", "not arriving", "not arrived", "never arrived", "not received", "not receiving",
+       "disappeared"]]},
+    {"id": "A12", "article_id": 12, "article_version": 1, "title": "No microphone audio in a Teams meeting", "all": [
+      ["teams"],
+      ["microphone", "mic"],
+      ["no audio", "no sound", "no microphone audio", "not working", "not work", "doesnt work", "not detected",
+       "cannot hear me", "cant hear me"]]},
+    {"id": "A13", "article_id": 13, "article_version": 1, "title": "A print job is stuck in the campus queue", "all": [
+      ["print", "printer", "printing"],
+      ["job", "jobs", "queue"],
+      ["@campus"],
+      ["stuck", "pending", "paused", "not released"]]},
+    {"id": "A16", "article_id": 16, "article_version": 1, "title": "Required course software is missing from a lab computer", "all": [
+      ["@apps"],
+      ["lab computer", "lab computers", "lab pc", "lab pcs", "computer lab"],
+      ["missing", "not installed", "not available", "cannot find", "cant find"]]},
+    {"id": "A17", "article_id": 17, "article_version": 1, "title": "Software reports an expired university licence", "all": [
+      ["@apps"],
+      ["licence", "license"],
+      ["expired"]]}
+  ]
+}

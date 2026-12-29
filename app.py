@@ -9,6 +9,7 @@ import click
 from dotenv import load_dotenv
 from flask import Flask, current_app, jsonify, redirect, render_template, url_for
 
+import baseline
 import tickets
 from auth import current_account, identity, init_auth
 from config import ROOT, Settings
@@ -80,7 +81,9 @@ def home():
 
 
 def desk_page():
-    return render_template('desk.html') if current_account() else redirect(url_for('auth.login_page'))
+    if not current_account():
+        return redirect(url_for('auth.login_page'))
+    return render_template('desk.html', support_queues=baseline.QUEUES)
 
 
 def health():

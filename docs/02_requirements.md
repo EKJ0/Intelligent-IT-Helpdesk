@@ -158,6 +158,8 @@ These requirements are not part of the conventional system and do not count towa
 | SR-11 | Switch the AI component on again only with manager approval and measures inside all alarm lines. | DFD 8.6, assignment items 8 and 9 | None |
 | SR-12 | Record AI-related decisions, updates and safety actions in an audit log. | DFD D11, assignment item 10 | None |
 
+**Status of SR-03:** the rules exist as a separate [rule-based baseline](06_baseline.md) that names an article or a support queue, tested in [test_baseline.py](../tests/test_baseline.py). The automatic switch from the model to these rules is not built yet.
+
 **Decision still open:** the smart diagrams save a confident category suggestion automatically, while the problem framing says that staff remain responsible for classification. The team must choose one rule before SR-02 and SR-04 are built.
 
 ## 7. Security requirements

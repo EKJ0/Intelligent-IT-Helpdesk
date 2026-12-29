@@ -25,6 +25,9 @@
       <button>Send to staff</button>
     </form>
     <pre id="receipt" role="status">Your ticket ID will appear here.</pre>
+    <div id="article" hidden><h3></h3><p></p>
+      <p>Found with fixed rules, without AI. Articles are illustrative demo content, so check official
+      university guidance first. Your ticket stays open for staff.</p></div>
     </section>
     {% if user and user.role == "requester" %}
     <h2>AI demonstration</h2>
@@ -53,7 +56,14 @@
         const form = event.currentTarget;
         const result = await call('/api/desk/tickets', 'POST', Object.fromEntries(new FormData(form)));
         document.getElementById('receipt').textContent = result.error ||
-            'Ticket #' + result.ticket_id + ' | ' + result.status + ' | ' + result.created_at;
+            'Ticket #' + result.ticket_id + ' | ' + result.status + ' | ' + result.created_at +
+            ' | Support queue: ' + result.support_queue;
+        const box = document.getElementById('article');
+        box.hidden = !result.article;
+        if (result.article) {
+            box.querySelector('h3').textContent = 'You can try this: ' + result.article.title;
+            box.querySelector('p').textContent = result.article.content;
+        }
         if (result.ticket_id) form.reset();
     };
     async function ticket(){let d=await call('/api/tickets','POST',{description:document.getElementById('issue').value});document.getElementById('ticketOut').textContent=JSON.stringify(d,null,2);if(d.ticket_id)document.getElementById('ticketId').value=d.ticket_id}

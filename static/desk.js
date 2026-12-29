@@ -62,7 +62,7 @@ async function refresh() {
 
 $('#setup').hidden = role !== 'manager';
 $('#work').hidden = role === 'manager';
-$('#queue').hidden = role !== 'agent';
+$('#queue').hidden = $('#supportQueue').hidden = role !== 'agent';
 
 $('#filters').onsubmit = handle(async () => {
     $('article').hidden = true;
@@ -94,6 +94,10 @@ async function show(id) {
     add(panel, 'p', [t.name, t.requester_email, t.department, t.phone, t.device_number].filter(Boolean).join(' · '));
     add(panel, 'p', t.description);
     add(panel, 'p', [t.category, t.priority, t.due_at, t.technician_email].filter(Boolean).join(' · '));
+    if (t.support_queue) {
+        add(panel, 'p', 'Support queue: ' + t.support_queue + ' (rule ' + t.baseline_rule + ')' +
+            (t.article_id ? ' · Article ' + t.article_id + ' was shown to the requester' : ''));
+    }
     if (t.solution_steps) add(panel, 'p', 'Solution: ' + t.solution_steps);
     const history = add(panel, 'ol', '');
     for (const entry of t.history) {
