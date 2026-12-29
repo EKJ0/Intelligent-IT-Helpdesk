@@ -1,0 +1,34 @@
+@startuml 03_sequence_ticket_submission
+title SD-2 Ticket submission (UC-01, UC-02, UC-03)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+actor "Student / staff" as R
+box "HelpWise AI" #F3F8FE
+participant "Web application" as W
+database "D2 Requesters" as D2
+database "D1 Tickets" as D1
+participant "Mail function" as N
+end box
+
+R -> W : open form
+W --> R : form with privacy notice
+loop until the form is valid
+  R -> W : submit form
+  W -> W : check name, email and request text
+  opt one or more fields faulty
+    W --> R : all faulty fields, valid values kept
+  end
+end
+W -> D2 : find contact by email
+D2 --> W : contact or none
+W -> D2 : add or update contact
+W -> D1 : create ticket (status open, created at)
+D1 --> W : ticket ID
+W -> N : send confirmation\n(ID, created at, subject, status)
+W --> R : ticket ID and status
+ref over R, N
+  Smart system only: SD-3 category suggestion and
+  SD-4 article recommendation start after registration
+end ref
+@enduml

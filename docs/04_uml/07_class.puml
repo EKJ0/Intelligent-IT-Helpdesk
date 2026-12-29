@@ -1,0 +1,188 @@
+@startuml 07_class
+!pragma layout smetana
+title HelpWise AI: class diagram of the planned database
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+skinparam nodesep 45
+skinparam ranksep 65
+hide circle
+hide empty methods
+skinparam class {
+  BackgroundColor #DBEAFE
+  BorderColor #2563A8
+}
+skinparam class<<smart>> {
+  BackgroundColor #D1FAE5
+  BorderColor #2E8B57
+}
+hide <<smart>> stereotype
+
+class "Requester (D2)" as Requester {
+  email : text {PK}
+  name : text
+  department : text [0..1]
+  phone : text [0..1]
+}
+class "Ticket (D1)" as Ticket {
+  id : integer {PK}
+  requester_email : text {FK}
+  subject : text [0..1]
+  description : text
+  device_number : text [0..1]
+  status : TicketStatus
+  created_at : datetime
+  category_id : integer [0..1] {FK}
+  priority : text [0..1]
+  due_at : datetime [0..1]
+  technician_id : integer [0..1] {FK}
+  assigned_at : datetime [0..1]
+  cause : text [0..1]
+  solution_steps : text [0..1]
+  resolved_at : datetime [0..1]
+}
+class "Category (D3)" as Category {
+  id : integer {PK}
+  name : text {unique}
+  description : text
+  keywords : text
+}
+class "PriorityRule (D3)" as Rule {
+  id : integer {PK}
+  category_id : integer {FK}
+  urgency : text
+  impact : text
+  priority : text
+  response_hours : integer
+  is_default : boolean
+}
+class "Technician (D4)" as Technician {
+  id : integer {PK}
+  email : text {unique}
+  name : text
+  available : boolean
+}
+class "HistoryEntry (D5)" as History {
+  id : integer {PK}
+  ticket_id : integer {FK}
+  author : text
+  created_at : datetime
+  type : EntryType
+  text : text [0..1]
+  old_status : TicketStatus [0..1]
+  new_status : TicketStatus [0..1]
+}
+class "Attachment (D5)" as Attachment {
+  id : integer {PK}
+  history_entry_id : integer {FK}
+  file_name : text
+  content : blob
+}
+class "Prediction (D6)" as Prediction <<smart>> {
+  id : integer {PK}
+  ticket_id : integer {FK}
+  cycle : integer
+  trigger : text
+  source : text
+  text_length : integer
+  hour : integer
+  waiting_minutes : integer
+  category_id : integer [0..1] {FK}
+  confidence : real [0..1]
+  method : Method [0..1]
+  latency_ms : real [0..1]
+  sent_to_review : boolean
+}
+class "ReviewItem (D7)" as Review <<smart>> {
+  id : integer {PK}
+  prediction_id : integer {FK}
+  reason : text
+  created_at : datetime
+  reviewed_at : datetime [0..1]
+}
+class "LabelledExample (D8)" as Example <<smart>> {
+  id : integer {PK}
+  ticket_id : integer [0..1] {FK}
+  text : text
+  suggested_category_id : integer [0..1] {FK}
+  correct_category_id : integer {FK}
+  approved_by : text [0..1]
+}
+class "CycleMeasure (D9)" as Measure <<smart>> {
+  cycle : integer {PK}
+  recall : real [0..1]
+  ece : real [0..1]
+  escalation_rate : real
+  psi : real
+  p95_latency_ms : real
+  alarm : boolean
+}
+class "Setting (D10)" as Setting <<smart>> {
+  key : text {PK}
+  value : text
+  changed_by : text
+  changed_at : datetime
+  reason : text [0..1]
+}
+class "AuditEntry (D11)" as Audit <<smart>> {
+  id : integer {PK}
+  ticket_id : integer [0..1] {FK}
+  created_at : datetime
+  actor : text
+  action : text
+  detail : text
+}
+class "Article" as Article <<smart>> {
+  id : integer {PK}
+  category_id : integer {FK}
+  title : text
+  content : text
+  approved : boolean
+}
+class "Recommendation" as Recommendation <<smart>> {
+  id : integer {PK}
+  ticket_id : integer {FK}
+  article_id : integer {FK}
+  similarity : real
+  feedback : text [0..1]
+  created_at : datetime
+}
+enum TicketStatus {
+  open
+  assigned
+  in progress
+  waiting for reply
+  resolved
+  closed
+}
+enum EntryType {
+  note
+  question
+  reply
+  feedback
+  status change
+}
+enum Method {
+  model
+  keywords
+}
+
+Requester "1" -- "1..*" Ticket : submits >
+Category "0..1" -- "0..*" Ticket : groups >
+Technician "0..1" -- "0..*" Ticket : works on >
+Technician "0..*" -- "1..*" Category : is skilled in >
+Category "1" *-right- "1..*" Rule : has >
+Ticket "1" *-- "0..*" History : has >
+History "1" *-- "0..1" Attachment : has >
+Ticket "1" -- "0..*" Prediction : is classified by >
+Category "0..1" -- "0..*" Prediction : is suggested in >
+Prediction "1" -- "0..1" Review : is checked in >
+Ticket "0..1" -- "0..*" Example : provides >
+Category "1" -- "0..*" Example : is correct for >
+Category "0..1" -- "0..*" Example : was suggested for >
+Ticket "0..1" -- "0..*" Audit : is logged in >
+Category "1" -- "0..*" Article : groups >
+Ticket "1" -- "0..1" Recommendation : receives >
+Article "1" -- "0..*" Recommendation : is used in >
+Measure -[hidden]- Setting
+@enduml

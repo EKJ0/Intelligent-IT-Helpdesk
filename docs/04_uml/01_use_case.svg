@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="1291.6" viewBox="0 0 1640 1291.6"
+ font-family="Arial, sans-serif" fill="#19334a" text-anchor="middle">
+<title>HelpWise AI use case diagram</title>
+<defs>
+<marker id="open" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+<path d="M1 1 L10 6 L1 11" fill="none" stroke="#35637b" stroke-width="1.5"/></marker>
+<marker id="parent" markerWidth="16" markerHeight="16" refX="13" refY="7" orient="auto">
+<path d="M1 1 L13 7 L1 13 Z" fill="#ffffff" stroke="#35637b" stroke-width="1.2"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#f8fbfd"/>
+<text x="800" y="36" font-size="24" font-weight="700" >HelpWise AI: use case diagram</text>
+<rect x="235" y="60" width="990" height="1174.6" rx="6" fill="#ffffff" stroke="#19334a" stroke-width="2"/>
+<text x="250" y="86" font-size="17" font-weight="700" text-anchor="start">HelpWise AI</text>
+<path d="M144 313 L250.0 185.0" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M144 313 L250.0 249.0" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M144 313 L250.0 345.0" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M144 313 L250.0 466.6" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M154 594.6 L250.0 466.6" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M154 594.6 L590.0 466.6" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M1346 325.8 L1210.0 185.0" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M1346 325.8 L1210.0 249.0" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M1346 325.8 L1210.0 313.0" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M1346 325.8 L1210.0 402.6" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M1346 325.8 L1210.0 492.2" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M1346 633 L1210.0 569.0" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M1346 633 L1210.0 633.0" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M1346 633 L1210.0 697.0" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M1346 978.6 L1210.0 780.2" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M1346 978.6 L1210.0 837.8" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M1346 978.6 L1210.0 895.4" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M1346 978.6 L1210.0 953.0" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M1346 978.6 L1210.0 1010.6" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M1346 978.6 L1210.0 1068.2" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M1346 978.6 L1210.0 1125.8" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M1346 978.6 L1210.0 1183.4" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M120 271 V127.4 H590" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M70 313 H40 V697 H930" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M70 313 H96" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M1550 437.4 V134.4 H865" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M1394 978.6 H1610 V120.4 H865" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M1394 325.8 L1516 465.4" fill="none" stroke="#35637b" stroke-width="1.5" marker-end="url(#parent)"/>
+<path d="M1394 633 L1492 527.4" fill="none" stroke="#35637b" stroke-width="1.5" marker-end="url(#parent)"/>
+<path d="M508.3 358.4 L611.7 370.0" fill="none" stroke="#35637b" stroke-width="1.5" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="560.0" y="355.2" font-size="13" font-weight="400" >«include»</text>
+<path d="M611.7 320.0 L508.3 331.6" fill="none" stroke="#35637b" stroke-width="1.5" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="560.0" y="316.8" font-size="13" font-weight="400" >«extend»</text>
+<path d="M390.0 441.6 L390.0 370.0" fill="none" stroke="#35637b" stroke-width="1.5" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="432.0" y="409.8" font-size="13" font-weight="400" >«extend»</text>
+<path d="M826.4 448.5 L973.6 420.7" fill="none" stroke="#35637b" stroke-width="1.5" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="900.0" y="425.6" font-size="13" font-weight="400" >«extend»</text>
+<path d="M941.0 482.5 L859.0 476.3" fill="none" stroke="#35637b" stroke-width="1.5" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="900.0" y="470.4" font-size="13" font-weight="400" >«extend»</text>
+<ellipse cx="730" cy="127.4" rx="140" ry="25" fill="#dbeafe" stroke="#2563a8" stroke-width="1.5"/>
+<text x="730" y="124.4" font-size="12" font-weight="700" >UC-17</text>
+<text x="730" y="140.4" font-size="13" font-weight="400" >Sign in</text>
+<ellipse cx="390" cy="185" rx="140" ry="25" fill="#dbeafe" stroke="#2563a8" stroke-width="1.5"/>
+<text x="390" y="182" font-size="12" font-weight="700" >UC-04</text>
+<text x="390" y="198" font-size="13" font-weight="400" >Track own tickets</text>
+<ellipse cx="390" cy="249" rx="140" ry="25" fill="#dbeafe" stroke="#2563a8" stroke-width="1.5"/>
+<text x="390" y="246" font-size="12" font-weight="700" >UC-12</text>
+<text x="390" y="262" font-size="13" font-weight="400" >Confirm or reject solution</text>
+<ellipse cx="390" cy="345.0" rx="140" ry="25" fill="#dbeafe" stroke="#2563a8" stroke-width="1.5"/>
+<text x="390" y="342.0" font-size="12" font-weight="700" >UC-01</text>
+<text x="390" y="358.0" font-size="13" font-weight="400" >Submit support request</text>
+<ellipse cx="390" cy="466.6" rx="140" ry="25" fill="#d1fae5" stroke="#2e8b57" stroke-width="1.5"/>
+<text x="390" y="463.6" font-size="12" font-weight="700" >UC-20</text>
+<text x="390" y="479.6" font-size="13" font-weight="400" >Get article recommendation</text>
+<ellipse cx="730" cy="306.6" rx="140" ry="25" fill="#dbeafe" stroke="#2563a8" stroke-width="1.5"/>
+<text x="730" y="303.6" font-size="12" font-weight="700" >UC-02</text>
+<text x="730" y="319.6" font-size="13" font-weight="400" >Correct request form</text>
+<ellipse cx="730" cy="383.4" rx="140" ry="25" fill="#dbeafe" stroke="#2563a8" stroke-width="1.5"/>
+<text x="730" y="380.4" font-size="12" font-weight="700" >UC-03</text>
+<text x="730" y="396.4" font-size="13" font-weight="400" >Receive ticket confirmation</text>
+<ellipse cx="730" cy="466.6" rx="140" ry="25" fill="#d1fae5" stroke="#2e8b57" stroke-width="1.5"/>
+<text x="730" y="463.6" font-size="12" font-weight="700" >UC-18</text>
+<text x="730" y="479.6" font-size="13" font-weight="400" >Get category suggestion</text>
+<ellipse cx="1070" cy="185" rx="140" ry="25" fill="#dbeafe" stroke="#2563a8" stroke-width="1.5"/>
+<text x="1070" y="182" font-size="12" font-weight="700" >UC-05</text>
+<text x="1070" y="198" font-size="13" font-weight="400" >Filter tickets</text>
+<ellipse cx="1070" cy="249" rx="140" ry="25" fill="#dbeafe" stroke="#2563a8" stroke-width="1.5"/>
+<text x="1070" y="246" font-size="12" font-weight="700" >UC-07</text>
+<text x="1070" y="262" font-size="13" font-weight="400" >Prioritise ticket</text>
+<ellipse cx="1070" cy="313" rx="140" ry="25" fill="#dbeafe" stroke="#2563a8" stroke-width="1.5"/>
+<text x="1070" y="310" font-size="12" font-weight="700" >UC-08</text>
+<text x="1070" y="326" font-size="13" font-weight="400" >Assign ticket</text>
+<ellipse cx="1070" cy="402.6" rx="140" ry="25" fill="#dbeafe" stroke="#2563a8" stroke-width="1.5"/>
+<text x="1070" y="399.6" font-size="12" font-weight="700" >UC-06</text>
+<text x="1070" y="415.6" font-size="13" font-weight="400" >Classify ticket</text>
+<ellipse cx="1070" cy="492.2" rx="140" ry="25" fill="#d1fae5" stroke="#2e8b57" stroke-width="1.5"/>
+<text x="1070" y="489.2" font-size="12" font-weight="700" >UC-19</text>
+<text x="1070" y="505.2" font-size="13" font-weight="400" >Review category suggestion</text>
+<ellipse cx="1070" cy="569" rx="140" ry="25" fill="#dbeafe" stroke="#2563a8" stroke-width="1.5"/>
+<text x="1070" y="566" font-size="12" font-weight="700" >UC-09</text>
+<text x="1070" y="582" font-size="13" font-weight="400" >Work on ticket</text>
+<ellipse cx="1070" cy="633" rx="140" ry="25" fill="#dbeafe" stroke="#2563a8" stroke-width="1.5"/>
+<text x="1070" y="630" font-size="12" font-weight="700" >UC-11</text>
+<text x="1070" y="646" font-size="13" font-weight="400" >Resolve ticket</text>
+<ellipse cx="1070" cy="697" rx="140" ry="25" fill="#dbeafe" stroke="#2563a8" stroke-width="1.5"/>
+<text x="1070" y="694" font-size="12" font-weight="700" >UC-10</text>
+<text x="1070" y="710" font-size="13" font-weight="400" >Request more information</text>
+<ellipse cx="1070" cy="780.2" rx="140" ry="25" fill="#dbeafe" stroke="#2563a8" stroke-width="1.5"/>
+<text x="1070" y="777.2" font-size="12" font-weight="700" >UC-13</text>
+<text x="1070" y="793.2" font-size="13" font-weight="400" >Maintain categories and priority rules</text>
+<ellipse cx="1070" cy="837.8" rx="140" ry="25" fill="#dbeafe" stroke="#2563a8" stroke-width="1.5"/>
+<text x="1070" y="834.8" font-size="12" font-weight="700" >UC-14</text>
+<text x="1070" y="850.8" font-size="13" font-weight="400" >Maintain technician records</text>
+<ellipse cx="1070" cy="895.4" rx="140" ry="25" fill="#dbeafe" stroke="#2563a8" stroke-width="1.5"/>
+<text x="1070" y="892.4" font-size="12" font-weight="700" >UC-15</text>
+<text x="1070" y="908.4" font-size="13" font-weight="400" >View ticket volume report</text>
+<ellipse cx="1070" cy="953" rx="140" ry="25" fill="#dbeafe" stroke="#2563a8" stroke-width="1.5"/>
+<text x="1070" y="950" font-size="12" font-weight="700" >UC-16</text>
+<text x="1070" y="966" font-size="13" font-weight="400" >View service quality report</text>
+<ellipse cx="1070" cy="1010.6" rx="140" ry="25" fill="#d1fae5" stroke="#2e8b57" stroke-width="1.5"/>
+<text x="1070" y="1007.6" font-size="12" font-weight="700" >UC-21</text>
+<text x="1070" y="1023.6" font-size="13" font-weight="400" >View monitoring dashboard</text>
+<ellipse cx="1070" cy="1068.2" rx="140" ry="25" fill="#d1fae5" stroke="#2e8b57" stroke-width="1.5"/>
+<text x="1070" y="1065.2" font-size="12" font-weight="700" >UC-22</text>
+<text x="1070" y="1081.2" font-size="13" font-weight="400" >Receive AI alarm</text>
+<ellipse cx="1070" cy="1125.8" rx="140" ry="25" fill="#d1fae5" stroke="#2e8b57" stroke-width="1.5"/>
+<text x="1070" y="1122.8" font-size="12" font-weight="700" >UC-23</text>
+<text x="1070" y="1138.8" font-size="13" font-weight="400" >Approve AI recovery</text>
+<ellipse cx="1070" cy="1183.4" rx="140" ry="25" fill="#d1fae5" stroke="#2e8b57" stroke-width="1.5"/>
+<text x="1070" y="1180.4" font-size="12" font-weight="700" >UC-24</text>
+<text x="1070" y="1196.4" font-size="13" font-weight="400" >Decide on learning update</text>
+<circle cx="120" cy="285" r="10" fill="#ffffff" stroke="#19334a" stroke-width="2"/>
+<path d="M120 295 V319 M102 305 H138 M120 319 l-14 20 M120 319 l14 20" fill="none" stroke="#19334a" stroke-width="2"/>
+<text x="120" y="358" font-size="15" font-weight="700" >University</text>
+<text x="120" y="376" font-size="15" font-weight="700" >student / staff</text>
+<circle cx="130" cy="566.6" r="10" fill="#ffffff" stroke="#19334a" stroke-width="2"/>
+<path d="M130 576.6 V600.6 M112 586.6 H148 M130 600.6 l-14 20 M130 600.6 l14 20" fill="none" stroke="#19334a" stroke-width="2"/>
+<text x="130" y="639.6" font-size="15" font-weight="700" >AI model</text>
+<text x="130" y="657.6" font-size="15" font-weight="700" >(all-MiniLM-L6-v2)</text>
+<circle cx="1370" cy="297.8" r="10" fill="#ffffff" stroke="#19334a" stroke-width="2"/>
+<path d="M1370 307.8 V331.8 M1352 317.8 H1388 M1370 331.8 l-14 20 M1370 331.8 l14 20" fill="none" stroke="#19334a" stroke-width="2"/>
+<text x="1370" y="370.8" font-size="15" font-weight="700" >Helpdesk agent</text>
+<circle cx="1370" cy="605" r="10" fill="#ffffff" stroke="#19334a" stroke-width="2"/>
+<path d="M1370 615 V639 M1352 625 H1388 M1370 639 l-14 20 M1370 639 l14 20" fill="none" stroke="#19334a" stroke-width="2"/>
+<text x="1370" y="678" font-size="15" font-weight="700" >Support technician</text>
+<circle cx="1550" cy="451.4" r="10" fill="#ffffff" stroke="#19334a" stroke-width="2"/>
+<path d="M1550 461.4 V485.4 M1532 471.4 H1568 M1550 485.4 l-14 20 M1550 485.4 l14 20" fill="none" stroke="#19334a" stroke-width="2"/>
+<text x="1550" y="524.4" font-size="15" font-weight="700" >IT technician</text>
+<circle cx="1370" cy="950.6" r="10" fill="#ffffff" stroke="#19334a" stroke-width="2"/>
+<path d="M1370 960.6 V984.6 M1352 970.6 H1388 M1370 984.6 l-14 20 M1370 984.6 l14 20" fill="none" stroke="#19334a" stroke-width="2"/>
+<text x="1370" y="1023.6" font-size="15" font-weight="700" >Administrator</text>
+<ellipse cx="270" cy="1261.6" rx="22" ry="10" fill="#dbeafe" stroke="#2563a8"/>
+<text x="300" y="1266.6" font-size="14" font-weight="400" text-anchor="start">conventional system</text>
+<ellipse cx="490" cy="1261.6" rx="22" ry="10" fill="#d1fae5" stroke="#2e8b57"/>
+<text x="520" y="1266.6" font-size="14" font-weight="400" text-anchor="start">added by the smart system</text>
+<text x="740" y="1266.6" font-size="14" font-weight="400" text-anchor="start">Hollow arrow: generalisation (both staff roles are IT technicians)</text>
+</svg>

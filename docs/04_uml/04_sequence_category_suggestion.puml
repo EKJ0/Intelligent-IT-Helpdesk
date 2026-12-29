@@ -1,0 +1,49 @@
+@startuml 04_sequence_category_suggestion
+title SD-3 AI category suggestion with fallback and human review (UC-18, UC-19)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+box "HelpWise AI" #F3F8FE
+participant "classifier.py" as C
+participant "signals.py" as S
+participant "adapter.py" as P
+participant "fallback.py" as F
+participant "governance.py" as G
+database "Data stores\nD1, D3, D6-D8, D10, D11" as D
+end box
+participant "AI model\n(all-MiniLM-L6-v2)" as M #E5E7EB
+actor "Helpdesk agent" as A
+
+[-> C : ticket registered or reopened
+C -> S : capture(ticket, trigger)
+S -> D : save signal record with source (D6)
+S --> C : ticket text, signals
+C -> P : suggest(subject, description)
+P -> D : read AI status, threshold, time limit (D10)\nand approved examples (D8)
+alt AI on and model answers within the time limit
+  P -> M : ticket and example texts
+  M --> P : similarity scores
+  P --> C : category, confidence, latency
+else AI off, model too slow or not available
+  P --> C : failure reason
+  C -> F : classify(subject, description)
+  F -> D : read category keywords (D3)
+  F --> C : category, confidence, method = keywords
+end
+C -> D : read priority rule of the category (D3)
+C -> D : save prediction record (D6)
+alt confidence at or above threshold
+  C -> D : save category, priority and due time (D1)
+else confidence below threshold
+  C -> D : add to review queue (D7)
+  A -> G : open review queue
+  G -> D : read waiting suggestion (D7)
+  G --> A : ticket, suggestion, confidence, reason
+  A -> G : accept or correct category and priority
+  G -> D : save category, priority and due time (D1)
+  G -> D : save labelled example (D8)
+  G -> D : write decision to audit log (D11)
+  G -> D : mark review as done (D7)
+  G --> A : review saved
+end
+@enduml

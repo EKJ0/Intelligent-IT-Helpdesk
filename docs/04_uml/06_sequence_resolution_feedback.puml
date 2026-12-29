@@ -1,0 +1,42 @@
+@startuml 06_sequence_resolution_feedback
+title SD-5 Ticket resolution with feedback (UC-11, UC-12)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+actor "Support technician" as T
+actor "Student / staff" as R
+box "HelpWise AI" #F3F8FE
+participant "Web application" as W
+database "D1 Tickets" as D1
+database "D5 History" as D5
+participant "Mail function" as N
+end box
+
+T -> W : cause and solution steps
+W -> D1 : read assignment and contact
+D1 --> W : technician, requester email
+alt not the assigned technician, or cause or steps missing
+  W --> T : resolution error, nothing saved
+else valid
+  W -> D1 : save cause and steps,\nstatus resolved, resolved at
+  W -> N : send solution and request to confirm
+  N --> R : resolution notice
+  R -> W : solved yes or no, comment
+  W -> D1 : read owner, status and technician
+  D1 --> W : ticket
+  alt not the owner, or status is not resolved
+    W --> R : feedback error, nothing saved
+  else solved
+    W -> D1 : status closed
+    W -> D5 : save feedback and status change
+    W -> N : send closure confirmation
+    N --> R : closure confirmation
+  else not solved
+    W -> D1 : status open, technician kept
+    W -> D5 : save feedback and status change
+    W -> N : send reopen notice with comment
+    N --> T : reopen notice
+    ref over W, D5 : Smart system only: SD-3 runs again with trigger = reopened
+  end
+end
+@enduml

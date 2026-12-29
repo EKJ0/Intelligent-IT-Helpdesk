@@ -1,0 +1,29 @@
+@startuml 02_sequence_login
+title SD-1 Login (UC-17)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+actor "User\n(any role)" as U
+participant "University\nsign-in service" as I #E5E7EB
+box "HelpWise AI" #F3F8FE
+participant "Web application" as W
+participant "Identity check" as V
+end box
+
+U -> W : open protected page
+W --> U : sign-in required
+U -> I : sign in with university account
+I --> U : signed identity assertion
+note over I : Outside the system boundary.\nHelpWise never receives the password.
+U -> W : submit assertion
+W -> V : verify(assertion)
+V -> V : check signature, expiry and role
+alt assertion valid
+  V --> W : email, role
+  W -> W : create session
+  W --> U : session and start page for the role
+else assertion invalid, expired or role unknown
+  V --> W : rejected
+  W --> U : sign-in error, no session
+end
+@enduml

@@ -1,0 +1,39 @@
+@startuml 05_sequence_article_recommendation
+title SD-4 AI article recommendation with fallback (UC-20)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam sequenceMessageAlign center
+actor "Student / staff" as R
+box "HelpWise AI" #F3F8FE
+participant "Web application" as W
+participant "adapter.py" as P
+database "Articles and\nrecommendations" as K
+database "D1 Tickets,\nD5 History" as D1
+end box
+participant "AI model\n(all-MiniLM-L6-v2)" as M #E5E7EB
+
+R -> W : submit valid request
+W -> D1 : save ticket (status open)
+W -> P : recommend(subject, description)
+P -> K : read approved articles
+alt AI on and model answers within the time limit
+  P -> M : ticket and article texts
+  M --> P : similarity scores
+  P --> W : best article, similarity
+else AI off, model too slow or not available
+  P --> W : failure reason
+end
+alt article found and similarity at or above threshold
+  W -> K : save recommendation
+  W --> R : ticket ID and approved article
+  R -> W : helpful or not helpful
+  W -> K : save feedback
+  opt helpful
+    W -> D1 : article steps as solution,\nstatus resolved, status change
+    W --> R : resolved, confirm with UC-12
+  end
+else no suitable article, or AI failed
+  W --> R : ticket ID, staff will handle the ticket
+end
+note over R, M : In every case the ticket is saved first. Unless an article helps, it stays open for staff.
+@enduml
