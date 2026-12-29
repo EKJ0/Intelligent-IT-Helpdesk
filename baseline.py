@@ -36,6 +36,8 @@ def decide(text, articles):
 
     `articles` holds the approved articles, each with id, version and title.
     """
+    # Masking a credential can remove the original S1 phrase "my password is".
+    disclosed = '[REDACTED]' in text
     text = normalise(text)
     topics = [name for name, phrases in RULES['topics'].items() if contains(text, phrases)]
     queue = topics[0] if len(topics) == 1 else GENERAL_QUEUE
@@ -45,7 +47,7 @@ def decide(text, articles):
 
     # Safety first: these cases never get an article.
     for rule in RULES['stop_rules']:
-        if matches(text, rule):
+        if (disclosed and rule['id'] == 'S1') or matches(text, rule):
             return human(rule['id'], rule['reason'], rule.get('queue', queue))
     if not topics:
         return human('H1', 'No known topic')

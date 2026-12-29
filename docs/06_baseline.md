@@ -16,7 +16,7 @@ It implements the keyword rules of SR-03 as a separate component. It is not yet 
 
 ## Decision rules
 
-The text is subject plus request. It is changed to lower case, apostrophes are removed, and other punctuation becomes a space. Only whole words and phrases count. The steps run in this order, and the first result is final.
+The text is subject plus request. The [input acquisition step](07_input_acquisition.md) masks recognizable credentials first. A `[REDACTED]` marker triggers S1 so the original disclosure can still be routed to staff. It is changed to lower case, apostrophes are removed, and other punctuation becomes a space. Only whole words and phrases count. The steps run in this order, and the first result is final.
 
 | Step | Condition | Result |
 | --- | --- | --- |

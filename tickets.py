@@ -1,4 +1,5 @@
 """Conventional ticket service. It owns all ticket changes and never loads the model."""
+import signals
 from db import connect, now
 
 MIN_DESCRIPTION_LENGTH = 15
@@ -20,22 +21,36 @@ def validate_description(value):
     return description
 
 
-def create_ticket(description, status, article_id=None, similarity=None, owner=None):
-    """Save an AI demo ticket and return its ID with the recommended article, if there is one."""
+def create_ticket(description, owner):
+    """Commit a recoverable ticket and trigger before the slow model call."""
+    description = signals.redact(validate_description(description))
     with connect() as conn:
         conn.execute('BEGIN IMMEDIATE')
-        article = conn.execute('''SELECT id,title,content,category,approved,version,demo
-                                  FROM articles WHERE id=? AND approved=1''', (article_id,)).fetchone()
-        if status == 'solution_suggested' and not article:
-            status, article_id, similarity = 'escalated', None, None
-        ticket_id = conn.execute(
-            '''INSERT INTO tickets(description,category_id,status,article_id,similarity,demo_owner,created_at)
-               VALUES (?,(SELECT id FROM categories WHERE name=?),?,?,?,?,?)''',
-            (description, article['category'] if article else None, status,
-             article_id, similarity, owner, now())).lastrowid
+        tid = conn.execute("""
+            INSERT INTO tickets(description,status,demo_owner,created_at)
+            VALUES (?,'escalated',?,?)
+        """, (description, owner, now())).lastrowid
+        safe_text = signals.record(conn, tid)
+    return tid, safe_text
+
+
+def apply_decision(ticket_id, decision):
+    """Keep the initial handoff if the recommended article was withdrawn."""
+    with connect() as conn:
+        conn.execute('BEGIN IMMEDIATE')
+        article = conn.execute("""SELECT id,title,content,category,approved,version,demo
+                                  FROM articles WHERE id=? AND approved=1""",
+                               (decision['article_id'],)).fetchone()
+        if decision['status'] == 'solution_suggested' and not article:
+            return None
+        conn.execute("""
+            UPDATE tickets SET category_id=(SELECT id FROM categories WHERE name=?),
+                   status=?,article_id=?,similarity=? WHERE id=?
+        """, (article['category'] if article else None, decision['status'],
+              decision['article_id'], decision['similarity'], ticket_id))
     if article:
-        article = dict(article, approved=bool(article['approved']), demo=bool(article['demo']))
-    return ticket_id, article
+        return dict(article, approved=bool(article['approved']), demo=bool(article['demo']))
+    return None
 
 
 def record_feedback(ticket_id, outcome, owner):
@@ -54,6 +69,7 @@ def record_feedback(ticket_id, outcome, owner):
         status = 'resolved' if outcome == 'helpful' else 'escalated'
         conn.execute('UPDATE tickets SET feedback=?,status=? WHERE id=?',
                      (outcome, status, ticket_id))
+        signals.record(conn, ticket_id, outcome=outcome)
     return status
 
 

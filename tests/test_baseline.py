@@ -135,7 +135,7 @@ def test_sensitive_request_changes_nothing_else(client, sign_in, settings):
     submit(client, 'Delete my account and reset my password now')
     after = snapshot()
     assert {t for t in after if after[t] != before[t]} == {
-        'tickets', 'requesters', 'history', 'outbox', 'sqlite_sequence'}
+        'tickets', 'requesters', 'history', 'outbox', 'signals', 'sqlite_sequence'}
 
 
 def test_older_database_gets_the_new_columns(settings):

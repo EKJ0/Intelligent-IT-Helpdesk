@@ -11,6 +11,8 @@ from flask import Flask, current_app, jsonify, redirect, render_template, url_fo
 
 import baseline
 import tickets
+from signals import MASK
+from smart.fallback import manual_handoff
 from auth import current_account, identity, init_auth
 from config import ROOT, Settings
 from db import connect, import_articles, init_db
@@ -95,11 +97,13 @@ def create_ticket():
     if set(data) - {'description'}:
         return submit()
     _, owner = identity('requester')
-    description = tickets.validate_description(data.get('description', ''))
-    decision = policy.decide(current_app.extensions['retriever'], description,
-                             current_app.config['SIMILARITY_THRESHOLD'])
-    ticket_id, article = tickets.create_ticket(
-        description, decision['status'], decision['article_id'], decision['similarity'], owner)
+    ticket_id, description = tickets.create_ticket(data.get('description'), owner)
+    if not description.replace(MASK, '').strip():
+        decision = manual_handoff('No issue text remains after redaction.')
+    else:
+        decision = policy.decide(current_app.extensions['retriever'], description,
+                                 current_app.config['SIMILARITY_THRESHOLD'])
+    article = tickets.apply_decision(ticket_id, decision)
     if decision['status'] == 'solution_suggested' and not article:
         return jsonify(ticket_id=ticket_id, status='escalated', article=None, similarity=None,
                        notice='Article unavailable. Ticket escalated.'), 201

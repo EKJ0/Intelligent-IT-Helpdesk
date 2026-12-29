@@ -58,3 +58,21 @@ CREATE TABLE IF NOT EXISTS alerts (
     acknowledged INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT OR IGNORE INTO settings VALUES ('degraded', '0');
+
+-- SR-01. The ticket supplies identity and text, the signal retains event-time features.
+CREATE TABLE IF NOT EXISTS signals (
+    id INTEGER PRIMARY KEY,
+    source TEXT NOT NULL CHECK(source IN ('desk','ai_demo')),
+    event_type TEXT NOT NULL CHECK(event_type IN
+        ('ticket_submitted','solution_failed','solution_helpful')),
+    occurred_at TEXT NOT NULL,
+    ticket_id INTEGER NOT NULL REFERENCES tickets(id),
+    history_id INTEGER UNIQUE REFERENCES history(id),
+    article_id INTEGER,
+    incident_key TEXT NOT NULL,
+    description_length INTEGER NOT NULL CHECK(description_length > 0),
+    repeated_incident_count INTEGER NOT NULL CHECK(repeated_incident_count >= 0),
+    previous_failed_solutions INTEGER NOT NULL CHECK(previous_failed_solutions >= 0));
+CREATE UNIQUE INDEX IF NOT EXISTS submission_signal
+    ON signals(ticket_id) WHERE event_type='ticket_submitted';
+CREATE INDEX IF NOT EXISTS incident_signals ON signals(source,incident_key);

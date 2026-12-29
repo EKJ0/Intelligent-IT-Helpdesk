@@ -5,6 +5,7 @@ import re
 from datetime import datetime, timedelta
 
 import baseline
+import signals
 from db import now
 from tickets import MIN_DESCRIPTION_LENGTH, TicketError
 
@@ -53,6 +54,9 @@ def register(db, data):
     invalid.extend(k for k in data if k not in checks and
                    (k not in optional or not isinstance(data[k], str)))
     require(not invalid, 'Correct these fields: ' + ', '.join(invalid))
+    data = dict(data, description=signals.redact(data['description']))
+    if data.get('subject'):
+        data['subject'] = signals.redact(data['subject'])
     values = {k: data.get(k) for k in optional}
     values.update(data, created_at=now())
     # The rule-based baseline only adds a hint. Staff still classify and close the ticket.
@@ -71,7 +75,8 @@ def register(db, data):
         VALUES (:email,:name,:department,:phone,:subject,:device_number,:description,'open',:created_at,
                 :support_queue,:baseline_rule,:article_id)''',
         values).lastrowid
-    event(db, tid, data['email'], 'created', data['description'], None, 'open')
+    entry = event(db, tid, data['email'], 'created', data['description'], None, 'open')
+    signals.record(db, tid, history_id=entry)
     notify(db, tid, data['email'], f"{values['created_at']} | {values['subject'] or ''} | open")
     return dict(ticket_id=tid, created_at=values['created_at'], status='open',
                 support_queue=decision['queue'], article=article)
@@ -206,6 +211,7 @@ def change(db, actor, tid, action, data):
         require(outcome in ('solved', 'not solved'), 'Expected solved or not solved')
         comment = data.get('comment', '')
         require(isinstance(comment, str), 'Invalid comment')
+        comment = signals.redact(comment)
         message = outcome + ' ' + comment
         if outcome == 'solved':
             notify(db, tid, owner, 'Closed')
@@ -215,6 +221,8 @@ def change(db, actor, tid, action, data):
             notify(db, tid, ticket['technician_email'], 'Reopened: ' + comment)
     db.execute('UPDATE tickets SET status=? WHERE id=?', (target, tid))
     entry = event(db, tid, actor[1], action, message, old, target)
+    if action == 'feedback':
+        signals.record(db, tid, history_id=entry, outcome=outcome)
     if 'attachment' in data:
         file = data['attachment']
         require(action == 'reply' and isinstance(file, dict), 'Expected a reply attachment')

@@ -172,6 +172,13 @@ def test_FR_11_FR_12_resolution_reopen_and_closure(api, assigned, settings):
     assert [(r['old_status'], r['new_status']) for r in entries if r['type'] == 'feedback'] == [
         ('resolved', 'open'), ('resolved', 'closed')]
     with connect(settings.database) as db:
+        # SR-01 only accepted requester feedback enters the input loop.
+        signals = db.execute("""SELECT event_type,previous_failed_solutions,history_id
+                                FROM signals WHERE source='desk' ORDER BY id""").fetchall()
+        assert [tuple(row) for row in signals] == [
+            ('ticket_submitted', 0, entries[0]['id']),
+            ('solution_failed', 0, entries[-3]['id']),
+            ('solution_helpful', 1, entries[-1]['id'])]
         mail = db.execute('SELECT * FROM outbox ORDER BY id').fetchall()
         assert len(mail) == 6 and 'Still jammed' in mail[3]['body']
         assert mail[1]['recipient'] == mail[3]['recipient'] == TECH['email']

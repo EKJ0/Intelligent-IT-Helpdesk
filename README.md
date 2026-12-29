@@ -110,6 +110,7 @@ The structure follows the [smart architecture](docs/05_smart_architecture.md).
 | `db.py`, `schema.sql` | SQLite connection, tables and starting data |
 | `auth.py` | Accounts, password hashes, sessions and access checks for all routes |
 | `tickets.py` | Shared ticket errors, demo registration, feedback and counts |
+| `signals.py` | [SISE item 6 input acquisition](docs/07_input_acquisition.md), secret redaction and ticket event counts |
 | `baseline.py`, `baseline_rules.json` | Rule-based advice without AI: approved article or support queue |
 | `desk.py`, `lifecycle.py` | Desk API, reference data and conventional lifecycle decisions |
 | `templates/desk.html`, `static/desk.js` | Role-specific ticket workspace |
