@@ -1,12 +1,44 @@
--- Tables of the current prototype. Existing tables and data are never changed.
 CREATE TABLE IF NOT EXISTS articles (
     id INTEGER PRIMARY KEY, category TEXT NOT NULL, title TEXT NOT NULL,
     content TEXT NOT NULL, approved INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE IF NOT EXISTS requesters (
+    email TEXT PRIMARY KEY COLLATE NOCASE, name TEXT NOT NULL, department TEXT, phone TEXT);
+CREATE TABLE IF NOT EXISTS categories (
+    id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL COLLATE NOCASE, description TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS priority_rules (
+    category_id INTEGER NOT NULL REFERENCES categories(id),
+    urgency TEXT NOT NULL, impact TEXT NOT NULL,
+    priority TEXT NOT NULL CHECK(priority IN ('low','medium','high','critical')),
+    response_hours INTEGER NOT NULL CHECK(response_hours > 0),
+    PRIMARY KEY(category_id,urgency,impact));
+CREATE TABLE IF NOT EXISTS technicians (
+    id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL COLLATE NOCASE,
+    name TEXT NOT NULL, available INTEGER NOT NULL CHECK(available IN (0,1)));
+CREATE TABLE IF NOT EXISTS skills (
+    technician_id INTEGER NOT NULL REFERENCES technicians(id),
+    category_id INTEGER NOT NULL REFERENCES categories(id),
+    PRIMARY KEY(technician_id,category_id));
 CREATE TABLE IF NOT EXISTS tickets (
     id INTEGER PRIMARY KEY AUTOINCREMENT, description TEXT NOT NULL,
-    category TEXT NOT NULL, status TEXT NOT NULL,
-    article_id INTEGER, similarity REAL, feedback TEXT,
-    created_at TEXT NOT NULL);
+    requester_email TEXT REFERENCES requesters(email), subject TEXT, device_number TEXT,
+    name TEXT, department TEXT, phone TEXT,
+    category_id INTEGER REFERENCES categories(id), urgency TEXT, impact TEXT,
+    priority TEXT, due_at TEXT, technician_id INTEGER REFERENCES technicians(id),
+    assigned_at TEXT, cause TEXT, solution_steps TEXT, resolved_at TEXT,
+    status TEXT NOT NULL CHECK(status IN ('open','assigned','in progress','waiting for reply',
+        'resolved','closed','solution_suggested','escalated')),
+    article_id INTEGER, similarity REAL, feedback TEXT, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS history (
+    id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES tickets(id),
+    author TEXT NOT NULL, created_at TEXT NOT NULL, type TEXT NOT NULL,
+    text TEXT NOT NULL, old_status TEXT, new_status TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS ticket_history ON history(ticket_id,id);
+CREATE TABLE IF NOT EXISTS attachments (
+    history_entry_id INTEGER PRIMARY KEY REFERENCES history(id),
+    file_name TEXT NOT NULL, content BLOB NOT NULL);
+CREATE TABLE IF NOT EXISTS outbox (
+    id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES tickets(id),
+    recipient TEXT NOT NULL, body TEXT NOT NULL, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS evaluations (
     id INTEGER PRIMARY KEY AUTOINCREMENT, period TEXT NOT NULL,
     accuracy REAL NOT NULL, wrong_high_confidence REAL NOT NULL,

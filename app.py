@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 from flask import Flask, current_app, jsonify, render_template, request
 
 import tickets
+from desk import desk, payload, submit
 from auth import admin_required
 from config import ROOT, Settings
 from db import init_db
@@ -23,8 +24,11 @@ def create_app(settings=None, retriever=None):
     app.config.update(DATABASE=settings.database, ADMIN_TOKEN=settings.admin_token,
                       SIMILARITY_THRESHOLD=settings.similarity_threshold,
                       HOST=settings.host, PORT=settings.port)
+    app.config['DESK_USERS'] = settings.desk_users
     app.extensions['retriever'] = retriever or Retriever(settings.model_name)
     init_db(settings.database)
+    app.register_blueprint(desk)
+    app.add_url_rule('/desk', 'desk_page', lambda: render_template('desk.html'))
     register_routes(app)
 
     @app.cli.command('init-db')
@@ -58,7 +62,9 @@ def health():
 
 
 def create_ticket():
-    data = request.get_json(silent=True) or {}
+    data = payload()
+    if set(data) - {'description'}:
+        return submit()
     description = tickets.validate_description(data.get('description', ''))
     decision = policy.decide(current_app.extensions['retriever'], description,
                              current_app.config['SIMILARITY_THRESHOLD'])
@@ -70,7 +76,7 @@ def create_ticket():
 
 
 def post_feedback(ticket_id):
-    data = request.get_json(silent=True) or {}
+    data = payload()
     outcome = data.get('outcome')
     status = tickets.record_feedback(ticket_id, outcome)
     return jsonify(ticket_id=ticket_id, feedback=outcome, status=status)

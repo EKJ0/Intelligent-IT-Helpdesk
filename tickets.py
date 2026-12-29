@@ -13,7 +13,7 @@ class TicketError(Exception):
 
 
 def validate_description(value):
-    description = str(value).strip()
+    description = value.strip() if isinstance(value, str) else ''
     if len(description) < MIN_DESCRIPTION_LENGTH:
         raise TicketError(
             f'Please describe the issue in at least {MIN_DESCRIPTION_LENGTH} characters.', 400)
@@ -23,13 +23,13 @@ def validate_description(value):
 def create_ticket(description, status, article_id=None, similarity=None):
     """Save a ticket and return its ID with the recommended article, if there is one."""
     with connect() as conn:
-        # The prototype still uses one fixed category. Classification follows with FR-06.
-        ticket_id = conn.execute(
-            'INSERT INTO tickets(description,category,status,article_id,similarity,created_at) '
-            'VALUES (?,?,?,?,?,?)',
-            (description, 'VPN', status, article_id, similarity, now())).lastrowid
-        article = conn.execute('SELECT id,title,content FROM articles WHERE id=?',
+        article = conn.execute('SELECT id,title,content,category FROM articles WHERE id=?',
                                (article_id,)).fetchone()
+        ticket_id = conn.execute(
+            '''INSERT INTO tickets(description,category_id,status,article_id,similarity,created_at)
+               VALUES (?,(SELECT id FROM categories WHERE name=?),?,?,?,?)''',
+            (description, article['category'] if article else None, status,
+             article_id, similarity, now())).lastrowid
     return ticket_id, dict(article) if article else None
 
 
@@ -38,6 +38,7 @@ def record_feedback(ticket_id, outcome):
     if outcome not in ('helpful', 'failed'):
         raise TicketError("outcome must be 'helpful' or 'failed'", 400)
     with connect() as conn:
+        conn.execute('BEGIN IMMEDIATE')
         ticket = conn.execute('SELECT status FROM tickets WHERE id=?', (ticket_id,)).fetchone()
         if not ticket:
             raise TicketError('Ticket not found', 404)

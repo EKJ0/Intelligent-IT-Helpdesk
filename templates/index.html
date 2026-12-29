@@ -6,6 +6,24 @@
     pre{white-space:pre-wrap;background:#f1f5f9;padding:16px;border-radius:7px}
     .panel{border:1px solid #cbd5e1;border-radius:8px;padding:18px;margin:18px 0}</style>
     <h1>HelpWise AI</h1><p class="model-info">Uses all-MiniLM-L6-v2 with 384-dimensional embeddings and cosine similarity to match IT issues with solutions.</p>
+    <section class="panel">
+    <h2>Submit a request to the helpdesk</h2>
+    <a href="/desk">Open ticket desk</a>
+    <form id="requestForm">
+      <p><label>Name * <input name="name" required></label>
+      <label>Email * <input type="email" name="email" required></label></p>
+      <p><label>Department <input name="department"></label>
+      <label>Phone <input name="phone" type="tel"></label></p>
+      <p><label>Subject <input name="subject"></label>
+      <label>Device number <input name="device_number"></label></p>
+      <label>Request * (at least 15 characters)<textarea name="description" required minlength="15"></textarea></label>
+      <p>Privacy notice: HelpWise stores these details for IT support and follow-up.
+      Use synthetic data in this prototype. Never include passwords.</p>
+      <button>Send to staff</button>
+    </form>
+    <pre id="receipt" role="status">Your ticket ID will appear here.</pre>
+    </section>
+    <h2>AI demonstration</h2>
     <section class="panel"><h2>1. Submit IT incident</h2><textarea id="issue">My university VPN disconnects every five minutes.</textarea>
     <p><button onclick="ticket()">Submit ticket</button></p><pre id="ticketOut">Submit a ticket to see a recommendation.</pre></section>
     <section class="panel"><h2>2. Report feedback</h2><p>Ticket ID <input type="number" id="ticketId" min="1" value="1"></p>
@@ -16,6 +34,14 @@
     <button onclick="recover()">Admin: acknowledge and recover (demo)</button><pre id="dashOut"></pre></section>
     <script>
     async function call(path,method='GET',body){let r=await fetch(path,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});return await r.json()}
+    document.getElementById('requestForm').onsubmit = async event => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const result = await call('/api/desk/tickets', 'POST', Object.fromEntries(new FormData(form)));
+        document.getElementById('receipt').textContent = result.error ||
+            'Ticket #' + result.ticket_id + ' | ' + result.status + ' | ' + result.created_at;
+        if (result.ticket_id) form.reset();
+    };
     async function ticket(){let d=await call('/api/tickets','POST',{description:document.getElementById('issue').value});document.getElementById('ticketOut').textContent=JSON.stringify(d,null,2);if(d.ticket_id)document.getElementById('ticketId').value=d.ticket_id}
     async function feedback(value){let id=document.getElementById('ticketId').value;let d=await call('/api/tickets/'+id+'/feedback','POST',{outcome:value});document.getElementById('feedbackOut').textContent=JSON.stringify(d,null,2)}
     async function dashboard(){document.getElementById('dashOut').textContent=JSON.stringify(await call('/api/dashboard'),null,2)}
