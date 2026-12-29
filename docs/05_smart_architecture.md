@@ -101,7 +101,7 @@ All listed modules exist, but most contain only the prototype functions so far. 
 | --- | --- | --- |
 | `app.py` | Keep Flask routes, session checks, input validation and responses. Delegate business decisions to the other modules. | UC-01, UC-02, UC-17, UC-20 |
 | `config.py` | Read settings from environment variables or a local `.env` file. | Shared configuration |
-| `auth.py` | Check access. Today an optional token protects the demo routes. University sign-in is still planned. | UC-17 |
+| `auth.py` | Hold local accounts, password hashes, sessions and the access check for every route. There is no connection to a university sign-in service. | UC-17, SEC-01–SEC-04 |
 | `db.py` | Provide SQLite access for D1–D11, articles and recommendations. Load initial articles from `knowledge_base.json`. | Shared persistence |
 | `tickets.py` | Own registration, tracking, triage, assignment, work history, resolution, feedback, reference data and conventional reports. Today `create_ticket` and `record_feedback` exist. | FR-01–FR-16, D1–D5 |
 | `smart/retrieval.py` | Hold `load_model`, `rebuild_index` and `retrieve`. Keep article and category candidates separate and return scores without changing tickets. | SR-02, SR-05, UC-18, UC-20, D8 |

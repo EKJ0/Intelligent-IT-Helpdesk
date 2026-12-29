@@ -1,12 +1,14 @@
 const $ = selector => document.querySelector(selector);
-let role, credentials, catalog;
+const role = $('main').dataset.role;
+let catalog;
 
 async function api(path, data) {
     const response = await fetch('/api/desk/' + path, {
         method: data ? 'POST' : 'GET',
-        headers: {'Authorization': 'Bearer ' + credentials, 'Content-Type': 'application/json'},
+        headers: {'X-CSRF-Token': csrfToken, 'Content-Type': 'application/json'},
         body: data ? JSON.stringify(data) : undefined
     });
+    if (response.status === 401) location.href = '/login';
     const result = await response.json();
     if (!response.ok) throw Error(result.error);
     return result;
@@ -58,21 +60,9 @@ async function refresh() {
     }
 }
 
-$('#access').onsubmit = handle(async () => {
-    $('main').hidden = true;
-    $('article').hidden = true;
-    $('#filters').reset();
-    credentials = $('#token').value;
-    $('#token').value = '';
-    const user = await api('me');
-    role = user.role;
-    $('#identity').textContent = role + ' · ' + user.email;
-    $('#setup').hidden = role !== 'manager';
-    $('#work').hidden = role === 'manager';
-    $('#queue').hidden = role !== 'agent';
-    await refresh();
-    $('main').hidden = false;
-});
+$('#setup').hidden = role !== 'manager';
+$('#work').hidden = role === 'manager';
+$('#queue').hidden = role !== 'agent';
 
 $('#filters').onsubmit = handle(async () => {
     $('article').hidden = true;
@@ -174,3 +164,6 @@ async function show(id) {
         action('Reopen', 'feedback', ['comment'], {outcome:'not solved'});
     }
 }
+
+refresh().then(() => { $('main').hidden = false; })
+    .catch(error => { $('#notice').textContent = error.message; });

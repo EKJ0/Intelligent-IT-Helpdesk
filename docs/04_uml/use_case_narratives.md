@@ -222,13 +222,13 @@ Two rules apply to all use cases:
 | | |
 | --- | --- |
 | Actor | University student / staff, IT technician, Administrator |
-| Requirement | Needed for FR-04, FR-09 and FR-12 (no FR ID of its own) |
-| Trigger | A user opens a protected page without a session. |
-| Preconditions | The user has a university account. The public keys or other trust data of the university are configured. |
-| Main flow | 1. The system asks the user to sign in.<br>2. The user signs in at the university service, which is outside HelpWise, and receives a signed identity assertion.<br>3. The user presents the assertion.<br>4. The system checks signature, expiry and role.<br>5. The system creates a session and opens the start page for the role. |
-| Alternative flows | 1a. The user already has a valid session: the page opens directly. |
-| Exception flows | 4a. The assertion is invalid or expired, or the role is unknown: an error is shown and no session is created. |
-| Postconditions | The session contains the verified email address and role. |
+| Requirement | Needed for FR-04, FR-09 and FR-12, specified in SEC-01 to SEC-04 |
+| Trigger | A user opens the ticket desk without a session. |
+| Preconditions | An account with a role exists. Accounts are created by command line. |
+| Main flow | 1. The system shows the sign-in page.<br>2. The user enters email and password.<br>3. The system compares the password with the stored hash.<br>4. The system creates a session and opens the ticket desk for the role. |
+| Alternative flows | 1a. The user already has a valid session: the desk opens directly.<br>4a. The user signs out later: all sessions of the account end. |
+| Exception flows | 3a. The email is unknown, the password is wrong or the account is blocked: the same error is shown and no session is created. Five wrong passwords block the account for 15 minutes. |
+| Postconditions | The session belongs to the account. Email and role are read from the database for each request. |
 
 ## Smart use cases
 

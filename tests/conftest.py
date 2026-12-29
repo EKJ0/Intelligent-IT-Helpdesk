@@ -6,8 +6,12 @@ import numpy as np
 import pytest
 
 from app import create_app
+from auth import save_account
 from config import Settings
 from smart.retrieval import Retriever
+
+
+PASSWORD = 'synthetic-test-password'
 
 
 class WordCountModel:
@@ -40,7 +44,32 @@ def app(settings, retriever):
 
 @pytest.fixture
 def client(app):
+    """A visitor who is not signed in."""
     return app.test_client()
+
+
+@pytest.fixture
+def sign_in(app):
+    """Create an account and return a client that signed in through the real route."""
+    def start(email, role):
+        with app.app_context():
+            save_account(email, 'Test Person', role, PASSWORD)
+        browser = app.test_client()
+        response = browser.post('/api/auth/login', json={'email': email, 'password': PASSWORD})
+        assert response.status_code == 200
+        browser.environ_base['HTTP_X_CSRF_TOKEN'] = response.json['csrf_token']
+        return browser
+    return start
+
+
+@pytest.fixture
+def student(sign_in):
+    return sign_in('sam@example.test', 'requester')
+
+
+@pytest.fixture
+def manager(sign_in):
+    return sign_in('manager@example.test', 'manager')
 
 
 @pytest.fixture

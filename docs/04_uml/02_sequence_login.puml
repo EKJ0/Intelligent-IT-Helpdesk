@@ -4,26 +4,29 @@ skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam sequenceMessageAlign center
 actor "User\n(any role)" as U
-participant "University\nsign-in service" as I #E5E7EB
 box "HelpWise AI" #F3F8FE
-participant "Web application" as W
-participant "Identity check" as V
+participant "Web application\n(app.py)" as W
+participant "Identity check\n(auth.py)" as V
+database "Accounts" as D
 end box
 
-U -> W : open protected page
-W --> U : sign-in required
-U -> I : sign in with university account
-I --> U : signed identity assertion
-note over I : Outside the system boundary.\nHelpWise never receives the password.
-U -> W : submit assertion
-W -> V : verify(assertion)
-V -> V : check signature, expiry and role
-alt assertion valid
+U -> W : open ticket desk
+W --> U : sign-in page
+U -> V : email and password
+V -> D : read account by email
+D --> V : password hash, role, block time or none
+V -> V : compare password with hash
+alt password correct and account not blocked
+  V -> D : reset failed sign-ins
+  V --> U : signed session cookie, CSRF token
+  U -> W : open ticket desk
+  W -> V : identity()
+  V -> D : check account and session version
+  D --> V : email, role
   V --> W : email, role
-  W -> W : create session
-  W --> U : session and start page for the role
-else assertion invalid, expired or role unknown
-  V --> W : rejected
-  W --> U : sign-in error, no session
+  W --> U : desk for the role
+else wrong password, unknown email or account blocked
+  V -> D : count failed sign-in, block after five
+  V --> U : same error in every case, no session
 end
 @enduml

@@ -12,16 +12,21 @@ TECH = dict(email='tech@example.test', name='Alex', skills=['Printer'], availabl
 FIX = dict(cause='Jam', solution_steps='Clear tray')
 
 
+USERS = {
+    'owner': (FORM['email'], 'requester'), 'other': ('other@example.test', 'requester'),
+    'agent': ('desk@example.test', 'agent'), 'manager': ('manager@example.test', 'manager'),
+    'tech': (TECH['email'], 'technician'), 'second': ('two@example.test', 'technician')}
+
+
 @pytest.fixture
-def api(app, client):
-    app.config['DESK_USERS'] = {
-        'owner': ('requester', FORM['email']), 'other': ('requester', 'other@example.test'),
-        'agent': ('agent', 'desk@example.test'), 'manager': ('manager', 'manager@example.test'),
-        'tech': ('technician', TECH['email']), 'second': ('technician', 'two@example.test')}
+def api(client, sign_in):
+    browsers = {'public': client}
 
     def call(path, who='agent', data=None, code=200):
-        response = client.open('/api/desk/' + path, method='POST' if data is not None else 'GET',
-                               headers={'Authorization': 'Bearer ' + who}, json=data)
+        if who not in browsers:
+            browsers[who] = sign_in(*USERS[who])
+        response = browsers[who].open('/api/desk/' + path, json=data,
+                                      method='POST' if data is not None else 'GET')
         assert response.status_code == code, response.data
         if code >= 400:
             assert response.json['error']
@@ -77,7 +82,7 @@ def test_FR_04_FR_05_visibility_and_filters(api, assigned):
     api('tickets', 'public', dict(FORM, email='other@example.test'), 201)
     api(assigned, 'other', code=404)
     api(assigned, 'second', code=404)
-    api(assigned, 'unknown', code=401)
+    api(assigned, 'public', code=401)
     assert len(api('tickets?status=open', 'owner')) == 1
     assert not api('tickets?status=closed', 'owner')
     filters = ['status=assigned', 'category=Printer', 'priority=high', 'technician_id=1']
@@ -172,10 +177,10 @@ def test_FR_11_FR_12_resolution_reopen_and_closure(api, assigned, settings):
         assert mail[1]['recipient'] == mail[3]['recipient'] == TECH['email']
 
 
-def test_FR_06_demo_category_is_derived(client, settings):
+def test_FR_06_demo_category_is_derived(student, settings):
     with connect(settings.database) as db:
         text = ' '.join(db.execute('SELECT category,title,content FROM articles WHERE id=3').fetchone())
-    client.post('/api/tickets', json={'description': text})
+    student.post('/api/tickets', json={'description': text})
     with connect(settings.database) as db:
         assert db.execute('SELECT categories.name FROM tickets JOIN categories ON category_id=categories.id').fetchone()[0] == 'Network'
 
@@ -193,12 +198,10 @@ def test_FR_01_upgrade_preserves_demo(settings):
         assert not db.execute('PRAGMA foreign_key_check').fetchall()
 
 
-def test_FR_04_desk_and_configuration(client, api, monkeypatch):
-    from config import Settings
-    monkeypatch.setenv('HELPWISE_DESK_USERS', '{"local":["requester","sam@example.test"]}')
-    assert Settings.from_env().desk_users['local'][0] == 'requester'
-    assert b'/desk' in client.get('/').data
-    assert b'/static/desk.js' in client.get('/desk').data
+def test_FR_04_desk_page(client, student, api):
+    assert client.get('/desk').headers['Location'] == '/login'
+    assert b'/desk' in student.get('/').data
+    assert b'/static/desk.js' in student.get('/desk').data
     assert client.get('/static/desk.js').status_code == 200
     assert api('me', 'owner') == dict(role='requester', email=FORM['email'])
-    api('me', 'unknown', code=401)
+    api('me', 'public', code=401)

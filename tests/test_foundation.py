@@ -1,10 +1,6 @@
-"""Settings, database initialisation, test isolation and the admin token."""
-import base64
-from dataclasses import replace
-
+"""Settings, database initialisation and test isolation."""
 import pytest
 
-from app import create_app
 from config import Settings
 from db import connect, init_db
 
@@ -55,21 +51,3 @@ def test_init_db_command(app):
     result = app.test_cli_runner().invoke(args=['init-db'])
     assert result.exit_code == 0
     assert 'Database ready' in result.output
-
-
-@pytest.mark.parametrize('route', ['evaluate', 'recover'])
-def test_admin_token_protects_demo_routes(settings, retriever, route):
-    client = create_app(replace(settings, admin_token='secret'), retriever).test_client()
-
-    def post(password=None):
-        headers = {}
-        if password:
-            code = base64.b64encode(f'admin:{password}'.encode()).decode()
-            headers['Authorization'] = f'Basic {code}'
-        return client.post(f'/api/demo/{route}', headers=headers).status_code
-
-    assert post() == 401
-    assert post('wrong') == 401
-    assert client.get('/health').json['ai_recommendations_enabled'] is True
-    assert post('secret') == 200
-    assert client.get('/api/dashboard').status_code == 200

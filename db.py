@@ -40,6 +40,9 @@ def init_db(path):
                 SELECT t.id,t.description,c.id,t.status,t.article_id,t.similarity,t.feedback,t.created_at
                 FROM prototype_tickets t JOIN categories c ON c.name=t.category''')
             conn.execute('DROP TABLE prototype_tickets')
+        elif columns and 'demo_owner' not in columns:
+            # Older demo tickets keep no owner, so nobody can change them any more.
+            conn.execute('ALTER TABLE tickets ADD COLUMN demo_owner TEXT COLLATE NOCASE')
         if not conn.execute('SELECT COUNT(*) FROM articles').fetchone()[0]:
             seed = json.loads((ROOT / 'knowledge_base.json').read_text(encoding='utf-8'))
             conn.executemany(

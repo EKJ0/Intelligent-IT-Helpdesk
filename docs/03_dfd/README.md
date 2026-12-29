@@ -31,6 +31,8 @@ Return all faulty field names together and leave stores unchanged on rejection. 
 
 **Authentication assumption.** FR-04, FR-09 and FR-12 require identity checks but specify no sign-in method. Process 1.1 assumes the requester presents a signed university identity assertion. HelpWise verifies it using configured university trust information. The university issues it outside the diagram, with no direct service call. No password field is added to the public form. Staff actions assume an existing authenticated role. Protected inputs carry the actor's session and relevant ticket ID. An email entered on the form alone cannot authorise access.
 
+**Implementation note.** The prototype has no connection to a university sign-in service. It replaces the assertion with local accounts, hashed passwords and a session for all roles ([auth.py](../../auth.py)). The diagrams still show the planned assertion.
+
 ## Reading the diagrams
 
 Green rectangles represent external entities, blue rounded boxes represent processes and paired gold lines represent stores. Repeated symbols refer to the same participant or store. Arrows carry data. A slash groups named flows sharing the same endpoints, including alternative outcomes. Rows describe exchanges that can occur at different times.

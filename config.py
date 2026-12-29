@@ -1,6 +1,6 @@
 """Settings of HelpWise AI, read from environment variables or a local .env file."""
-import json
 import os
+import secrets
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -22,29 +22,29 @@ class Settings:
     database: Path = ROOT / 'helpwise.db'
     model_name: str = 'sentence-transformers/all-MiniLM-L6-v2'
     similarity_threshold: float = 0.70  # Illustrative: validate before use in production
-    admin_token: str = ''
     host: str = '127.0.0.1'
     port: int = 5000
-    desk_users: dict = field(default_factory=dict, repr=False)
+    # Signs the session cookie. A random key ends all sessions when the server restarts.
+    secret_key: str = field(default_factory=secrets.token_hex, repr=False)
+    https_only: bool = False
 
     @classmethod
     def from_env(cls):
         """Empty or missing variables keep the default value."""
         env = os.environ
-        users = json.loads(env.get('HELPWISE_DESK_USERS') or '{}')
-        if not isinstance(users, dict) or not all(
-            key and isinstance(actor, list) and len(actor) == 2
-            and actor[0] in ('requester', 'agent', 'technician', 'manager')
-            and isinstance(actor[1], str) for key, actor in users.items()
-        ):
-            raise ValueError('HELPWISE_DESK_USERS must map tokens to [role, email] pairs')
+        secret_key = env.get('HELPWISE_SECRET_KEY') or secrets.token_hex()
+        if len(secret_key) < 32:
+            raise ValueError('HELPWISE_SECRET_KEY must have at least 32 characters')
+        https_only = env.get('HELPWISE_HTTPS_ONLY') or '0'
+        if https_only not in ('0', '1'):
+            raise ValueError('HELPWISE_HTTPS_ONLY must be 0 or 1')
         return cls(
-            desk_users=users,
+            secret_key=secret_key,
+            https_only=https_only == '1',
             database=Path(env.get('HELPWISE_DB') or cls.database),
             model_name=env.get('HELPWISE_MODEL') or cls.model_name,
             similarity_threshold=_number('HELPWISE_SIMILARITY_THRESHOLD',
                                          cls.similarity_threshold, float),
-            admin_token=env.get('HELPWISE_ADMIN_TOKEN', ''),
             host=env.get('HELPWISE_HOST') or cls.host,
             port=_number('HELPWISE_PORT', cls.port, int),
         )

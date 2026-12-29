@@ -54,7 +54,7 @@ An included use case always runs as part of the other one. An extending use case
 | UC-14 Maintain technician records | Administrator | FR-14 | C 2.6 | |
 | UC-15 View ticket volume report | Administrator | FR-15 | C 3.3 | |
 | UC-16 View service quality report | Administrator | FR-16 | C 3.3 | |
-| UC-17 Sign in | All users | Needed for FR-04, FR-09, FR-12 | C 1.1 | SD-1 |
+| UC-17 Sign in | All users | SEC-01 to SEC-04, needed for FR-04, FR-09, FR-12 | C 1.1 | SD-1 |
 | UC-18 Get category suggestion | AI model (supporting) | SR-01, SR-02, SR-03 | S 2.1, 2.2, 2.3, 2.4, 2.5 | SD-3 |
 | UC-19 Review category suggestion | Helpdesk agent | SR-04, SR-12 | S 2.6 | SD-3 |
 | UC-20 Get article recommendation | University student / staff | SR-05 | Missing, see G1 | SD-4 |
@@ -111,7 +111,9 @@ Each class is one planned SQLite table, and D1 to D11 are the data stores of the
 | Ticket 0..1 to 0..* LabelledExample | Starting examples do not come from a ticket. |
 | Ticket 1 to 0..1 Recommendation | At most one article is recommended for each ticket. |
 
-Sessions are not stored in the database. A changed table can be added to the existing prototype database only with a migration or a new demo database.
+Sessions are not stored in the database. The table Account holds a session version, and signing out changes it, so older cookies stop working. Account has no foreign key. It is matched by email with the requester or technician record.
+
+A changed table can be added to the existing prototype database only with a migration or a new demo database.
 
 **From prototype to planned model**
 
@@ -138,6 +140,7 @@ Sessions are not stored in the database. A changed table can be added to the exi
 | G5 | Process S 2.3 sets a priority from the category alone, because urgency and impact are not known. | PriorityRule has `is_default` |
 | G6 | SR-01 requires the signal source, but the flow "signal record" on page 13 does not list it. | Prediction has `source` |
 | G7 | A category that was saved automatically cannot be corrected in the smart DFDs, so wrong confident suggestions are never recorded. | Not solved here, team decision needed |
+| G8 | Process C 1.1 receives a sign-in assertion from the university and reads no store. The implemented sign-in uses local accounts. | UC-17, SD-1 and the class Account show the local sign-in |
 
 **Assumption.** The models follow the smart DFDs: a confident category is saved automatically, and a person decides in all other cases. The [problem framing](../01_problem_framing.md) still says that staff are responsible for classification. This point is open in the requirements and must be confirmed by the team.
 

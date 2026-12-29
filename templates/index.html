@@ -1,17 +1,20 @@
 <!DOCTYPE html><html lang="en"><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1"><title>HelpWise AI</title>
+    <meta name="csrf-token" content="{{ csrf_token }}">
     <style>body{font-family:system-ui;max-width:830px;margin:35px auto;padding:15px;color:#16283a}
     h1{color:#1d507b;margin-bottom:6px}.model-info{color:#64748b;font-size:14px;margin-top:0}textarea{width:100%;height:85px;padding:12px;box-sizing:border-box}
     button{background:#175f99;color:white;border:0;padding:12px 16px;border-radius:6px;cursor:pointer;margin:6px 5px 6px 0}
     pre{white-space:pre-wrap;background:#f1f5f9;padding:16px;border-radius:7px}
     .panel{border:1px solid #cbd5e1;border-radius:8px;padding:18px;margin:18px 0}</style>
     <h1>HelpWise AI</h1><p class="model-info">Uses all-MiniLM-L6-v2 with 384-dimensional embeddings and cosine similarity to match IT issues with solutions.</p>
+    <p>{% if user %}Signed in as {{ user.name }} ({{ role_name }}) ·
+    <a href="/desk">Open ticket desk</a> · <a href="#" id="signOut">Sign out</a>
+    {% else %}<a href="/login">Sign in</a> to follow your tickets. You can send a request without signing in.{% endif %}</p>
     <section class="panel">
     <h2>Submit a request to the helpdesk</h2>
-    <a href="/desk">Open ticket desk</a>
     <form id="requestForm">
-      <p><label>Name * <input name="name" required></label>
-      <label>Email * <input type="email" name="email" required></label></p>
+      <p><label>Name * <input name="name" required value="{{ user.name if user and user.role == 'requester' }}"></label>
+      <label>Email * <input type="email" name="email" required value="{{ user.email if user and user.role == 'requester' }}"></label></p>
       <p><label>Department <input name="department"></label>
       <label>Phone <input name="phone" type="tel"></label></p>
       <p><label>Subject <input name="subject"></label>
@@ -23,17 +26,22 @@
     </form>
     <pre id="receipt" role="status">Your ticket ID will appear here.</pre>
     </section>
+    {% if user and user.role == "requester" %}
     <h2>AI demonstration</h2>
     <section class="panel"><h2>1. Submit IT incident</h2><textarea id="issue">My university VPN disconnects every five minutes.</textarea>
     <p><button onclick="ticket()">Submit ticket</button></p><pre id="ticketOut">Submit a ticket to see a recommendation.</pre></section>
     <section class="panel"><h2>2. Report feedback</h2><p>Ticket ID <input type="number" id="ticketId" min="1" value="1"></p>
     <button onclick="feedback('helpful')">Solution worked</button><button onclick="feedback('failed')">Solution failed</button>
     <pre id="feedbackOut">Feedback changes ticket state.</pre></section>
-    <section class="panel"><h2>3. Monitoring dashboard</h2>
+    {% endif %}
+    {% if user and user.role == "manager" %}
+    <section class="panel"><h2>Monitoring dashboard</h2>
     <button onclick="dashboard()">Refresh dashboard</button><button onclick="simulate()">Run synthetic drift scenario</button>
     <button onclick="recover()">Admin: acknowledge and recover (demo)</button><pre id="dashOut"></pre></section>
+    {% endif %}
+    <script src="/static/session.js"></script>
     <script>
-    async function call(path,method='GET',body){let r=await fetch(path,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});return await r.json()}
+    async function call(path,method='GET',body){let r=await fetch(path,{method,headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:body?JSON.stringify(body):undefined});return await r.json()}
     document.getElementById('requestForm').onsubmit = async event => {
         event.preventDefault();
         const form = event.currentTarget;
@@ -47,4 +55,5 @@
     async function dashboard(){document.getElementById('dashOut').textContent=JSON.stringify(await call('/api/dashboard'),null,2)}
     async function simulate(){document.getElementById('dashOut').textContent=JSON.stringify(await call('/api/demo/evaluate','POST',{}),null,2)}
     async function recover(){document.getElementById('dashOut').textContent=JSON.stringify(await call('/api/demo/recover','POST',{}),null,2)}
-    dashboard()</script></html>
+    if (document.getElementById('dashOut')) dashboard();
+    </script></html>

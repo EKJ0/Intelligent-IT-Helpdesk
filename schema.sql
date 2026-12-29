@@ -1,6 +1,11 @@
 CREATE TABLE IF NOT EXISTS articles (
     id INTEGER PRIMARY KEY, category TEXT NOT NULL, title TEXT NOT NULL,
     content TEXT NOT NULL, approved INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE IF NOT EXISTS accounts (
+    id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL COLLATE NOCASE, name TEXT NOT NULL,
+    role TEXT NOT NULL CHECK(role IN ('requester','agent','technician','manager')),
+    password_hash TEXT NOT NULL, session_version INTEGER NOT NULL DEFAULT 1,
+    failed_logins INTEGER NOT NULL DEFAULT 0, locked_until TEXT);
 CREATE TABLE IF NOT EXISTS requesters (
     email TEXT PRIMARY KEY COLLATE NOCASE, name TEXT NOT NULL, department TEXT, phone TEXT);
 CREATE TABLE IF NOT EXISTS categories (
@@ -27,7 +32,8 @@ CREATE TABLE IF NOT EXISTS tickets (
     assigned_at TEXT, cause TEXT, solution_steps TEXT, resolved_at TEXT,
     status TEXT NOT NULL CHECK(status IN ('open','assigned','in progress','waiting for reply',
         'resolved','closed','solution_suggested','escalated')),
-    article_id INTEGER, similarity REAL, feedback TEXT, created_at TEXT NOT NULL);
+    article_id INTEGER, similarity REAL, feedback TEXT, created_at TEXT NOT NULL,
+    demo_owner TEXT COLLATE NOCASE);  -- account that created an AI demo ticket
 CREATE TABLE IF NOT EXISTS history (
     id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES tickets(id),
     author TEXT NOT NULL, created_at TEXT NOT NULL, type TEXT NOT NULL,

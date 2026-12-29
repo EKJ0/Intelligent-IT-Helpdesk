@@ -14,21 +14,21 @@ def test_metric_alarms():
     assert len(metric_alarms(bad)) == 4
 
 
-def test_demo_switches_ai_off_and_recovery_switches_it_on(client, known_issue):
-    assert client.post('/api/demo/evaluate').json['evaluation_periods'] == 6
-    assert client.get('/health').json['ai_recommendations_enabled'] is False
-    data = client.get('/api/dashboard').json
+def test_demo_switches_ai_off_and_recovery_switches_it_on(student, manager, known_issue):
+    assert manager.post('/api/demo/evaluate').json['evaluation_periods'] == 6
+    assert manager.get('/health').json['ai_recommendations_enabled'] is False
+    data = manager.get('/api/dashboard').json
     assert [e['alarm'] for e in data['evaluations']] == [0, 0, 0, 1, 1, 0]
     assert len(data['alerts']) == 2
 
-    ticket = client.post('/api/tickets', json={'description': known_issue}).json
+    ticket = student.post('/api/tickets', json={'description': known_issue}).json
     assert ticket['status'] == 'escalated'
     assert ticket['similarity'] is None
     assert ticket['notice'] == 'AI degraded; human routing active'
 
-    client.post('/api/demo/recover')
-    assert all(a['acknowledged'] for a in client.get('/api/dashboard').json['alerts'])
-    ticket = client.post('/api/tickets', json={'description': known_issue}).json
+    manager.post('/api/demo/recover')
+    assert all(a['acknowledged'] for a in manager.get('/api/dashboard').json['alerts'])
+    ticket = student.post('/api/tickets', json={'description': known_issue}).json
     assert ticket['status'] == 'solution_suggested'
 
 

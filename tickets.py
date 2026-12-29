@@ -20,26 +20,27 @@ def validate_description(value):
     return description
 
 
-def create_ticket(description, status, article_id=None, similarity=None):
-    """Save a ticket and return its ID with the recommended article, if there is one."""
+def create_ticket(description, status, article_id=None, similarity=None, owner=None):
+    """Save an AI demo ticket and return its ID with the recommended article, if there is one."""
     with connect() as conn:
         article = conn.execute('SELECT id,title,content,category FROM articles WHERE id=?',
                                (article_id,)).fetchone()
         ticket_id = conn.execute(
-            '''INSERT INTO tickets(description,category_id,status,article_id,similarity,created_at)
-               VALUES (?,(SELECT id FROM categories WHERE name=?),?,?,?,?)''',
+            '''INSERT INTO tickets(description,category_id,status,article_id,similarity,demo_owner,created_at)
+               VALUES (?,(SELECT id FROM categories WHERE name=?),?,?,?,?,?)''',
             (description, article['category'] if article else None, status,
-             article_id, similarity, now())).lastrowid
+             article_id, similarity, owner, now())).lastrowid
     return ticket_id, dict(article) if article else None
 
 
-def record_feedback(ticket_id, outcome):
-    """Resolve or escalate a ticket that has a recommended solution."""
+def record_feedback(ticket_id, outcome, owner):
+    """Resolve or escalate the owner's AI demo ticket with a recommended solution."""
     if outcome not in ('helpful', 'failed'):
         raise TicketError("outcome must be 'helpful' or 'failed'", 400)
     with connect() as conn:
         conn.execute('BEGIN IMMEDIATE')
-        ticket = conn.execute('SELECT status FROM tickets WHERE id=?', (ticket_id,)).fetchone()
+        ticket = conn.execute('SELECT status FROM tickets WHERE id=? AND demo_owner=?',
+                              (ticket_id, owner)).fetchone()
         if not ticket:
             raise TicketError('Ticket not found', 404)
         if ticket['status'] != 'solution_suggested':

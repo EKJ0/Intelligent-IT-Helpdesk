@@ -2,9 +2,10 @@
 import base64
 from contextlib import contextmanager
 
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, jsonify, request
 
 import lifecycle as service
+from auth import identity
 from db import connect
 from lifecycle import fields, identifier, require
 
@@ -21,15 +22,6 @@ def payload():
             except UnicodeError:
                 require(False, 'Invalid text encoding')
     return data
-
-
-def identity(*roles):
-    auth = request.authorization
-    users = current_app.config.get('DESK_USERS', {})
-    actor = users.get(auth.token) if auth and auth.type == 'bearer' and auth.token else None
-    require(actor and len(actor) == 2 and service.email(actor[1]), 'Desk credentials required', 401)
-    require(not roles or actor[0] in roles, 'Action forbidden', 403)
-    return actor
 
 
 @contextmanager

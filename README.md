@@ -34,6 +34,44 @@ flask --app app init-db
 
 Both ways keep existing data. The database is a local file and is not stored in Git.
 
+### Demo accounts
+
+There are no accounts at first. Create the synthetic demo accounts and choose one shared password with at least 12 characters:
+
+```bash
+flask --app app create-demo-accounts
+```
+
+| Email | Role |
+| --- | --- |
+| `sam@example.test`, `robin@example.test` | Student / staff |
+| `agent@example.test` | IT technician (helpdesk) |
+| `tech@example.test`, `tech2@example.test` | IT technician (support) |
+| `manager@example.test` | Administrator |
+
+Running the command again sets a new password and ends the sessions of these accounts. Other accounts can be created with `flask --app app create-account EMAIL NAME ROLE`, where the role is `requester`, `agent`, `technician` or `manager`.
+
+## Sign-in and permissions
+
+HelpWise uses its own local accounts. **It is not connected to a university sign-in service (SSO).** The requirements SEC-01 to SEC-04 are listed in [docs/02_requirements.md](docs/02_requirements.md#7-security-requirements).
+
+| Function | Visitor | Student / staff | Helpdesk | Support | Administrator |
+| --- | --- | --- | --- | --- | --- |
+| Submit the support form | Yes | Yes | Yes | Yes | Yes |
+| See tickets | No | Own | All | Assigned | No |
+| Reply, confirm or reopen | No | Own | No | No | No |
+| Classify and assign | No | No | Yes | No | No |
+| Note, question, resolve | No | No | No | Assigned | No |
+| AI article demo and feedback | No | Own | No | No | No |
+| Categories, rules, technicians | No | No | Read categories and rules | No | Yes |
+| Monitoring, AI off and recovery | No | No | No | No | Yes |
+
+- Passwords are stored as salted scrypt hashes. Five wrong passwords block an account for 15 minutes.
+- The session cookie is signed, cannot be read by scripts and ends after 8 hours. Signing out ends all sessions of the account.
+- Role and session are checked in the database for each request. Requests that change data also need a CSRF token.
+- A new route needs sign-in unless it is added to the public list in `auth.py`.
+- There is no self-registration, because the prototype cannot check who owns an email address.
+
 ## Project structure
 
 The structure follows the [smart architecture](docs/05_smart_architecture.md).
@@ -43,7 +81,7 @@ The structure follows the [smart architecture](docs/05_smart_architecture.md).
 | `app.py` | Entry point, `create_app` and Flask routes |
 | `config.py` | Settings from environment variables or `.env` |
 | `db.py`, `schema.sql` | SQLite connection, tables and starting data |
-| `auth.py` | Optional token for the administrator demo routes |
+| `auth.py` | Accounts, password hashes, sessions and access checks for all routes |
 | `tickets.py` | Shared ticket errors, demo registration, feedback and counts |
 | `desk.py`, `lifecycle.py` | Desk API, reference data and conventional lifecycle decisions |
 | `templates/desk.html`, `static/desk.js` | Role-specific ticket workspace |
@@ -52,7 +90,7 @@ The structure follows the [smart architecture](docs/05_smart_architecture.md).
 | `smart/fallback.py` | Handoff to staff without the model |
 | `smart/monitoring.py` | Alarm rules, demo cycles and dashboard data |
 | `smart/review.py` | Governance: decisions by a person, today only the demo recovery |
-| `templates/index.html` | Web page |
+| `templates/index.html`, `templates/login.html`, `static/session.js` | Start page, sign-in page and sign-out |
 | `knowledge_base.json` | Starting articles |
 | `tests/` | Automated tests |
 | `docs/`, `HelpWise-DFD/` | Requirements, diagrams and architecture |
@@ -81,23 +119,19 @@ uv pip compile requirements-test.in --universal --python-version 3.12 --no-heade
 
 ## Conventional ticket lifecycle
 
-Use synthetic data. Submit the public form at `/` and open `/desk` to work on tickets. The desk uses locally configured bearer tokens until university sign-in is implemented. Access is denied by default. For a local exercise, replace the four placeholder keys with distinct private tokens in the ignored `.env` file and restart Flask.
-
-```dotenv
-HELPWISE_DESK_USERS='{"TOKEN1":["manager","manager@example.test"],"TOKEN2":["agent","agent@example.test"],"TOKEN3":["technician","tech@example.test"],"TOKEN4":["requester","sam@example.test"]}'
-```
+Use synthetic data. Submit the public form at `/`, then sign in at `/login` to work on tickets in the desk. The steps below use the [demo accounts](#demo-accounts). Use a separate private browser window for each role, or sign out in between.
 
 1. Submit a request as `sam@example.test`. The system saves an open, unclassified ticket. The contact is reused by email and the submitted details stay on each ticket.
-2. Open the desk with the manager token. Categories initially come from the knowledge base. Add a rule for Printer, urgency high, impact lab, priority high and four response hours. Add an available technician with `tech@example.test` and Printer skills. These values are examples for the exercise.
-3. Switch to the agent token. Select the ticket, choose the matching rule and assign a technician. Only available technicians with matching skills appear, ordered by unresolved workload.
-4. Switch to the technician token. Record a note or ask a question. The requester can reply with a file. A subsequent work note resumes work. Resolve the case with a cause and solution steps.
-5. Use the requester token to confirm closure or reopen the ticket. Reopening retains the technician and the previous solution in history.
+2. Sign in as `manager@example.test`. Categories initially come from the knowledge base. Add a rule for Printer, urgency high, impact lab, priority high and four response hours. Add an available technician with `tech@example.test` and Printer skills. These values are examples for the exercise.
+3. Switch to `agent@example.test`. Select the ticket, choose the matching rule and assign a technician. Only available technicians with matching skills appear, ordered by unresolved workload.
+4. Switch to `tech@example.test`. Record a note or ask a question. The requester can reply with a file. A subsequent work note resumes work. Resolve the case with a cause and solution steps.
+5. Sign in as `sam@example.test` to confirm closure or reopen the ticket. Reopening retains the technician and the previous solution in history.
 
 Notices are queued locally in SQLite `outbox` for inspection. No external mail is sent. Database initialisation migrates the original ticket table once and preserves demo records separately from the conventional queue.
 
 ### Desk API
 
-Paths below start with `/api/desk`. Send JSON and an `Authorization: Bearer <token>` header except for public registration. Errors return `{"error":"..."}` with HTTP 400 for invalid input, 401 for missing credentials, 403 for forbidden actions, 404 for missing or inaccessible tickets and 409 for conflicts.
+Paths below start with `/api/desk`. Sign in first with `POST /api/auth/login` and `{"email": "...", "password": "..."}`. Keep the session cookie and send the returned `csrf_token` as `X-CSRF-Token` header with every POST request. Public registration works without both. `POST /api/auth/logout` ends the session. Send JSON. Errors return `{"error":"..."}` with HTTP 400 for invalid input, 401 for missing sign-in, 403 for forbidden actions or a missing CSRF token, 404 for missing or inaccessible tickets and 409 for conflicts.
 
 | Method and path | Data or result |
 | --- | --- |
@@ -114,6 +148,8 @@ Paths below start with `/api/desk`. Send JSON and an `Authorization: Bearer <tok
 
 ## Demo endpoints
 
+All endpoints except `/health` need sign-in: the ticket endpoints as student or staff member, the others as administrator.
+
 | Endpoint | Purpose |
 | --- | --- |
 | `POST /api/tickets` with `{"description": "..."}` | Suggest an article or escalate the ticket |
@@ -126,7 +162,7 @@ Paths below start with `/api/desk`. Send JSON and an `Authorization: Bearer <tok
 ## Current limits
 
 1. The monitoring values are **invented** for demonstration. They do not measure the quality of the AI.
-2. There is no user sign-in yet (UC-17). `HELPWISE_ADMIN_TOKEN` protects only the two demo routes, and they are open when it is empty. Keep the server on `127.0.0.1`.
+2. Accounts are local and there is no university SSO. The development server uses HTTP, so keep it on `127.0.0.1`.
 3. A similarity of 0.70 is not a 70% chance of being correct. The threshold has not been validated.
 4. Conventional classification uses staff decisions. Demo tickets use the matched article category when available and otherwise remain unclassified.
 5. Feedback is stored, but the system does not learn from it yet.

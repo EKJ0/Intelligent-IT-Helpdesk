@@ -2,8 +2,10 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token }}">
 <title>Ticket desk · HelpWise AI</title>
 <style>
+[hidden]{display:none!important}
 body{font:16px/1.5 system-ui;color:#18344d;background:#f4f7fa;margin:2em auto;padding:0 1em;max-width:960px}
 section,article,fieldset{background:white;border:1px solid #cbd8e2;border-radius:10px;padding:1em;margin:1em 0}
 button,input,select,textarea{font:inherit;padding:.4em;border:1px solid #93a7bc;border-radius:5px;max-width:100%;box-sizing:border-box}
@@ -14,11 +16,9 @@ h2,h3{margin:.25em 0}#notice{color:#953520}a{color:#14588b}
 </style>
 <a href="/">← Submit a request</a>
 <h1>Ticket desk</h1>
-<form id="access"><label>Local desk token<input type="password" required id="token"></label>
-<button>Open desk</button><button type="button" onclick="location.reload()">Clear</button></form>
+<p>Signed in as {{ user.name }} ({{ role_name }}) · <a href="#" id="signOut">Sign out</a></p>
 <p id="notice" role="status"></p>
-<main hidden>
-<h2 id="identity"></h2>
+<main hidden data-role="{{ user.role }}">
 <section id="setup" hidden>
 <h3>Categories and priority rules</h3>
 <p id="catalog"></p>
@@ -45,5 +45,6 @@ h2,h3{margin:.25em 0}#notice{color:#953520}a{color:#14588b}
 <article hidden></article>
 </div>
 </main>
+<script src="/static/session.js"></script>
 <script src="/static/desk.js"></script>
 </html>

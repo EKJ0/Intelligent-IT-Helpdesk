@@ -2,15 +2,17 @@
 
 Entry point and Flask routes. Start with `python app.py`.
 """
+from datetime import timedelta
+
 import click
 from dotenv import load_dotenv
-from flask import Flask, current_app, jsonify, render_template, request
+from flask import Flask, current_app, jsonify, redirect, render_template, url_for
 
 import tickets
-from desk import desk, payload, submit
-from auth import admin_required
+from auth import current_account, identity, init_auth
 from config import ROOT, Settings
 from db import init_db
+from desk import desk, payload, submit
 from smart import monitoring, policy, review
 from smart.retrieval import Retriever
 
@@ -21,14 +23,18 @@ def create_app(settings=None, retriever=None):
         load_dotenv(ROOT / '.env')
         settings = Settings.from_env()
     app = Flask(__name__)
-    app.config.update(DATABASE=settings.database, ADMIN_TOKEN=settings.admin_token,
+    app.config.update(DATABASE=settings.database,
                       SIMILARITY_THRESHOLD=settings.similarity_threshold,
                       HOST=settings.host, PORT=settings.port)
-    app.config['DESK_USERS'] = settings.desk_users
+    app.config.update(SECRET_KEY=settings.secret_key, SESSION_COOKIE_NAME='helpwise_session',
+                      SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax',
+                      SESSION_COOKIE_SECURE=settings.https_only,
+                      PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
+                      SESSION_REFRESH_EACH_REQUEST=False)
     app.extensions['retriever'] = retriever or Retriever(settings.model_name)
     init_db(settings.database)
     app.register_blueprint(desk)
-    app.add_url_rule('/desk', 'desk_page', lambda: render_template('desk.html'))
+    init_auth(app)
     register_routes(app)
 
     @app.cli.command('init-db')
@@ -42,6 +48,7 @@ def create_app(settings=None, retriever=None):
 
 def register_routes(app):
     app.add_url_rule('/', view_func=home, methods=['GET'])
+    app.add_url_rule('/desk', view_func=desk_page, methods=['GET'])
     app.add_url_rule('/health', view_func=health, methods=['GET'])
     app.add_url_rule('/api/dashboard', view_func=dashboard, methods=['GET'])
     app.add_url_rule('/api/tickets', view_func=create_ticket, methods=['POST'])
@@ -57,6 +64,10 @@ def home():
     return render_template('index.html')
 
 
+def desk_page():
+    return render_template('desk.html') if current_account() else redirect(url_for('auth.login_page'))
+
+
 def health():
     return jsonify(status='ok', ai_recommendations_enabled=not policy.degraded())
 
@@ -65,40 +76,43 @@ def create_ticket():
     data = payload()
     if set(data) - {'description'}:
         return submit()
+    _, owner = identity('requester')
     description = tickets.validate_description(data.get('description', ''))
     decision = policy.decide(current_app.extensions['retriever'], description,
                              current_app.config['SIMILARITY_THRESHOLD'])
     ticket_id, article = tickets.create_ticket(
-        description, decision['status'], decision['article_id'], decision['similarity'])
+        description, decision['status'], decision['article_id'], decision['similarity'], owner)
     return jsonify(ticket_id=ticket_id, status=decision['status'],
                    similarity=decision['similarity'], article=article,
                    notice=decision['notice']), 201
 
 
 def post_feedback(ticket_id):
+    _, owner = identity('requester')
     data = payload()
     outcome = data.get('outcome')
-    status = tickets.record_feedback(ticket_id, outcome)
+    status = tickets.record_feedback(ticket_id, outcome, owner)
     return jsonify(ticket_id=ticket_id, feedback=outcome, status=status)
 
 
 def dashboard():
+    identity('manager')
     return jsonify(degraded=policy.degraded(), ticket_counts=tickets.count_by_status(),
                    evaluation_type='synthetic class demo, not measured model quality',
                    **monitoring.dashboard_data())
 
 
-@admin_required
 def evaluate_demo():
     """Made-up time series for the class demonstration; NOT measured AI performance."""
+    identity('manager')
     periods = monitoring.run_demo()
     return jsonify(message='Synthetic evaluation completed; incident recommendations safely '
                            'disabled pending admin review',
                    simulated=True, degraded=True, evaluation_periods=periods)
 
 
-@admin_required
 def recover_demo():
+    identity('manager')
     review.recover_demo()
     return jsonify(degraded=False,
                    message='DEMO ONLY: admin recovery simulated; no real validation performed')

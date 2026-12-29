@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in · HelpWise AI</title>
+<style>
+body{font:16px/1.5 system-ui;color:#18344d;background:#f4f7fa;margin:3em auto;padding:0 1em;max-width:420px}
+form{background:white;border:1px solid #cbd8e2;border-radius:10px;padding:1.2em}
+label{display:block;margin-bottom:1em}
+input{font:inherit;display:block;width:100%;box-sizing:border-box;padding:.5em;border:1px solid #93a7bc;border-radius:5px}
+button{font:inherit;cursor:pointer;color:white;background:#14588b;border:0;border-radius:5px;padding:.6em 1em}
+#notice{color:#953520}a{color:#14588b}
+</style>
+<a href="/">← Start page</a>
+<h1>Sign in to HelpWise</h1>
+<form id="login">
+<label>Email<input type="email" name="email" autocomplete="username" required autofocus></label>
+<label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+<button>Sign in</button>
+<p id="notice" role="alert"></p>
+</form>
+<p>Prototype with local demo accounts. Do not use your real university password.</p>
+<script>
+document.getElementById('login').onsubmit = async event => {
+    event.preventDefault();
+    const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(Object.fromEntries(new FormData(event.target)))
+    });
+    if (response.ok) location.href = '/desk';
+    else document.getElementById('notice').textContent = (await response.json()).error;
+};
+</script>
+</html>

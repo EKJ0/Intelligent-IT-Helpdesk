@@ -159,3 +159,16 @@ These requirements are not part of the conventional system and do not count towa
 | SR-12 | Record AI-related decisions, updates and safety actions in an audit log. | DFD D11, assignment item 10 | None |
 
 **Decision still open:** the smart diagrams save a confident category suggestion automatically, while the problem framing says that staff remain responsible for classification. The team must choose one rule before SR-02 and SR-04 are built.
+
+## 7. Security requirements
+
+These non-functional requirements support FR-04, FR-09 and FR-12, which need to know who is acting. They are team decisions based on UC-17 and do not count towards the 16 functional requirements. The tests are in [tests/test_auth.py](../tests/test_auth.py).
+
+| ID | Requirement | Verified by |
+| --- | --- | --- |
+| SEC-01 | Users sign in with a local account. Passwords have at least 12 characters and are stored only as salted hashes. Five wrong passwords block the account for 15 minutes. | `test_password_is_stored_only_as_salted_hash`, `test_wrong_and_unknown_sign_in_look_the_same`, `test_repeated_failures_block_the_account_for_a_while` |
+| SEC-02 | A session ends after 8 hours, after sign-out and after a password reset. Every change in a session needs a CSRF token. | `test_session_expires`, `test_sign_out_also_stops_a_copied_cookie`, `test_changes_need_the_csrf_token` |
+| SEC-03 | Every route needs a session unless it is listed as public, and each role can use only its own actions. | `test_every_other_route_needs_sign_in`, `test_administration_and_governance_need_the_administrator`, `test_agent_actions_are_closed_to_others` |
+| SEC-04 | Students see and change only their own tickets. Support technicians see and change only tickets assigned to them. | `test_students_cannot_answer_for_an_ai_ticket_of_someone_else`, `test_FR_04_FR_05_visibility_and_filters`, `test_FR_09_FR_10_history_reply_and_attachment` |
+
+University single sign-on is not implemented.

@@ -18,6 +18,16 @@ skinparam class<<smart>> {
 }
 hide <<smart>> stereotype
 
+class "Account" as Account {
+  id : integer {PK}
+  email : text {unique}
+  name : text
+  role : text
+  password_hash : text
+  session_version : integer
+  failed_logins : integer
+  locked_until : datetime [0..1]
+}
 class "Requester (D2)" as Requester {
   email : text {PK}
   name : text
@@ -185,4 +195,5 @@ Category "1" -- "0..*" Article : groups >
 Ticket "1" -- "0..1" Recommendation : receives >
 Article "1" -- "0..*" Recommendation : is used in >
 Measure -[hidden]- Setting
+Setting -[hidden]- Account
 @enduml
