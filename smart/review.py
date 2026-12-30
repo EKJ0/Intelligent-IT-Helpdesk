@@ -40,10 +40,11 @@ def detail(review_id):
         del review['demo_owner']
         article = _article(db, review['article_id'])
         failed = ticket_incident(db, review['ticket_id'])['failed_articles']
+        records = audit.decision_sequences(db, review['id'])
         changed = bool(article) and article['version'] != review['article_version']
         return dict(review, reasons=review['reasons'].split(','), article=article,
                     failed_articles=failed, article_changed=changed or bool(review['article_id'] and not article),
-                    decisions=[dict(r) for r in db.execute(
+                    decisions=[dict(r, audit_sequence=records.get(r['id'])) for r in db.execute(
                         'SELECT * FROM review_decisions WHERE review_id=? ORDER BY id', (review['id'],))],
                     choices=[dict(r) for r in db.execute(
                         'SELECT id,title FROM articles WHERE approved=1 ORDER BY id') if r['id'] not in failed])
@@ -70,9 +71,9 @@ def decide(review_id, reviewer, decision, data):
                     'Use approve for the suggested article')
         elif decision == 'request_information':
             question = written_reason(data, 'question')
-        db.execute('''INSERT INTO review_decisions(review_id,reviewer,decision,reason,article_id,question,created_at)
-                      VALUES (?,?,?,?,?,?,?)''', (review['id'], reviewer, decision, reason,
-                                                article and article['id'], question, now()))
+        decision_id = db.execute('''INSERT INTO review_decisions
+            (review_id,reviewer,decision,reason,article_id,question,created_at) VALUES (?,?,?,?,?,?,?)''',
+            (review['id'], reviewer, decision, reason, article and article['id'], question, now())).lastrowid
         db.execute('UPDATE reviews SET status=? WHERE id=?', (DECISIONS[decision], review['id']))
         owner = ticket['demo_owner']
         if question:
@@ -85,7 +86,7 @@ def decide(review_id, reviewer, decision, data):
         else:
             hand_over(db, ticket, owner, 'A technician checked the request and passed it to the helpdesk.',
                       author=reviewer)
-        audit.review(db, ticket, reviewer, decision, article, review)
+        audit.review(db, ticket, reviewer, decision, article, review, decision_id, reason)
     return detail(review_id)
 
 

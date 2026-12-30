@@ -14,6 +14,7 @@ cases = {
     "12": ("Confirm or reject solution", LEFT, 1, False),
     "01": ("Submit support request", LEFT, 2.5, False),
     "20": ("Get article recommendation", LEFT, 4.4, True),
+    "26": ("Export own data", LEFT, 9.3, False),
     "02": ("Correct request form", MID, 1.9, False),
     "03": ("Receive ticket confirmation", MID, 3.1, False),
     "18": ("Get category suggestion", MID, 4.4, True),
@@ -88,6 +89,7 @@ def build():
     sx, sy = centre("17")
     path(f"M{rx} {ry-42} V{sy} H{sx-RX}")
     path(f"M{rx-50} {ry} H40 V{centre('10')[1]} H{RIGHT-RX}")
+    path(f"M{rx-50} {ry} H40 V{centre('26')[1]} H{LEFT-RX}")
     path(f"M{rx-50} {ry} H{rx-24}")
     ix, iy = actors["IT"][:2]
     path(f"M{ix} {iy-42} V{sy+7} H{sx+RX-5}")

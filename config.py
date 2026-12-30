@@ -45,6 +45,7 @@ class Settings:
     # Addressees of monitoring alerts. Both need an administrator account to act.
     admin_email: str = 'manager@example.test'
     model_owner_email: str = 'owner@example.test'
+    export_limit: int = 5  # Data exports for each account in one hour (SEC-05)
     host: str = '127.0.0.1'
     port: int = 5000
     # Signs the session cookie. A random key ends all sessions when the server restarts.
@@ -73,7 +74,11 @@ class Settings:
         if min_sample < 1 or not 1 <= window_days <= 3650 or not 0 < max_excess < 1:
             raise ValueError('HELPWISE_IMBALANCE_*: sample at least 1, days 1 to 3650, '
                              'excess between 0 and 1')
+        export_limit = _number('HELPWISE_EXPORT_LIMIT', cls.export_limit, int)
+        if not 1 <= export_limit <= 100:
+            raise ValueError('HELPWISE_EXPORT_LIMIT must be from 1 to 100')
         return cls(
+            export_limit=export_limit,
             monitor_limits=monitoring_limits(),
             imbalance_min_sample=min_sample,
             imbalance_window_days=window_days,

@@ -182,13 +182,17 @@ class "Setting (D10)" as Setting <<smart>> {
   changed_at : datetime
   reason : text [0..1]
 }
-class "AuditEntry (D11)" as Audit <<smart>> {
+class "ExportRequest" as ExportRequest {
   id : integer {PK}
-  ticket_id : integer [0..1] {FK}
-  created_at : datetime
-  actor : text
-  action : text
-  detail : text
+  account_id : integer {FK}
+  requested_at : datetime
+  outcome : text
+}
+class "AuditEntry (D11)" as Audit <<smart>> {
+  sequence : integer {PK}
+  previous_hash : text
+  payload : json with decision_id
+  record_hash : text
 }
 class "Article" as Article <<smart>> {
   id : integer {PK}
@@ -271,4 +275,5 @@ Measure "1" -- "0..*" Alert : raises >
 Measure "1" -- "0..1" Recovery : is checked for >
 Alert -[hidden]- Setting
 Setting -[hidden]- Account
+Account "1" -- "0..*" ExportRequest : asks for >
 @enduml

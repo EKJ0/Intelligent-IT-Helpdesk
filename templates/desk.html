@@ -16,7 +16,7 @@ h2,h3{margin:.25em 0}#notice{color:#953520}a{color:#14588b}
 </style>
 <a href="/">← Submit a request</a>
 <h1>Ticket desk</h1>
-<p>Signed in as {{ user.name }} ({{ role_name }}) · <a href="#" id="signOut">Sign out</a></p>
+<p>Signed in as {{ user.name }} ({{ role_name }}) · <a href="/api/export">Download my data (JSON)</a> · <a href="#" id="signOut">Sign out</a></p>
 <p id="notice" role="status"></p>
 <main hidden data-role="{{ user.role }}">
 <section id="setup" hidden>

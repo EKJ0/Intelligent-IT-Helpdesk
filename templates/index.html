@@ -8,7 +8,7 @@
     .panel{border:1px solid #cbd5e1;border-radius:8px;padding:18px;margin:18px 0}</style>
     <h1>HelpWise AI</h1><p class="model-info">Uses all-MiniLM-L6-v2 with 384-dimensional embeddings and cosine similarity to match IT issues with solutions.</p>
     <p>{% if user %}Signed in as {{ user.name }} ({{ role_name }}) ·
-    <a href="/desk">Open ticket desk</a> · <a href="#" id="signOut">Sign out</a>
+    <a href="/desk">Open ticket desk</a> · <a href="/api/export">Download my data (JSON)</a> · <a href="#" id="signOut">Sign out</a>
     {% else %}<a href="/login">Sign in</a> to follow your tickets. You can send a request without signing in.{% endif %}</p>
     <section class="panel">
     <h2>Submit a request to the helpdesk</h2>

@@ -36,6 +36,7 @@
 <path d="M1346 978.6 L1210.0 1241.0" fill="none" stroke="#35637b" stroke-width="1.5" />
 <path d="M120 271 V127.4 H590" fill="none" stroke="#35637b" stroke-width="1.5" />
 <path d="M70 313 H40 V697 H930" fill="none" stroke="#35637b" stroke-width="1.5" />
+<path d="M70 313 H40 V780.2 H250" fill="none" stroke="#35637b" stroke-width="1.5" />
 <path d="M70 313 H96" fill="none" stroke="#35637b" stroke-width="1.5" />
 <path d="M1550 437.4 V134.4 H865" fill="none" stroke="#35637b" stroke-width="1.5" />
 <path d="M1394 978.6 H1610 V120.4 H865" fill="none" stroke="#35637b" stroke-width="1.5" />
@@ -68,6 +69,9 @@
 <ellipse cx="390" cy="466.6" rx="140" ry="25" fill="#d1fae5" stroke="#2e8b57" stroke-width="1.5"/>
 <text x="390" y="463.6" font-size="12" font-weight="700" >UC-20</text>
 <text x="390" y="479.6" font-size="13" font-weight="400" >Get article recommendation</text>
+<ellipse cx="390" cy="780.2" rx="140" ry="25" fill="#dbeafe" stroke="#2563a8" stroke-width="1.5"/>
+<text x="390" y="777.2" font-size="12" font-weight="700" >UC-26</text>
+<text x="390" y="793.2" font-size="13" font-weight="400" >Export own data</text>
 <ellipse cx="730" cy="306.6" rx="140" ry="25" fill="#dbeafe" stroke="#2563a8" stroke-width="1.5"/>
 <text x="730" y="303.6" font-size="12" font-weight="700" >UC-02</text>
 <text x="730" y="319.6" font-size="13" font-weight="400" >Correct request form</text>

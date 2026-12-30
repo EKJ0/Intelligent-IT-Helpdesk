@@ -253,7 +253,7 @@ Two rules apply to all use cases:
 | Requirement | SR-04, SR-12 |
 | Trigger | A ticket is in the review queue. |
 | Preconditions | The agent is signed in. |
-| Main flow | 1. The system shows ticket, suggested article or category, confidence, explanation and routing reason.<br>2. The agent approves the suggestion and enters a reason.<br>3. The system saves the decision with the reason and marks the review as done.<br>4. For an article, the system shows it to the requester. For a category, it saves category, priority and due time and stores a labelled example. |
+| Main flow | 1. The system shows ticket, suggested article or category, confidence, explanation and routing reason.<br>2. The agent approves the suggestion and enters a reason.<br>3. The system saves the decision with the reason, writes an audit entry and marks the review as done.<br>4. For an article, the system shows it to the requester. For a category, it saves category, priority and due time and stores a labelled example. |
 | Alternative flows | 2a. The agent overrides the suggestion: another approved article or category is saved, or the ticket goes to the staff triage list.<br>2b. The agent requests information: the requester answers the question, and the ticket returns to the queue. |
 | Exception flows | 2c. The reason is missing: the decision is rejected.<br>2d. The article was changed or withdrawn: it cannot be approved.<br>2e. Another agent has already decided: the second decision is rejected. |
 | Postconditions | A person has decided, and the reason is stored. A labelled example can be used in UC-24. |
@@ -335,3 +335,16 @@ Two rules apply to all use cases:
 | Alternative flows | 2a. The administrator rejects the request with a reason: the action is not run. |
 | Exception flows | 2b. The reason is missing, or the administrator made the request: the decision is rejected.<br>2c. The request was already decided: the second decision is rejected.<br>3a. The action fails: all changes are undone and the request stays pending. |
 | Postconditions | The action was run with the approval of a second person, or nothing has changed. |
+
+### UC-26 Export own data
+
+| | |
+| --- | --- |
+| Actor | University student / staff. All other signed-in roles can use it too. |
+| Requirement | SEC-05 |
+| Trigger | The user wants a copy of the own data. |
+| Preconditions | The user is signed in. |
+| Main flow | 1. The user chooses "Download my data".<br>2. The system checks how many exports the account made in the last hour.<br>3. The system collects profile, tickets, feedback and AI decisions of this account.<br>4. The system logs the export and sends a JSON file. |
+| Alternative flows | 3a. A suggestion still waits for a person: the export says so and does not name the article. |
+| Exception flows | 1a. The request names another person or has any other parameter: it is refused and logged.<br>2a. The limit is reached: the request is refused with a waiting time and logged.<br>4a. The log cannot be written: no data is sent. |
+| Postconditions | The user has the own data, and the request is logged. |

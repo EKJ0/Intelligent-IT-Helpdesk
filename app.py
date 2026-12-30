@@ -36,6 +36,7 @@ def create_app(settings=None, retriever=None):
                                       alerts.OWNER: settings.model_owner_email},
                       SIMILARITY_THRESHOLD=settings.similarity_threshold,
                       SPOT_CHECK_RATE=settings.spot_check_rate,
+                      EXPORT_LIMIT=settings.export_limit,
                       HOST=settings.host, PORT=settings.port,
                       IMBALANCE=dict(min_sample=settings.imbalance_min_sample,
                                      window_days=settings.imbalance_window_days,
@@ -56,10 +57,14 @@ def create_app(settings=None, retriever=None):
     @app.cli.command('verify-audit')
     @click.option('--checkpoint', help='Previously saved sequence:hash')
     def verify_audit(checkpoint):
-        """Verify all decision audit records and print the current checkpoint."""
+        """Verify all decision audit records and print the current checkpoint.
+
+        Reviewer decisions and their written reasons are compared with their records too.
+        """
         try:
             with connect() as db:
                 head = audit.verify(db, checkpoint)
+                audit.verify_reviews(db)
         except audit.AuditError as exc:
             raise click.ClickException(str(exc)) from exc
         click.echo(head)

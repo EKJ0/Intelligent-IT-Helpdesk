@@ -128,10 +128,62 @@ def decision(db, ticket, text, proposal, issued, route):
             reasons=candidate.get('reasons', []))
 
 
-def review(db, ticket, actor, action, article, original):
+def _reason_hash(decision_id, reason):
+    return _mac('reason', f'{decision_id}:{reason}')
+
+
+def review(db, ticket, actor, action, article, original, decision_id, reason):
+    """The written reason stays in review_decisions. Its keyed hash proves that it is unchanged."""
+    routing = original['reasons'].split(',')
     _append(db, 'review', **_references(ticket), actor=actor, reviewer_outcome=action,
+            review_id=original['id'], decision_id=decision_id, reason_hash=_reason_hash(decision_id, reason),
+            routing_reasons=routing, contested='contested' in routing, overridden=action == 'override',
             proposed_article_id=original['article_id'], proposed_version=original['article_version'],
             selected_article_id=article and article['id'], selected_version=article and article['version'])
+
+
+
+def contest(db, ticket, outcome, article_id, method, original):
+    """The requester rejects the shown article or asks for a person instead."""
+    _append(db, 'contest', **_references(ticket), requester_outcome=outcome, contested=True,
+            contested_article_id=article_id, contested_method=method,
+            review_id=original and original['id'], review_status=original and original['status'])
+
+
+def export(db, email, tickets):
+    _append(db, 'data_export', subject_ref=_mac('subject', email.casefold()), tickets=tickets)
+
+
+def verify_reviews(db):
+    """Compare every reviewer decision with its audit record. Return the number of linked decisions.
+
+    Decisions from before this link existed have no record. Every later one needs a record.
+    """
+    linked = set()
+    for row in db.execute('''SELECT sequence,payload FROM decision_audit
+            WHERE json_extract(payload,'$.decision_id') IS NOT NULL ORDER BY sequence'''):
+        entry = json.loads(row['payload'])
+        saved = db.execute('''SELECT d.*,r.reasons FROM review_decisions d JOIN reviews r ON r.id=d.review_id
+                              WHERE d.id=?''', (entry['decision_id'],)).fetchone()
+        if not saved or (
+                saved['review_id'], saved['decision'], saved['article_id'], saved['reasons'].split(','),
+                _mac('actor', saved['reviewer'].casefold()), _reason_hash(saved['id'], saved['reason'])) != (
+                entry['review_id'], entry['reviewer_outcome'], entry['selected_article_id'],
+                entry['routing_reasons'], entry['actor_ref'], entry['reason_hash']):
+            raise AuditError(f"Review decision {entry['decision_id']} does not match "
+                             f"audit record {row['sequence']}")
+        linked.add(saved['id'])
+    for row in db.execute('SELECT id FROM review_decisions WHERE id>=?', (min(linked, default=2**63 - 1),)):
+        if row['id'] not in linked:
+            raise AuditError(f"Review decision {row['id']} has no audit record")
+    return len(linked)
+
+
+def decision_sequences(db, review_id):
+    """Audit record of each decision on a review."""
+    return {r['decision']: r['sequence'] for r in db.execute('''SELECT sequence,
+        json_extract(payload,'$.decision_id') AS decision FROM decision_audit
+        WHERE json_extract(payload,'$.event')='review' AND json_extract(payload,'$.review_id')=?''', (review_id,))}
 
 
 def mode(db, cycle, before, after, actor=None):

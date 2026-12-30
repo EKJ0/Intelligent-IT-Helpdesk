@@ -157,6 +157,27 @@ BEGIN SELECT RAISE(ABORT, 'A person must review this ticket first'); END;
 CREATE TRIGGER IF NOT EXISTS keep_review BEFORE DELETE ON reviews WHEN OLD.reasons<>'no_decision'
 BEGIN SELECT RAISE(ABORT, 'A review with a routing reason cannot be deleted'); END;
 
+-- Unit 10, Pattern 7. What a reviewer decided and why stays as it was written.
+-- Question and answer may still change, because the requester answers later and text can be erased.
+CREATE TRIGGER IF NOT EXISTS decision_no_update
+BEFORE UPDATE OF id,review_id,reviewer,decision,reason,article_id,created_at ON review_decisions
+BEGIN SELECT RAISE(ABORT, 'A review decision cannot be changed'); END;
+CREATE TRIGGER IF NOT EXISTS decision_no_delete BEFORE DELETE ON review_decisions
+BEGIN SELECT RAISE(ABORT, 'A review decision cannot be deleted'); END;
+CREATE TRIGGER IF NOT EXISTS decision_no_replace BEFORE INSERT ON review_decisions
+WHEN EXISTS (SELECT 1 FROM review_decisions WHERE id=NEW.id)
+BEGIN SELECT RAISE(ABORT, 'A review decision cannot be replaced'); END;
+CREATE TRIGGER IF NOT EXISTS keep_routing_reasons BEFORE UPDATE OF reasons ON reviews
+WHEN OLD.reasons<>'no_decision' AND NEW.reasons<>OLD.reasons
+BEGIN SELECT RAISE(ABORT, 'The reasons for a review cannot be changed'); END;
+
+-- SEC-05, Unit 10, Pattern 4. Every export request of a signed-in account, also refused ones.
+CREATE TABLE IF NOT EXISTS export_requests (
+    id INTEGER PRIMARY KEY, account_id INTEGER NOT NULL REFERENCES accounts(id),
+    requested_at TEXT NOT NULL,
+    outcome TEXT NOT NULL CHECK(outcome IN ('exported','rate_limited','refused')));
+CREATE INDEX IF NOT EXISTS recent_exports ON export_requests(account_id,requested_at);
+
 -- SR-15. High-stakes actions wait here until a second person allows them.
 CREATE TABLE IF NOT EXISTS action_requests (
     id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES tickets(id),

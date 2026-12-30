@@ -91,7 +91,8 @@ def apply_decision(ticket_id, decision, input_text=None):
 
         waiting = conn.execute("""SELECT 1 FROM tickets t JOIN reviews r ON r.ticket_id=t.id
             WHERE t.id=? AND t.status='escalated' AND t.requester_email IS NULL
-            AND r.status='pending' AND r.reasons='no_decision'""", (ticket_id,)).fetchone()
+            AND r.status='pending' AND r.reasons='no_decision'
+            AND NOT EXISTS (SELECT 1 FROM review_decisions WHERE review_id=r.id)""", (ticket_id,)).fetchone()
         if not waiting:
             return finish('superseded')  # A person took over while the model was running
         # The initial route is a handoff unless every check below succeeds.

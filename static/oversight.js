@@ -50,6 +50,7 @@ async function showReview(id) {
     if (r.failed_articles.length) add(panel, 'p', 'Already failed for this incident: article ' + r.failed_articles.join(', '));
     for (const d of r.decisions) {
         add(panel, 'p', d.created_at + ' · ' + d.reviewer + ' · ' + d.decision.replace('_', ' ') + '\nReason: ' + d.reason +
+            (d.audit_sequence ? '\nAudit record: ' + d.audit_sequence : '') +
             (d.question ? '\nQuestion: ' + d.question : '') + (d.answer ? '\nAnswer: ' + d.answer : ''));
     }
     if (r.status !== 'pending') return;

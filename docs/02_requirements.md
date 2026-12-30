@@ -167,7 +167,7 @@ These requirements are not part of the conventional system and do not count towa
 
 **Status of SR-03:** the rules exist as a separate [rule-based baseline](06_baseline.md) that names an article or a support queue, tested in [test_baseline.py](../tests/test_baseline.py). The AI demo switches to these rules when the model fails, is too slow or is uncertain.
 
-**SR-12** is implemented for article decisions, human reviews, alerts and mode changes in the [decision audit log](11_decision_audit.md). The document describes verification and the remaining scope for future learning updates.
+**SR-12** is implemented for article decisions, human reviews, alerts and mode changes in the [decision audit log](11_decision_audit.md). The document describes verification and the remaining scope for future learning updates. The link between written reviewer reasons and the log is described in [governance patterns](12_governance_patterns.md#pattern-7-human-review).
 
 **Status of SR-04 and SR-15:** the review queue for article suggestions and the approval of high-stakes actions are built and described in [human oversight](09_human_oversight.md). They are tested in [test_oversight.py](../tests/test_oversight.py). The review of category suggestions follows with SR-02.
 
@@ -177,7 +177,7 @@ These requirements are not part of the conventional system and do not count towa
 
 ## 7. Security requirements
 
-These non-functional requirements support FR-04, FR-09 and FR-12, which need to know who is acting. They are team decisions based on UC-17 and do not count towards the 16 functional requirements. The tests are in [tests/test_auth.py](../tests/test_auth.py).
+These non-functional requirements support FR-04, FR-09 and FR-12, which need to know who is acting. SEC-01 to SEC-04 are team decisions based on UC-17. SEC-05 comes from assignment item 10 (Unit 10, Pattern 4) and UC-26. They do not count towards the 16 functional requirements. The tests of SEC-01 to SEC-04 are in [tests/test_auth.py](../tests/test_auth.py).
 
 | ID | Requirement | Verified by |
 | --- | --- | --- |
@@ -185,5 +185,6 @@ These non-functional requirements support FR-04, FR-09 and FR-12, which need to 
 | SEC-02 | A session ends after 8 hours, after sign-out and after a password reset. Every change in a session needs a CSRF token. | `test_session_expires`, `test_sign_out_also_stops_a_copied_cookie`, `test_changes_need_the_csrf_token` |
 | SEC-03 | Every route needs a session unless it is listed as public, and each role can use only its own actions. | `test_every_other_route_needs_sign_in`, `test_administration_and_governance_need_the_administrator`, `test_agent_actions_are_closed_to_others` |
 | SEC-04 | Students see and change only their own tickets. Support technicians see and change only tickets assigned to them. | `test_students_cannot_answer_for_an_ai_ticket_of_someone_else`, `test_FR_04_FR_05_visibility_and_filters`, `test_FR_09_FR_10_history_reply_and_attachment` |
+| SEC-05 | A signed-in user can export only the own profile, tickets, feedback and AI decisions as JSON. Exports are limited for each account, and every request is logged. | `test_export_never_contains_data_of_another_user`, `test_nobody_can_name_another_user`, `test_rate_limit_counts_each_account_and_ends`, `test_every_export_request_is_logged` in [test_pattern_4_data_export.py](../tests/compliance/test_pattern_4_data_export.py) |
 
 University single sign-on is not implemented.

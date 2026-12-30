@@ -42,6 +42,8 @@ The helpdesk role sees the request, the suggested article, similarity, explanati
 | Override | Another approved article is shown, unless it already failed for this incident, or the ticket goes to the staff desk without an article |
 | Request information | The requester gets a question. After the answer, the ticket waits for the reviewer again. |
 
+Each decision is linked to the [audit log](12_governance_patterns.md#pattern-7-human-review) and cannot be changed later. If the requester rejects a shown article or asks for a person, this is logged as a contested decision.
+
 A second decision on a finished review is rejected. The requester can ask for a person at any time, which ends the review and moves the ticket to the staff desk.
 
 ## High-stakes actions (SR-15)
@@ -65,7 +67,8 @@ Rules in [schema.sql](../schema.sql) also refuse these changes if the program ha
 
 - showing an article while its review is open,
 - approving or overriding a review without a saved decision and reason,
-- deleting a review that has a routing reason,
+- deleting a review that has a routing reason, or changing this reason,
+- changing, deleting or replacing a saved decision, its reviewer or its written reason,
 - running an action without a second person and a reason, or saving it as already executed.
 
 A person with direct access to the database file could still remove these rules.
@@ -74,5 +77,5 @@ A person with direct access to the database file could still remove these rules.
 
 - All reviews share one queue. There is no assignment to a certain reviewer and no time limit.
 - Only article suggestions are reviewed. Category suggestions (SR-02) are not built yet.
-- Operational records retain person, time and reason. The [decision audit log](11_decision_audit.md) links pseudonymous review outcomes to the original decision (SR-12).
+- Operational records retain person, time and reason. The [decision audit log](11_decision_audit.md) links pseudonymous review outcomes to the original decision and proves that the written reason is unchanged (SR-12).
 - The first request after a start can exceed the time limit, because the model must be loaded. The rules or a person then take over.

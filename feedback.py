@@ -2,6 +2,7 @@
 import signals
 from db import connect, now
 from lifecycle import event, notify, require
+from smart import audit
 
 OUTCOMES = {'helpful': 'The suggested article solved the problem.',
             'failed': 'The suggested article did not solve the problem.',
@@ -41,10 +42,15 @@ def submit(ticket_id, owner, data):
         # Record the event first: a handover turns the demo ticket into a desk ticket.
         signals.record(db, ticket_id, history_id=entry, outcome=outcome)
         signal_id = db.execute('SELECT last_insert_rowid()').fetchone()[0]
-        recommendation = db.execute('SELECT id FROM recommendations WHERE ticket_id=?', (ticket_id,)).fetchone()
+        recommendation = db.execute('SELECT id,article_id,method FROM recommendations WHERE ticket_id=?', (ticket_id,)).fetchone()
         db.execute('''INSERT INTO feedback(ticket_id,recommendation_id,signal_id,outcome,comment,next_action)
                       VALUES (?,?,?,?,?,?)''',
                    (ticket_id, recommendation and recommendation['id'], signal_id, outcome, comment, action))
+        if not desk and outcome != 'helpful':
+            # Log the state before the handover withdraws an open review.
+            review = db.execute('SELECT id,status FROM reviews WHERE ticket_id=?', (ticket_id,)).fetchone()
+            audit.contest(db, ticket, outcome, recommendation and recommendation['article_id'],
+                          recommendation and recommendation['method'], review)
         db.execute('UPDATE tickets SET feedback=?,status=? WHERE id=?', (outcome, status, ticket_id))
         if outcome == 'helpful':
             title = db.execute('SELECT title FROM articles WHERE id=?', (ticket['article_id'],)).fetchone()

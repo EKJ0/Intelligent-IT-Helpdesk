@@ -76,7 +76,7 @@ Running the command again sets a new password and ends the sessions of these acc
 
 ## Sign-in and permissions
 
-HelpWise uses its own local accounts. **It is not connected to a university sign-in service (SSO).** The requirements SEC-01 to SEC-04 are listed in [docs/02_requirements.md](docs/02_requirements.md#7-security-requirements).
+HelpWise uses its own local accounts. **It is not connected to a university sign-in service (SSO).** The requirements SEC-01 to SEC-05 are listed in [docs/02_requirements.md](docs/02_requirements.md#7-security-requirements).
 
 | Function | Visitor | Student / staff | Helpdesk | Support | Administrator |
 | --- | --- | --- | --- | --- | --- |
@@ -91,6 +91,7 @@ HelpWise uses its own local accounts. **It is not connected to a university sign
 | Approve a high-stakes action | No | No | No | No | Yes |
 | Categories, rules, technicians | No | No | Read categories and rules | No | Yes |
 | Monitoring, alerts and AI recovery | No | No | No | No | Yes |
+| Export own data as JSON | No | Own | Own | Own | Own |
 
 - Passwords are stored as salted scrypt hashes. Five wrong passwords block an account for 15 minutes.
 - The session cookie is signed, cannot be read by scripts and ends after 8 hours. Signing out ends all sessions of the account.
@@ -125,6 +126,20 @@ Unlocking a HelpWise account and erasing the text of a ticket need a request by 
 | **High stakes** | *A person with the right role decides:* Show an uncertain or sensitive article (helpdesk, written reason). Switch the AI on again (administrator). | *Two people:* a technician requests, an administrator approves with a written reason. Unlock a HelpWise account. Erase the text of a ticket. |
 
 The grid is stored in [stakes.py](stakes.py). Only actions in the first cell run automatically, and an unknown action never does. An article is checked again just before it is shown, so a mistake in the decision engine cannot release a sensitive one. The last cell is enforced by [approvals.py](approvals.py) and by rules in the database. The placement of each action is a team judgement. Unlocking counts as hard to reverse because access that was used in the meantime cannot be taken back.
+
+## Governance patterns
+
+Three patterns from Unit 10 are built in and described in [docs/12_governance_patterns.md](docs/12_governance_patterns.md):
+
+- **Pattern 4, Data Export API:** `GET /api/export` gives a signed-in person the own profile, tickets, feedback and AI decisions as JSON. It is limited to 5 exports in one hour and logged.
+- **Pattern 6, Decision Audit Log:** see the next section.
+- **Pattern 7, Human Review:** every reviewer decision is linked to the audit log. Written reasons, overrides and contested decisions cannot be changed unnoticed.
+
+```bash
+python -m pytest tests/compliance tests/test_audit.py
+```
+
+GitHub Actions runs these tests in the job **Governance compliance**.
 
 ## Decision audit log
 
@@ -180,6 +195,7 @@ The structure follows the [smart architecture](docs/05_smart_architecture.md).
 | `baseline.py`, `baseline_rules.json` | Rule-based advice without AI: approved article or support queue |
 | `feedback.py` | Answers to recommended articles and the next action |
 | `oversight.py`, `static/oversight.js` | Routes and page parts for reviews and approvals |
+| `data_export.py` | Export of own data with limit and log (SEC-05) |
 | `approvals.py` | High-stakes actions that wait for a second person |
 | `stakes.py` | Grid of stakes and reversibility, decides which actions may run automatically |
 | `scripts/` | Reproducible feedback cycles, alarm scenario and stand-ins for the model |
@@ -196,7 +212,7 @@ The structure follows the [smart architecture](docs/05_smart_architecture.md).
 | `templates/monitoring.html`, `static/monitoring.js` | Monitoring dashboard with charts |
 | `templates/index.html`, `templates/login.html`, `static/session.js` | Start page, sign-in page and sign-out |
 | `knowledge_base.json` | Versioned demo articles and approval flags |
-| `tests/` | Automated tests |
+| `tests/`, `tests/compliance/` | Automated tests, compliance tests of the governance patterns |
 | `docs/`, `HelpWise-DFD/` | Requirements, diagrams and architecture |
 
 The conventional desk does not call the model. The smart layer returns a decision, and `app.py` passes it on, so tickets can still be saved when the model fails.
@@ -269,6 +285,7 @@ All endpoints except `/health` need sign-in: the ticket endpoints as student or 
 | `POST /api/demo/evaluate` | Measure one recorded held-out benchmark cycle and check alarms |
 | `POST /api/monitoring/cycles` | Measure up to 46 recent AI-form ticket decisions and check alarms |
 | `POST /api/alerts/<id>/acknowledge` or `/escalate` | Handle an alert with `reason` |
+| `GET /api/export` | Download own data. HTTP 429 with `Retry-After` after too many exports. |
 | `POST /api/monitoring/recover` | Check the current engine with `reason` and switch recommendations on if everything passes. HTTP 409 with the failed checks otherwise. |
 | `GET /health` | Application status |
 

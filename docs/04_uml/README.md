@@ -64,6 +64,7 @@ An included use case always runs as part of the other one. An extending use case
 | UC-23 Approve AI recovery | Administrator | SR-11, SR-12 | S 8.6 | SD-6 |
 | UC-24 Decide on learning update | Administrator | SR-06, SR-07, SR-08, SR-12 | S 9.1, 9.2, 9.3, 9.4, 9.5 | |
 | UC-25 Approve high-stakes action | Administrator | SR-15 | Missing, see G11 | |
+| UC-26 Export own data | University student / staff | SEC-05 | Missing, see G12 | |
 
 UC-01 to UC-16 keep the names and IDs of the [traceability matrix](../02_requirements.md#5-requirements-traceability-matrix).
 
@@ -122,6 +123,8 @@ Each class is one planned SQLite table, and D1 to D11 are the data stores of the
 | ReviewItem 1 to 0..* ReviewDecision | A reviewer can ask questions before the final decision. |
 | CycleMeasure 1 to 0..* Alert | A cycle with an alarm writes one alert for each responsible role. |
 | CycleMeasure 1 to 0..1 Recovery | Only a recovery check belongs to a recovery attempt. |
+| ReviewDecision 1 to 0..1 AuditEntry | Each decision has one record. Only decisions from older versions have none. The link is the `decision_id` in the payload, so the diagram shows it as a field and not as a line. |
+| Account 1 to 0..* ExportRequest | Every export request of an account is logged. |
 | Ticket 1 to 0..* ActionRequest | A rejected action can be requested again. |
 | Ticket 0..1 to 0..* LabelledExample | Starting examples do not come from a ticket. |
 | Ticket 1 to 0..1 Recommendation | At most one article is recommended for each ticket. |
@@ -162,6 +165,7 @@ A changed table can be added to the existing prototype database only with a migr
 | G9 | Process C 1.0 has no step that names a support queue or shows an article by fixed rules. | SD-2 and the Ticket fields `support_queue` and `baseline_rule` |
 | G10 | The smart DFDs do not show the answer to an article, the request for a person or the balance check of new tickets. | SD-4, UC-20, UC-21 and the classes Signal and Feedback |
 | G11 | The smart DFDs do not show the approval of high-stakes actions, and D7 receives only category suggestions. | UC-25, SD-4 and the classes ReviewDecision and ActionRequest |
+| G12 | The DFDs do not show the export of own data. | UC-26 and the class ExportRequest |
 
 **Assumption.** The models follow the smart DFDs: a confident category is saved automatically, and a person decides in all other cases. The [problem framing](../01_problem_framing.md) still says that staff are responsible for classification. This point is open in the requirements and must be confirmed by the team.
 

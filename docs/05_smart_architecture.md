@@ -111,6 +111,7 @@ All listed modules exist, but most contain only the prototype functions so far. 
 | `smart/imbalance.py`, `input_reference.json` | Check whether new tickets are spread unevenly over categories and channels. | SR-14, UC-21 |
 | `smart/fallback.py` | Supply deterministic keyword hints or an explicit manual handoff without loading the model. Today it holds the manual handoff. `smart/policy.py` uses the rules of `baseline.py` directly. | SR-03, UC-18 |
 | `smart/review.py` | Record human decisions and completed reviews. Prepare example or threshold changes, record approvals and apply only authorised changes after evaluation. Today the review queue for articles exists. | SR-04, SR-07, SR-08, SR-11, UC-19, D7, D8, D11 |
+| `data_export.py` | Give a person the own data and AI decisions as JSON. It never calls the model. | SEC-05, UC-26 |
 | `smart/alerts.py`, `smart/recovery.py` | Keep the alert inbox. Run the checks before the AI is switched on again. | SR-10, SR-11, UC-22, UC-23 |
 | `approvals.py`, `oversight.py`, `stakes.py` | Say which actions may run automatically. Keep high-stakes actions pending until a second person approves them. Provide the routes for reviews and approvals. | SR-04, SR-15, UC-19, UC-25 |
 | `smart/monitoring.py` | Compute cycle measures, check imbalance, evaluate alarm rules and supply dashboard data. Reuse the rule-checking approach of `metric_alarms`. Keep demo values outside evaluation. | SR-06, SR-09, SR-10, UC-21, D9 |
