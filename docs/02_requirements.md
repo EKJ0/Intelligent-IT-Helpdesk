@@ -167,6 +167,8 @@ These requirements are not part of the conventional system and do not count towa
 
 **Status of SR-03:** the rules exist as a separate [rule-based baseline](06_baseline.md) that names an article or a support queue, tested in [test_baseline.py](../tests/test_baseline.py). The AI demo switches to these rules when the model fails, is too slow or is uncertain.
 
+**SR-12** is implemented for article decisions, human reviews, alerts and mode changes in the [decision audit log](11_decision_audit.md). The document describes verification and the remaining scope for future learning updates.
+
 **Status of SR-04 and SR-15:** the review queue for article suggestions and the approval of high-stakes actions are built and described in [human oversight](09_human_oversight.md). They are tested in [test_oversight.py](../tests/test_oversight.py). The review of category suggestions follows with SR-02.
 
 **Status of SR-09 to SR-11:** measured cycles, charts, alerts, the switch to the rules and the checked recovery are described in [monitoring](10_monitoring.md) and tested in [test_alarms.py](../tests/test_alarms.py). The default limits currently refuse a recovery of the live engine, so the team must confirm the limits.

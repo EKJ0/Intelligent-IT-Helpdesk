@@ -20,7 +20,7 @@ from config import ROOT, Settings
 from db import connect, import_articles, init_db
 from desk import desk, payload, submit
 from oversight import oversight
-from smart import alerts, imbalance, monitoring, policy, recovery, review
+from smart import alerts, audit, imbalance, monitoring, policy, recovery, review
 from smart.retrieval import Retriever
 
 
@@ -47,10 +47,22 @@ def create_app(settings=None, retriever=None):
                       SESSION_REFRESH_EACH_REQUEST=False)
     app.extensions['retriever'] = retriever or Retriever(settings.model_name)
     init_db(settings.database)
+    audit.init_key(app)
     app.register_blueprint(desk)
     app.register_blueprint(oversight)
     init_auth(app)
     register_routes(app)
+
+    @app.cli.command('verify-audit')
+    @click.option('--checkpoint', help='Previously saved sequence:hash')
+    def verify_audit(checkpoint):
+        """Verify all decision audit records and print the current checkpoint."""
+        try:
+            with connect() as db:
+                head = audit.verify(db, checkpoint)
+        except audit.AuditError as exc:
+            raise click.ClickException(str(exc)) from exc
+        click.echo(head)
 
     @app.cli.command('init-db')
     def init_db_command():
@@ -139,7 +151,7 @@ def create_ticket():
                                  current_app.config['SIMILARITY_THRESHOLD'],
                                  tickets.incident_state(ticket_id),
                                  current_app.config['SPOT_CHECK_RATE'])
-    article = tickets.apply_decision(ticket_id, decision)
+    article = tickets.apply_decision(ticket_id, decision, description)
     if decision['status'] == 'solution_suggested' and not article:
         return jsonify(ticket_id=ticket_id, status='escalated', article=None, similarity=None,
                        review='pending', notice='Article unavailable. Ticket escalated.'), 201

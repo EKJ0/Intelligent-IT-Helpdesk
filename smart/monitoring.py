@@ -7,7 +7,7 @@ from flask import current_app
 
 from config import ROOT
 from db import connect, now
-from smart import alerts
+from smart import alerts, audit
 from smart.measures import calculate, histogram, metric_alarms
 
 WINDOW = 46
@@ -79,7 +79,8 @@ def run_cycle(source):
         cycle = save_cycle(conn, source, rows, context)
         if cycle['alarms']:
             alerts.raise_alerts(conn, cycle['id'], source, cycle['alarms'], cycle['metrics'], cycle['limits'])
-            conn.execute("UPDATE settings SET value='1' WHERE key='degraded'")
+            changed = conn.execute("UPDATE settings SET value='1' WHERE key='degraded' AND value='0'")
+            audit.mode(conn, cycle, 'ai' if changed.rowcount else 'fallback', 'fallback')
         return cycle
 
 

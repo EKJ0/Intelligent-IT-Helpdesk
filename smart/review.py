@@ -4,6 +4,7 @@ from feedback import hand_over
 from lifecycle import identifier, notify, require, written_reason
 from signals import redact, ticket_incident
 from tickets import show_article
+from smart import audit
 
 OPEN = ('pending', 'waiting_for_requester')
 DECISIONS = {'approve': 'approved', 'override': 'overridden',
@@ -84,6 +85,7 @@ def decide(review_id, reviewer, decision, data):
         else:
             hand_over(db, ticket, owner, 'A technician checked the request and passed it to the helpdesk.',
                       author=reviewer)
+        audit.review(db, ticket, reviewer, decision, article, review)
     return detail(review_id)
 
 

@@ -105,7 +105,7 @@ All listed modules exist, but most contain only the prototype functions so far. 
 | `db.py` | Provide SQLite access for D1–D11, articles and recommendations. Load initial articles from `knowledge_base.json`. | Shared persistence |
 | `tickets.py` | Own registration, tracking, triage, assignment, work history, resolution, feedback, reference data and conventional reports. The lifecycle is in `lifecycle.py` and `desk.py`. | FR-01–FR-16, D1–D5 |
 | `smart/retrieval.py` | Hold `load_model`, `rebuild_index` and `retrieve`. Keep article and category candidates separate and return scores without changing tickets. | SR-02, SR-05, UC-18, UC-20, D8 |
-| `smart/policy.py` | Record trigger and source, check approval, thresholds and service mode, enforce timeout, and log decisions and safety actions. Today it decides between showing an article and [human review](09_human_oversight.md). The audit log is missing. | SR-01, SR-04, SR-10–SR-12, D6, D10, D11 |
+| `smart/policy.py`, `smart/audit.py` | Check thresholds and service mode, enforce timeout and choose between showing an article and [human review](09_human_oversight.md). The [decision audit log](11_decision_audit.md) records proposals, committed routes and safety actions. | SR-01, SR-04, SR-10–SR-12, D6, D10, D11 |
 | `baseline.py`, `baseline_rules.json` | Choose an approved article or a support queue with fixed rules, without the model. See the [baseline](06_baseline.md). | SR-03, UC-01 |
 | `feedback.py` | Save the answer to a recommended article as an input event and carry out the next action. See [feedback and balance](08_feedback_and_balance.md). | SR-13, UC-20 |
 | `smart/imbalance.py`, `input_reference.json` | Check whether new tickets are spread unevenly over categories and channels. | SR-14, UC-21 |

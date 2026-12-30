@@ -70,6 +70,13 @@ def test_alarm_to_fallback_to_recovery(app, settings):
         assert {r[0] for r in db.execute('SELECT status FROM alerts')} == {'resolved'}
         actions = [r[0] for r in db.execute('SELECT action FROM alert_events WHERE alert_id=2 ORDER BY id')]
     assert actions == ['escalate', 'acknowledge', 'resolve']
+    with connect(settings.database) as db:
+        modes = [tuple(r) for r in db.execute("""SELECT json_extract(payload,'$.mode'),
+            json_extract(payload,'$.reviewer_outcome') FROM decision_audit
+            WHERE json_extract(payload,'$.event') IN ('mode_change','mode_check')
+            ORDER BY sequence""")]
+    assert modes == [('fallback', None), ('fallback', 'refused'), ('ai', 'approved')]
+    assert app.test_cli_runner().invoke(args=['verify-audit']).exit_code == 0
 
 
 def test_scenario_script_is_reproducible():

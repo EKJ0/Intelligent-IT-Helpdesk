@@ -2,6 +2,7 @@
 from flask import current_app
 
 from db import connect, now
+from smart import audit
 from lifecycle import identifier, require, written_reason
 
 ADMINISTRATOR, OWNER = 'IT administrator', 'model owner'
@@ -11,6 +12,7 @@ RESPONSIBLE = dict(fpr=OWNER, recall=OWNER, ece=OWNER, psi=OWNER,
 
 
 def _log(db, alert_id, actor, action, reason):
+    audit.alert(db, alert_id, actor, action)
     db.execute('INSERT INTO alert_events(alert_id,actor,action,reason,created_at) VALUES (?,?,?,?,?)',
                (alert_id, actor, action, reason, now()))
 

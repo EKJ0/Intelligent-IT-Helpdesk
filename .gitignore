@@ -7,6 +7,7 @@ venv/
 
 # Local settings
 .env
+*.audit-key
 
 # Local databases
 *.db

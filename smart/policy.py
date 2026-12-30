@@ -58,11 +58,13 @@ def assess(retriever, description, threshold, incident=None, spot_check_rate=0):
     incident = incident or dict(failed_articles=[], human_requested=False, failures=0)
     failed = incident['failed_articles']
     if retriever is None:
-        result, problem, measurement = None, PAUSED, {}
+        result, problem, measurement = None, PAUSED, dict(status='paused')
     else:
         start = perf_counter()
         result, problem = ask_model(retriever, description, failed)
-        measurement = dict(latency_ms=(perf_counter() - start) * 1000)
+        measurement = dict(latency_ms=(perf_counter() - start) * 1000,
+                           status='matched' if result else 'unavailable',
+                           model_version=getattr(retriever, 'model_version', None))
     if result:
         measurement.update(top_id=result.article_id, similarity=result.raw_similarity,
                            model_version=result.model_version,

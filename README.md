@@ -126,6 +126,10 @@ Unlocking a HelpWise account and erasing the text of a ticket need a request by 
 
 The grid is stored in [stakes.py](stakes.py). Only actions in the first cell run automatically, and an unknown action never does. An article is checked again just before it is shown, so a mistake in the decision engine cannot release a sensitive one. The last cell is enforced by [approvals.py](approvals.py) and by rules in the database. The placement of each action is a team judgement. Unlocking counts as hard to reverse because access that was used in the meantime cannot be taken back.
 
+## Decision audit log
+
+[Unit 10 Pattern 6](docs/11_decision_audit.md) records AI-form decisions, human reviews, alert actions and changes in decision mode. Run `python -m flask --app app verify-audit` and save the printed checkpoint separately. Keep the persistent audit key safe across restarts and restores. The local default is a git-ignored file beside the database.
+
 ## Monitoring and safe degradation
 
 Administrators open `/monitoring` for a chart of each measure with its alarm limit, the alert inbox and the recovery. A crossed limit pauses the AI and writes an alert to the responsible person. New requests then use the fixed rules or go to a person. The AI returns only after an administrator has acknowledged the alerts, given a reason and passed a check with 46 labelled cases.
@@ -188,6 +192,7 @@ The structure follows the [smart architecture](docs/05_smart_architecture.md).
 | `smart/imbalance.py`, `input_reference.json` | Balance check of incoming tickets and expected shares |
 | `smart/review.py` | Review queue and decisions by a person |
 | `smart/alerts.py`, `smart/recovery.py` | Alert inbox and the checks before the AI is switched on again |
+| `smart/audit.py` | Pseudonymous decision records and audit-chain verification (SR-12) |
 | `templates/monitoring.html`, `static/monitoring.js` | Monitoring dashboard with charts |
 | `templates/index.html`, `templates/login.html`, `static/session.js` | Start page, sign-in page and sign-out |
 | `knowledge_base.json` | Versioned demo articles and approval flags |

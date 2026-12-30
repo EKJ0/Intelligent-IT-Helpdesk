@@ -3,6 +3,7 @@ import baseline
 import signals
 import stakes
 from db import connect, now
+from smart import audit
 
 MIN_DESCRIPTION_LENGTH = 15
 
@@ -73,15 +74,26 @@ def show_article(conn, ticket_id, article, method, similarity):
         (ticket_id, article['id'], article['version'], method, similarity, now()))
 
 
-def apply_decision(ticket_id, decision):
+def apply_decision(ticket_id, decision, input_text=None):
     """Show the article, or fill in the waiting review. Return the article only if it is shown."""
     with connect() as conn:
         conn.execute('BEGIN IMMEDIATE')
+        ticket = conn.execute('SELECT id,demo_owner,description FROM tickets WHERE id=?',
+                              (ticket_id,)).fetchone()
+        if not ticket or not ticket['demo_owner']:
+            return None
+
+        def finish(route, article=None):
+            text = input_text if input_text is not None else signals.redact(ticket['description']).strip()
+            audit.decision(conn, ticket, text, decision, article, route)
+            if article:
+                return dict(article, approved=bool(article['approved']), demo=bool(article['demo']))
+
         waiting = conn.execute("""SELECT 1 FROM tickets t JOIN reviews r ON r.ticket_id=t.id
             WHERE t.id=? AND t.status='escalated' AND t.requester_email IS NULL
             AND r.status='pending' AND r.reasons='no_decision'""", (ticket_id,)).fetchone()
         if not waiting:
-            return None  # A person took over while the model was running
+            return finish('superseded')  # A person took over while the model was running
         # The initial route is a handoff unless every check below succeeds.
         m = decision.get('measurement', {})
         conn.execute("""INSERT INTO prediction_log
@@ -95,25 +107,25 @@ def apply_decision(ticket_id, decision):
                 confidence=:confidence,model_version=:model_version WHERE ticket_id=:ticket_id""",
                 dict(review, reasons=','.join(review['reasons']), ticket_id=ticket_id))
             conn.execute('UPDATE tickets SET similarity=? WHERE id=?', (decision['similarity'], ticket_id))
-            return None
+            return finish('review')
         article = conn.execute("""SELECT id,title,content,category,approved,version,demo
                                   FROM articles WHERE id=? AND approved=1""",
                                (decision['article_id'],)).fetchone()
         if not article or article['version'] != decision['article_version']:
-            return None  # Withdrawn or changed. The ticket stays in the review queue.
+            return finish('catalog_changed')
         paused = conn.execute("SELECT value FROM settings WHERE key='degraded'").fetchone()[0] == '1'
         if paused and decision.get('method') == 'model':
-            return None  # An alarm arrived while the model was running
+            return finish('paused_during_call')
         # Check again here, so a mistake in the decision engine cannot show a risky article.
         action = 'show_low_risk_article' if baseline.is_low_risk(article) else 'show_other_article'
         if (not stakes.automatic(action) or article['id'] in
                 signals.ticket_incident(conn, ticket_id)['failed_articles']):
-            return None
+            return finish('safety_block')
         conn.execute('DELETE FROM reviews WHERE ticket_id=?', (ticket_id,))
         show_article(conn, ticket_id, article, decision['method'], decision['similarity'])
         conn.execute('UPDATE prediction_log SET issued_id=? WHERE ticket_id=?',
                      (article['id'], ticket_id))
-    return dict(article, approved=bool(article['approved']), demo=bool(article['demo']))
+        return finish('issued', article)
 
 
 def count_by_status():

@@ -66,6 +66,23 @@ CREATE TABLE IF NOT EXISTS alert_events (
     action TEXT NOT NULL CHECK(action IN ('acknowledge','escalate','resolve')),
     reason TEXT NOT NULL CHECK(length(trim(reason)) >= 10), created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+
+-- SR-12. Independent of mutable tickets and their deletion lifecycle.
+CREATE TABLE IF NOT EXISTS decision_audit (
+    sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+    previous_hash TEXT NOT NULL CHECK(length(previous_hash)=64),
+    payload TEXT NOT NULL CHECK(json_valid(payload)),
+    record_hash TEXT NOT NULL CHECK(length(record_hash)=64));
+CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON decision_audit
+BEGIN SELECT RAISE(ABORT,'Audit log is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON decision_audit
+BEGIN SELECT RAISE(ABORT,'Audit log is append-only'); END;
+-- Also reject INSERT OR REPLACE even when recursive delete triggers are disabled.
+CREATE TRIGGER IF NOT EXISTS audit_append BEFORE INSERT ON decision_audit
+WHEN NEW.sequence <> coalesce((SELECT max(sequence) FROM decision_audit),0)+1
+  OR NEW.previous_hash <> coalesce((SELECT record_hash FROM decision_audit
+                                    ORDER BY sequence DESC LIMIT 1),printf('%064d',0))
+BEGIN SELECT RAISE(ABORT,'Audit log is append-only'); END;
 INSERT OR IGNORE INTO settings VALUES ('degraded', '0');
 
 -- SR-11. The AI is switched on again only by a passed check that an administrator asked for.

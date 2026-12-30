@@ -74,5 +74,5 @@ A person with direct access to the database file could still remove these rules.
 
 - All reviews share one queue. There is no assignment to a certain reviewer and no time limit.
 - Only article suggestions are reviewed. Category suggestions (SR-02) are not built yet.
-- Decisions are stored with person, time and reason. The complete audit log (SR-12) is not built yet.
+- Operational records retain person, time and reason. The [decision audit log](11_decision_audit.md) links pseudonymous review outcomes to the original decision (SR-12).
 - The first request after a start can exceed the time limit, because the model must be loaded. The rules or a person then take over.

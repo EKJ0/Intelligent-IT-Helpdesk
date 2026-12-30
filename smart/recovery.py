@@ -9,7 +9,7 @@ from config import ROOT
 from db import connect, now
 from evaluation.run import read_cases
 from lifecycle import require, written_reason
-from smart import alerts, monitoring, policy
+from smart import alerts, audit, monitoring, policy
 from smart.retrieval import approved_articles
 
 CASES = ROOT / 'evaluation/test.tsv'
@@ -73,6 +73,7 @@ def recover(retriever, threshold, actor, data):
         if not failed:
             db.execute("UPDATE settings SET value='0' WHERE key='degraded'")
             alerts.resolve_all(db, actor, reason)
+        audit.mode(db, cycle, 'fallback', 'fallback' if failed else 'ai', actor)
     return dict(recovered=not failed, failures=failed, cycle=cycle)
 
 
