@@ -159,6 +159,9 @@ def home():
             r.status AS review FROM tickets t LEFT JOIN reviews r ON r.ticket_id=t.id
             WHERE coalesce(t.requester_email,t.demo_owner)=? COLLATE NOCASE
             ORDER BY t.created_at DESC,t.id DESC''', (owner,)).fetchall()
+    status = request.args.get('status')
+    if view == 'history' and status in ('open', 'closed'):
+        rows = [r for r in rows if (r['status'] == 'closed') == (status == 'closed')]
     return render_template('index.html', requester=True, rows=rows,
                            view=view if view in ('history', 'new') else 'home')
 

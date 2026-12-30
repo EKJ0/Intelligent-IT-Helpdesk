@@ -121,6 +121,17 @@ def article_page():
                            rows=articles.listing(), categories=categories, limits=articles.MAX_LENGTH)
 
 
+@pages.get('/admin/reports')
+def reports():
+    identity('manager')
+    with connect() as db:
+        return render_template(
+            'staff/reports.html', active='reports', title='Ticket reports', filters=request.args,
+            result=lifecycle.report(db, request.args) if request.args else None,
+            categories=[r[0] for r in db.execute('SELECT name FROM categories ORDER BY name')],
+            technicians=db.execute('SELECT id,name,email FROM technicians ORDER BY name').fetchall())
+
+
 @pages.get('/admin/setup')
 def setup():
     identity('manager')
@@ -174,6 +185,7 @@ def staff_menu():
             'manager': [('overview', 'home', 'Overview', '/desk'), ('approvals', 'check', 'Approvals', '/admin/approvals'),
                         ('articles', 'book', 'Knowledge base', '/admin/articles'),
                         ('setup', 'gear', 'Service setup', '/admin/setup'),
+                        ('reports', 'chart', 'Ticket reports', '/admin/reports'),
                         ('monitoring', 'chart', 'Monitoring', '/monitoring'),
                         ('audit', 'lock', 'Audit log', '/admin/audit')]}
     return dict(staff_menu=menu.get(account['role'], []) if account else [])

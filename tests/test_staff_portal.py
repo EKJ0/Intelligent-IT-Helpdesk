@@ -52,7 +52,8 @@ def held(student, retriever, monkeypatch):
 STAFF_PAGES = {
     'agent': ['/desk', '/desk/tickets/1', '/desk/reviews', '/desk/reviews?status=closed', '/desk/reviews/1'],
     'technician': ['/desk'],
-    'manager': ['/desk', '/admin/approvals', '/admin/articles', '/admin/setup', '/monitoring', '/admin/audit'],
+    'manager': ['/desk', '/admin/approvals', '/admin/articles', '/admin/setup', '/admin/reports',
+                '/monitoring', '/admin/audit'],
 }
 
 

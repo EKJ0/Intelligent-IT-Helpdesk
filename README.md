@@ -113,7 +113,9 @@ After sign-in, `/desk` opens the pages for the role. They use the same design as
 | Support | Assigned tickets with work note, question and resolution |
 | Administrator | Overview with system mode, approvals, knowledge base, service setup, monitoring with alert inbox and recovery, audit log |
 
-The pages read stored records only. Each form sends its values to an API route below, which checks role and input again. The AI cannot be paused by hand. It is paused by a measured alarm and returns only through the recovery check. Reports for FR-15 and FR-16 are not built yet.
+The pages read stored records only. Forms that change records send values to an API route that checks role and input again. The AI cannot be paused by hand. It is paused by a measured alarm and returns only through the recovery check.
+
+Administrators can open **Ticket reports** at `/admin/reports` for volume by category, median resolution hours, overdue tickets and distinct reopened tickets. Choose an inclusive UTC creation period and optionally filter by category or technician. The same results are available at `GET /api/desk/reports?start=2026-01-01&end=2026-01-31` with optional `category` and `technician_id` parameters.
 
 ## Rule-based baseline
 

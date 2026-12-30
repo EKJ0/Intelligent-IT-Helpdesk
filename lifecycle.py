@@ -2,7 +2,9 @@
 import base64
 import binascii
 import re
-from datetime import datetime, timedelta
+from collections import Counter
+from datetime import date, datetime, timedelta
+from statistics import median
 
 import baseline
 import signals
@@ -93,7 +95,12 @@ def register(db, data, account=None):
             VALUES (?,?,?,'rules',?)''', (tid, article['id'], article['version'], values['created_at']))
     entry = event(db, tid, data['email'], 'created', data['description'], None, 'open')
     signals.record(db, tid, history_id=entry)
-    notify(db, tid, data['email'], f"{values['created_at']} | {values['subject'] or ''} | open")
+    try:
+        notify(db, tid, data['email'], f"{values['created_at']} | {values['subject'] or ''} | open")
+    except OSError:
+        # UC-03 keeps the ticket ID available when the mail transport fails.
+        import logging
+        logging.getLogger(__name__).warning('Confirmation unavailable for ticket %s', tid)
     return dict(ticket_id=tid, created_at=values['created_at'], status='open',
                 support_queue=decision['queue'], article=article)
 
@@ -152,6 +159,45 @@ def history(db, tid):
     return [dict(r) for r in db.execute('''SELECT h.*,a.file_name FROM history h
         LEFT JOIN attachments a ON a.history_entry_id=h.id
         WHERE ticket_id=? ORDER BY h.id''', (tid,))]
+
+
+def report(db, filters):
+    """One row per conventional ticket created in the inclusive UTC period."""
+    try:
+        start, end = (date.fromisoformat(filters.get(key, '')) for key in ('start', 'end'))
+    except ValueError:
+        raise TicketError('Enter valid start and end dates', 400) from None
+    require(start <= end, 'End date must be on or after start date')
+    query = '''SELECT c.name AS category,t.created_at,t.due_at,t.resolved_at,
+               EXISTS(SELECT 1 FROM history h WHERE h.ticket_id=t.id
+                      AND h.old_status='resolved' AND h.new_status='open') AS reopened
+               FROM tickets t LEFT JOIN categories c ON c.id=t.category_id
+               WHERE t.requester_email IS NOT NULL AND substr(t.created_at,1,10) BETWEEN ? AND ?'''
+    params = [start.isoformat(), end.isoformat()]
+    if filters.get('category'):
+        query += ' AND c.name=?'
+        params.append(filters['category'])
+    if tech := filters.get('technician_id'):
+        require(tech.isdecimal() and len(tech) <= 19, 'Invalid technician')
+        query += ' AND t.technician_id=?'
+        params.append(identifier(int(tech)))
+
+    counts = Counter()
+    durations = []
+    overdue = reopened = 0
+    current = datetime.fromisoformat(now())
+    for row in db.execute(query, params):
+        counts[row['category']] += 1
+        reopened += row['reopened']
+        finish = current
+        if row['resolved_at']:
+            finish = datetime.fromisoformat(row['resolved_at'])
+            durations.append((finish - datetime.fromisoformat(row['created_at'])).total_seconds())
+        if row['due_at'] and finish > datetime.fromisoformat(row['due_at']):
+            overdue += 1
+    return dict(categories=[dict(category=name, count=n) for name, n in counts.items()],
+                total=sum(counts.values()), overdue=overdue, reopened=reopened,
+                median_hours=median(durations) / 3600 if durations else None)
 
 
 def candidates(db, ticket):

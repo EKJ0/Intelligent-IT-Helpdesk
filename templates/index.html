@@ -24,7 +24,14 @@
 <div class="line"><h2>{{ 'Recent tickets' if view=='home' else 'My tickets' }}</h2>
 {% if view=='home' %}<a href="/?view=history">View all {{ icon('arrow') }}</a>
 {% else %}<a href="/?view=new">New ticket {{ icon('plus') }}</a>{% endif %}</div>
-{% if rows and view=='history' %}<input type="search" id="search" placeholder="Find by ticket number, issue or status" aria-label="Search tickets">{% endif %}
+{% if view=='history' %}
+<div class="filters">
+<a href="/?view=history">All tickets</a>
+<a href="/?view=history&status=open">Open (all except closed)</a>
+<a href="/?view=history&status=closed">Closed</a>
+</div>
+{% if rows %}<input type="search" id="search" placeholder="Find by ticket number, issue or status" aria-label="Search tickets">{% endif %}
+{% endif %}
 {% for row in (rows[:5] if view=='home' else rows) %}
 <a class="row" href="/?ticket={{ row.id }}"><small>#{{ row.id }}</small><b>{{ row.subject or row.description }}</b>{{ status(row) }}<time datetime="{{ row.created_at }}">{{ row.created_at[:10] }}</time>{{ icon('arrow') }}</a>
 {% endfor %}

@@ -22,7 +22,7 @@ def test_only_approved_articles_are_retrieved(app, retriever, known_issue):
 @pytest.mark.model
 def test_real_model_finds_the_vpn_article(app):
     with app.app_context():
-        result = Retriever(Settings.model_name, timeout_seconds=300).retrieve(
+        result = Retriever(Settings.from_env().model_name, timeout_seconds=300).retrieve(
             'My university VPN disconnects every five minutes.')
     assert result.article_id == 1
     assert result.raw_similarity >= 0.70

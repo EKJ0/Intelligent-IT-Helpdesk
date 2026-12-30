@@ -1,5 +1,6 @@
 """HTTP adapter for the conventional helpdesk."""
 import base64
+import sqlite3
 from contextlib import contextmanager
 
 from flask import Blueprint, jsonify, request
@@ -41,8 +42,11 @@ def me():
 @desk.post('/tickets')
 def submit():
     account = current_account()
-    with transaction() as db:
-        return jsonify(service.register(db, payload(), account and account['email'])), 201
+    try:
+        with transaction() as db:
+            return jsonify(service.register(db, payload(), account and account['email'])), 201
+    except sqlite3.OperationalError:
+        return jsonify(error='Could not save the ticket. Please try again later.'), 503
 
 
 @desk.get('/tickets')
@@ -80,6 +84,13 @@ def candidates(tid):
 def update(tid, action):
     with transaction() as db:
         return jsonify(service.change(db, identity(), tid, action, payload()))
+
+
+@desk.get('/reports')
+def reports():
+    identity('manager')
+    with connect() as db:
+        return jsonify(service.report(db, request.args))
 
 
 @desk.get('/categories')

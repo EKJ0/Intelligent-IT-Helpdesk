@@ -116,28 +116,36 @@ Each requirement was checked with the same seven questions.
 
 ## 5. Requirements traceability matrix
 
-This is the initial version. Use case names are planned and will be used in the use case diagram. All tests have the status planned. Each planned test covers the full acceptance criterion and may consist of several test functions.
+The [use cases](04_uml/use_case_narratives.md) and [current DFD process numbers](03_dfd/README.md#process-crosswalk) follow the conventional flows. A to D refer to the subsystems in section 3. The administrator signs in with the `manager` role. File paths are relative to the repository root.
 
-| Requirement | Subsystem | Use case | Main actor | DFD process | Planned test ID |
-| --- | --- | --- | --- | --- | --- |
-| FR-01 | A Ticket intake and tracking | UC-01 Submit support request | Requester | 1.2, 1.4 | T-FR-01 |
-| FR-02 | A Ticket intake and tracking | UC-02 Correct request form | Requester | 1.1 | T-FR-02 |
-| FR-03 | A Ticket intake and tracking | UC-03 Receive ticket confirmation | Requester | 1.3, 1.5 | T-FR-03 |
-| FR-04 | A Ticket intake and tracking | UC-04 Track own tickets | Requester | 6.1, 6.2, 6.3 | T-FR-04 |
-| FR-05 | B Triage and assignment | UC-05 Filter tickets | Helpdesk agent | 6.1, 6.2, 6.3 | T-FR-05 |
-| FR-06 | B Triage and assignment | UC-06 Classify ticket | Helpdesk agent | 2.1, 2.2 | T-FR-06 |
-| FR-07 | B Triage and assignment | UC-07 Prioritise ticket | Helpdesk agent | 2.3, 2.4 | T-FR-07 |
-| FR-08 | B Triage and assignment | UC-08 Assign ticket | Helpdesk agent | 3.1, 3.2, 3.3, 3.4 | T-FR-08 |
-| FR-09 | C Resolution and closure | UC-09 Work on ticket | Support technician | 4.1, 4.2 | T-FR-09 |
-| FR-10 | C Resolution and closure | UC-10 Request more information | Support technician | 4.2, 4.3 | T-FR-10 |
-| FR-11 | C Resolution and closure | UC-11 Resolve ticket | Support technician | 4.4, 4.5 | T-FR-11 |
-| FR-12 | C Resolution and closure | UC-12 Confirm or reject solution | Requester | 5.1, 5.2, 5.3, 5.4 | T-FR-12 |
-| FR-13 | D Administration and reporting | UC-13 Maintain categories and priority rules | IT manager | 7.0 | T-FR-13 |
-| FR-14 | D Administration and reporting | UC-14 Maintain technician records | IT manager | 7.0 | T-FR-14 |
-| FR-15 | D Administration and reporting | UC-15 View ticket volume report | IT manager | 6.1, 6.2, 6.4 | T-FR-15 |
-| FR-16 | D Administration and reporting | UC-16 View service quality report | IT manager | 6.1, 6.2, 6.4 | T-FR-16 |
+The tests for FR-01 through FR-14 are in [tests/test_lifecycle.py](../tests/test_lifecycle.py). FR-15 and FR-16 use [tests/test_reports.py](../tests/test_reports.py). Each row identifies executable checks. The matrix records coverage, not stakeholder acceptance.
 
-The existing test `test_missing_description_returns_400` in [test_app.py](../tests/test_app.py) already checks one part of FR-02, the request text that is too short.
+| Requirement | Subsystem and use case | Actor | DFD | Endpoints | Implementation | Automated tests |
+| --- | --- | --- | --- | --- | --- | --- |
+| FR-01 | A · UC-01 Submit support request | Requester | 1.2, 1.3 | `POST /api/desk/tickets` | `desk.py → submit`<br>`lifecycle.py → register`<br>`templates/index.html` | `test_FR_01_FR_03_registration_and_confirmation`<br>`test_FR_01_storage_failure_rolls_back` |
+| FR-02 | A · UC-02 Correct request form | Requester | 1.2 | `POST /api/desk/tickets` | `desk.py → payload`<br>`lifecycle.py → register`<br>`lifecycle.py → email` | `test_FR_02_all_errors_atomic`<br>`test_FR_02_required_fields_and_boundary` |
+| FR-03 | A · UC-03 Receive ticket confirmation | Requester | 1.3 | `POST /api/desk/tickets` | `desk.py → submit`<br>`lifecycle.py → register`<br>`lifecycle.py → notify` | `test_FR_01_FR_03_registration_and_confirmation`<br>`test_FR_03_mail_failure_keeps_ticket` |
+| FR-04 | A · UC-04 Track own tickets | Requester | 1.4 | `GET /api/desk/tickets`<br>`GET /api/desk/tickets/{id}`<br>`GET /?view=history`<br>`GET /?ticket={id}` | `app.py → home`<br>`desk.py → listing`<br>`desk.py → detail`<br>`lifecycle.py → scope`<br>`lifecycle.py → search`<br>`lifecycle.py → history` | `test_FR_04_FR_05_visibility_and_filters`<br>`test_FR_04_FR_05_mixed_history` |
+| FR-05 | B · UC-05 Filter tickets | Helpdesk agent | 2.1 | `GET /api/desk/tickets`<br>`GET /desk` | `desk.py → listing`<br>`lifecycle.py → search`<br>`staff_pages.py → queue` | `test_FR_04_FR_05_visibility_and_filters`<br>`test_FR_04_FR_05_mixed_history` |
+| FR-06 | B · UC-06 Classify ticket | Helpdesk agent | 2.1 | `GET /api/desk/tickets?queue=triage`<br>`GET /api/desk/categories`<br>`POST /api/desk/tickets/{id}/classify` | `desk.py → categories`<br>`lifecycle.py → search`<br>`lifecycle.py → classify` | `test_FR_06_FR_07_FR_13_rules_and_order`<br>`test_FR_06_FR_07_FR_08_queue_order` |
+| FR-07 | B · UC-07 Prioritise ticket | Helpdesk agent | 2.2 | `POST /api/desk/tickets/{id}/classify` | `lifecycle.py → change`<br>`lifecycle.py → classify` | `test_FR_06_FR_07_FR_13_rules_and_order`<br>`test_FR_06_FR_07_FR_08_queue_order` |
+| FR-08 | B · UC-08 Assign ticket | Helpdesk agent | 2.3 | `GET /api/desk/tickets?queue=assignment`<br>`GET /api/desk/tickets/{id}/candidates`<br>`POST /api/desk/tickets/{id}/assign` | `lifecycle.py → search`<br>`desk.py → candidates`<br>`lifecycle.py → candidates`<br>`lifecycle.py → change`<br>`lifecycle.py → notify` | `test_FR_06_FR_07_FR_08_queue_order`<br>`test_FR_08_FR_14_skills_availability_workload` |
+| FR-09 | C · UC-09 Work on ticket | Support technician | 2.4 | `GET /api/desk/tickets/{id}`<br>`POST /api/desk/tickets/{id}/note` | `desk.py → detail`<br>`lifecycle.py → get`<br>`lifecycle.py → change`<br>`lifecycle.py → event` | `test_FR_09_FR_10_history_reply_and_attachment` |
+| FR-10 | C · UC-10 Request more information | Support technician | 2.5 | `POST /api/desk/tickets/{id}/question`<br>`POST /api/desk/tickets/{id}/reply`<br>`GET /api/desk/tickets/{id}/attachments/{entry}` | `lifecycle.py → change`<br>`lifecycle.py → notify`<br>`desk.py → attachment` | `test_FR_09_FR_10_history_reply_and_attachment` |
+| FR-11 | C · UC-11 Resolve ticket | Support technician | 3.1 | `POST /api/desk/tickets/{id}/resolve` | `lifecycle.py → change`<br>`lifecycle.py → notify` | `test_FR_11_FR_12_resolution_reopen_and_closure` |
+| FR-12 | C · UC-12 Confirm or reject solution | Requester | 3.2 | `POST /api/desk/tickets/{id}/feedback` | `lifecycle.py → change`<br>`lifecycle.py → event`<br>`lifecycle.py → notify` | `test_FR_11_FR_12_resolution_reopen_and_closure` |
+| FR-13 | D · UC-13 Maintain categories and priority rules | IT manager | 2.6 | `GET /admin/setup`<br>`GET /api/desk/categories`<br>`POST /api/desk/categories`<br>`POST /api/desk/rules` | `staff_pages.py → setup`<br>`desk.py → categories`<br>`desk.py → category`<br>`desk.py → rule`<br>`lifecycle.py → classify` | `test_FR_06_FR_07_FR_13_rules_and_order` |
+| FR-14 | D · UC-14 Maintain technician records | IT manager | 2.6 | `GET /admin/setup`<br>`POST /api/desk/technicians` | `staff_pages.py → setup`<br>`desk.py → technician`<br>`lifecycle.py → candidates` | `test_FR_08_FR_14_skills_availability_workload` |
+| FR-15 | D · UC-15 View ticket volume report | IT manager | 3.3 | `GET /admin/reports`<br>`GET /api/desk/reports` | `staff_pages.py → reports`<br>`desk.py → reports`<br>`lifecycle.py → report`<br>`templates/staff/reports.html` | `test_FR_15_counts_and_filters`<br>`test_FR_15_FR_16_invalid_period_and_access` |
+| FR-16 | D · UC-16 View service quality report | IT manager | 3.3 | `GET /admin/reports`<br>`GET /api/desk/reports` | `staff_pages.py → reports`<br>`desk.py → reports`<br>`lifecycle.py → report`<br>`templates/staff/reports.html` | `test_FR_16_resolution_times_and_reopens`<br>`test_FR_15_FR_16_invalid_period_and_access` |
+
+All ticket action POSTs go through `desk.py` → `update` and `lifecycle.py` → `change`. The shared access checks are in `auth.py` → `identity` and `lifecycle.py` → `scope`. Additional permission checks include `test_agent_actions_are_closed_to_others` and `test_administration_and_governance_need_the_administrator` in [tests/test_auth.py](../tests/test_auth.py), and `test_each_role_opens_only_its_own_pages` in [tests/test_staff_portal.py](../tests/test_staff_portal.py).
+
+**Scope and interpretation**
+
+- FR-01 preserves ordinary form values. The literal unchanged-value criterion has an exception for detected secrets in the subject and description. `signals.py` → `redact` masks them before storage, as checked by `test_sr01_desk_submission_and_missing_inputs` in [tests/test_signals.py](../tests/test_signals.py). Unrestricted verbatim storage is not claimed.
+- FR-03, FR-08 and FR-10 through FR-12 verify one local `outbox` record per notice with the expected recipient and content. External mail delivery is outside this prototype.
+- FR-15 and FR-16 share an inclusive UTC creation period (`start`, `end` in YYYY-MM-DD) and optional `category` and `technician_id` filters. The reports include unclassified tickets and exclude AI-only records. They use the current resolution time, including closed tickets, and compare unresolved tickets with the time of the report. Each ticket with a resolved-to-open transition counts once. An empty median is JSON `null` and appears as “no data” on the page.
 
 ## 6. Additional smart-system requirements
 

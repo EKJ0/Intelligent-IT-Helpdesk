@@ -1,0 +1,25 @@
+{% extends 'portal.html' %}
+{% import 'staff/macros.html' as ui %}
+{% block content %}
+<section class="hero scene slim"><div class="eyebrow">{{ role_name }}</div>
+<h1>Ticket reports</h1><p>Choose when tickets were created. Both dates are included (UTC).</p></section>
+<section class="card tickets">
+<form class="filters" method="get" action="/admin/reports">
+<label>Start date<input type="date" name="start" required value="{{ filters.start }}"></label>
+<label>End date<input type="date" name="end" required value="{{ filters.end }}"></label>
+<label>Category<select name="category">{{ ui.options(categories, filters.category, 'All') }}</select></label>
+<label>Technician<select name="technician_id"><option value="">All</option>
+{% for tech in technicians %}<option value="{{ tech.id }}"{% if tech.id|string == filters.technician_id %} selected{% endif %}>{{ tech.name }} ({{ tech.email }})</option>{% endfor %}
+</select></label><button>View reports</button>
+</form>
+{% if result %}
+<h2>Ticket volume</h2>
+{% for row in result.categories %}<div class="line"><span>{{ row.category or 'Unclassified' }}</span><strong>{{ row.count }}</strong></div>{% endfor %}
+<div class="line"><b>Total tickets</b><strong>{{ result.total }}</strong></div>
+<h2>Service quality</h2>
+<div class="line"><span>Median time to resolve</span><strong>{{ 'no data' if result.median_hours is none else '%g hours'|format(result.median_hours) }}</strong></div>
+<div class="line"><span>Overdue</span><strong>{{ result.overdue }}</strong></div>
+<div class="line"><span>Reopened at least once</span><strong>{{ result.reopened }}</strong></div>
+{% endif %}
+</section>
+{% endblock %}

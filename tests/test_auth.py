@@ -152,7 +152,7 @@ MANAGER_ONLY = [('GET', '/api/actions'), ('POST', '/api/actions/1/approve'), ('P
                 ('POST', '/api/articles/rebuild'), ('GET', '/api/dashboard'), ('POST', '/api/demo/evaluate'),
                 ('POST', '/api/monitoring/recover'), ('GET', '/monitoring'),
                 ('POST', '/api/alerts/1/acknowledge'), ('POST', '/api/alerts/1/escalate'), ('POST', '/api/desk/categories'),
-                ('POST', '/api/desk/rules'), ('POST', '/api/desk/technicians')]
+                ('POST', '/api/desk/rules'), ('POST', '/api/desk/technicians'), ('GET', '/api/desk/reports')]
 
 
 @pytest.mark.parametrize('role', ['requester', 'agent', 'technician'])
