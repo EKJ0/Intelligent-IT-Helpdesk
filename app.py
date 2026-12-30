@@ -7,11 +7,12 @@ from pathlib import Path
 
 import click
 from dotenv import load_dotenv
-from flask import Flask, current_app, jsonify, redirect, render_template, url_for
+from flask import Flask, current_app, jsonify, redirect, render_template, request, url_for
 
 import approvals
 import baseline
 import feedback
+import lifecycle
 import tickets
 from signals import MASK
 from smart.fallback import manual_handoff
@@ -124,12 +125,49 @@ def register_routes(app):
 
 
 def home():
-    return render_template('index.html')
+    account = current_account()
+    view = request.args.get('view', 'home')
+    if not account or account['role'] != 'requester':
+        if view == 'history' or 'ticket' in request.args:
+            return redirect(url_for('desk_page'))
+        return render_template('index.html', view='home', requester=False)
+
+    _, owner = identity('requester')
+    with connect() as db:
+        db.execute('BEGIN')
+        if 'ticket' in request.args:
+            tid = request.args.get('ticket', type=int)
+            ticket = db.execute('''SELECT t.*, r.status AS review, c.name AS category
+                FROM tickets t LEFT JOIN reviews r ON r.ticket_id=t.id
+                LEFT JOIN categories c ON c.id=t.category_id
+                WHERE t.id=? AND coalesce(t.requester_email,t.demo_owner)=? COLLATE NOCASE''',
+                (tid if tid and 0 < tid < 2**63 else None, owner)).fetchone()
+            if not ticket:
+                return render_template('index.html', view='missing', requester=True), 404
+            # Only show the exact approved version previously released to this requester.
+            article = db.execute('''SELECT a.title,a.content,m.method,m.similarity
+                FROM recommendations m LEFT JOIN articles a ON a.id=m.article_id
+                AND a.version=m.article_version AND a.approved=1
+                WHERE m.ticket_id=? AND m.article_id=?''', (tid, ticket['article_id'])).fetchone()
+            questions = db.execute('''SELECT d.question,d.answer FROM review_decisions d
+                JOIN reviews r ON r.id=d.review_id WHERE r.ticket_id=? AND d.question IS NOT NULL
+                ORDER BY d.id''', (tid,)).fetchall()
+            return render_template('index.html', view='detail', requester=True, t=ticket,
+                                   article=article, questions=questions,
+                                   events=lifecycle.history(db, tid))
+        rows = db.execute('''SELECT t.id,t.subject,t.description,t.status,t.created_at,
+            r.status AS review FROM tickets t LEFT JOIN reviews r ON r.ticket_id=t.id
+            WHERE coalesce(t.requester_email,t.demo_owner)=? COLLATE NOCASE
+            ORDER BY t.created_at DESC,t.id DESC''', (owner,)).fetchall()
+    return render_template('index.html', requester=True, rows=rows,
+                           view=view if view in ('history', 'new') else 'home')
 
 
 def desk_page():
     if not current_account():
         return redirect(url_for('auth.login_page'))
+    if current_account()['role'] == 'requester':
+        return home()
     return render_template('desk.html', support_queues=baseline.QUEUES)
 
 

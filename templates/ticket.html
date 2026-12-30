@@ -1,0 +1,65 @@
+<a href="/?view=history">← My tickets</a>
+{% set desk = t.requester_email is not none %}
+{% set path = '/api/desk/tickets/' ~ t.id %}
+{% set smart = '/api/tickets/' ~ t.id %}
+<div class="grid detail">
+<div>
+<section class="card">
+<div class="line"><h2>Ticket #{{ t.id }}</h2>{{ status(t) }}</div>
+{% if t.subject %}<h3>{{ t.subject }}</h3>{% endif %}
+<p class="copy">{{ t.description }}</p>
+<small>Submitted <time datetime="{{ t.created_at }}">{{ t.created_at }}</time></small>
+</section>
+{% if article %}
+<section class="card tint">
+<div class="eyebrow">{{ {'model':'AI recommendation','human':'Technician-selected article','rules':'Rule-based fallback' if t.demo_owner else 'Rule-based suggestion'}[article.method] }}</div>
+{% if t.review=='approved' %}<p>Reviewed and approved by a technician.</p>{% endif %}
+{% if article.title %}
+<h2>{{ article.title }}</h2><p class="copy">{{ article.content }}</p>
+{% if article.method=='model' and article.similarity is not none %}
+<small>AI match score: {{ '%.2f'|format(article.similarity) }}. Scores closer to 1 mean the texts are more similar. This score does not predict whether the steps will work.</small>
+{% elif article.method=='rules' %}<small>Fixed rules matched keywords in your request. No AI confidence score applies.</small>{% endif %}
+{% else %}<p>This article version is no longer available. Please contact IT staff.</p>{% endif %}
+</section>
+{% endif %}
+{% for q in questions %}
+<section class="card"><h3>Technician question</h3><p class="copy">{{ q.question }}</p>
+{% if q.answer %}<b>Your reply</b><p class="copy">{{ q.answer }}</p>{% endif %}</section>
+{% endfor %}
+{% for e in events if e.type!='created' %}
+<section class="card">
+<h3>{{ {'question':'Technician question','resolve':'Technician solution','note':'Technician update','reply':'Your reply','feedback':'Your feedback','article feedback':'Your article feedback','handover':'Sent to IT staff','classify':'Ticket classified','assign':'Technician assigned'}.get(e.type,e.type|capitalize) }}</h3>
+<p class="copy">{{ e.text }}</p>
+{% if e.file_name %}<button data-file="{{ path }}/attachments/{{ e.id }}">Download {{ e.file_name }}</button>{% endif %}
+<small><time datetime="{{ e.created_at }}">{{ e.created_at }}</time></small></section>
+{% endfor %}
+{% if t.review=='waiting_for_requester' or t.status=='waiting for reply' %}
+<section class="card"><form data-api="{{ path ~ '/reply' if desk else smart ~ '/information' }}">
+<label>Reply to IT staff<textarea required name="{{ 'text' if desk else 'answer' }}"></textarea></label>
+{% if desk %}<label>Attachment (optional)<input type="file" name="attachment"></label>{% endif %}
+<button>Send reply</button></form></section>
+{% endif %}
+{% if desk and t.status=='resolved' %}
+<section class="card"><h3>Did the technician resolve your issue?</h3>
+<form data-api="{{ path }}/feedback"><label>Comment (optional)<input name="comment"></label>
+<div class="actions"><button value="solved">Confirm closure</button><button class="secondary" value="not solved">Reopen ticket</button></div></form></section>
+{% elif not t.feedback and (t.status=='solution_suggested' or (desk and t.article_id and t.status=='open' and not t.technician_id)) %}
+<section class="card"><h3>Did this solution help?</h3>
+<form data-api="{{ smart }}/feedback"><label>Comment (optional)<input name="comment"></label>
+<small>You can give feedback once. If the article didn’t help or you request a review, IT staff will handle your ticket.</small>
+<div class="actions">{% if article and article.title %}<button value="helpful">Yes, solved</button><button class="secondary" value="failed">Didn’t help</button>{% endif %}
+<button class="secondary" value="needs_human">Request human review</button></div></form></section>
+{% endif %}
+</div>
+<aside><section class="card"><h3>Ticket status</h3>
+{% if t.review=='pending' %}<p>IT staff will review your request before any solution is shared.</p>
+<form data-api="{{ smart }}/feedback"><button value="needs_human">Send directly to IT staff</button></form>
+{% elif t.status in ['resolved','closed'] %}<p>{{ 'Please confirm the technician’s solution.' if desk and t.status=='resolved' else 'This request is complete.' }}</p>
+{% elif t.review=='waiting_for_requester' %}<p>A technician needs more information.</p>
+{% elif desk %}<p>IT staff are handling this request.</p>
+{% else %}<p>Try the recommended solution and let us know how it went.</p>{% endif %}
+{% if t.feedback %}<p>Feedback saved · {{ {'needs_human':'Human review requested','helpful':'Solved','failed':'Didn’t help'}[t.feedback] }}</p>{% endif %}
+{% if t.support_queue %}<small>Support queue</small><b>{{ t.support_queue }}</b>{% endif %}
+{% if t.category %}<small>Category</small><b>{{ t.category }}</b>{% endif %}
+</section></aside>
+</div>

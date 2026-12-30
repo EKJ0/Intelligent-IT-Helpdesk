@@ -1,98 +1,68 @@
-<!DOCTYPE html><html lang="en"><meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1"><title>HelpWise AI</title>
-    <meta name="csrf-token" content="{{ csrf_token }}">
-    <style>body{font-family:system-ui;max-width:830px;margin:35px auto;padding:15px;color:#16283a}
-    h1{color:#1d507b;margin-bottom:6px}.model-info{color:#64748b;font-size:14px;margin-top:0}textarea{width:100%;height:85px;padding:12px;box-sizing:border-box}
-    button{background:#175f99;color:white;border:0;padding:12px 16px;border-radius:6px;cursor:pointer;margin:6px 5px 6px 0}
-    pre{white-space:pre-wrap;background:#f1f5f9;padding:16px;border-radius:7px}
-    .panel{border:1px solid #cbd5e1;border-radius:8px;padding:18px;margin:18px 0}</style>
-    <h1>HelpWise AI</h1><p class="model-info">Uses all-MiniLM-L6-v2 with 384-dimensional embeddings and cosine similarity to match IT issues with solutions.</p>
-    <p>{% if user %}Signed in as {{ user.name }} ({{ role_name }}) ·
-    <a href="/desk">Open ticket desk</a> · <a href="/api/export">Download my data (JSON)</a> · <a href="#" id="signOut">Sign out</a>
-    {% else %}<a href="/login">Sign in</a> to follow your tickets. You can send a request without signing in.{% endif %}</p>
-    <section class="panel">
-    <h2>Submit a request to the helpdesk</h2>
-    <form id="requestForm">
-      <p><label>Name * <input name="name" required value="{{ user.name if user and user.role == 'requester' }}"></label>
-      <label>Email * <input type="email" name="email" required value="{{ user.email if user and user.role == 'requester' }}"></label></p>
-      <p><label>Department <input name="department"></label>
-      <label>Phone <input name="phone" type="tel"></label></p>
-      <p><label>Subject <input name="subject"></label>
-      <label>Device number <input name="device_number"></label></p>
-      <label>Request * (at least 15 characters)<textarea name="description" required minlength="15"></textarea></label>
-      <p>Privacy notice: HelpWise stores these details for IT support and follow-up.
-      Use synthetic data in this prototype. Never include passwords.</p>
-      <button>Send to staff</button>
-    </form>
-    <pre id="receipt" role="status">Your ticket ID will appear here.</pre>
-    <div id="article" hidden><h3></h3><p></p>
-      <p>Found with fixed rules, without AI. Articles are illustrative demo content, so check official
-      university guidance first. Your ticket stays open for staff.</p></div>
-    </section>
-    {% if user and user.role == "requester" %}
-    <h2>AI demonstration</h2>
-    <p>Support articles are illustrative demo content. Approval is for this exercise only.
-    Check official university guidance before acting on a suggestion.</p>
-    <section class="panel"><h2>1. Submit IT incident</h2><textarea id="issue">My university VPN disconnects every five minutes.</textarea>
-    <p><label>Same problem as my earlier ticket (ID, optional) <input type="number" id="previousTicket" min="1"></label></p>
-    <p><button onclick="ticket()">Submit ticket</button></p><pre id="ticketOut">Submit a ticket to see a recommendation.</pre></section>
-    <section class="panel"><h2>2. Follow up</h2><p>Ticket ID <input type="number" id="ticketId" min="1" value="1">
-    <button onclick="check()">Check ticket</button></p><pre id="stateOut" role="status">Some requests are checked by a person first. Look here for the result.</pre>
-    <p><label>Answer to a question from IT staff <input id="answer"></label> <button onclick="sendAnswer()">Send answer</button></p>
-    <h3>Report feedback</h3>
-    <button onclick="feedback('helpful')">Solution worked</button><button onclick="feedback('failed')">Solution failed</button><button onclick="feedback('needs_human')">I need a person</button>
-    <p><label>Comment (optional) <input id="feedbackComment"></label></p>
-    <pre id="feedbackOut" role="status">One answer per ticket. If the solution failed or you need a person, the ticket goes to IT staff.</pre></section>
-    {% endif %}
-    {% if user and user.role == "manager" %}
-    <section class="panel"><h2>Demo knowledge base</h2>
-    <p>Rebuild from approved articles in the local database. This does not approve drafts.</p>
-    <button onclick="rebuildArticles()">Rebuild article index</button>
-    <p id="indexResult" role="status"></p></section>
-    <section class="panel"><h2>AI monitoring</h2>
-    <p><a href="/monitoring">Open the monitoring dashboard</a> for charts, alerts and recovery.</p></section>
-    {% endif %}
-    <script src="/static/session.js"></script>
-    <script>
-    async function call(path,method='GET',body){let r=await fetch(path,{method,headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:body?JSON.stringify(body):undefined});return await r.json()}
-    document.getElementById('requestForm').onsubmit = async event => {
-        event.preventDefault();
-        const form = event.currentTarget;
-        const result = await call('/api/desk/tickets', 'POST', Object.fromEntries(new FormData(form)));
-        document.getElementById('receipt').textContent = result.error ||
-            'Ticket #' + result.ticket_id + ' | ' + result.status + ' | ' + result.created_at +
-            ' | Support queue: ' + result.support_queue;
-        const box = document.getElementById('article');
-        box.hidden = !result.article;
-        if (result.article) {
-            box.querySelector('h3').textContent = 'You can try this: ' + result.article.title;
-            box.querySelector('p').textContent = result.article.content;
-        }
-        if (result.ticket_id) form.reset();
-    };
-    async function ticket(){const previous=document.getElementById('previousTicket').value;let d=await call('/api/tickets','POST',{description:document.getElementById('issue').value,...(previous&&{previous_ticket:Number(previous)})});document.getElementById('ticketOut').textContent=JSON.stringify(d,null,2);if(d.ticket_id)document.getElementById('ticketId').value=d.ticket_id}
-    async function check(){
-        const d = await call('/api/tickets/' + document.getElementById('ticketId').value);
-        document.getElementById('stateOut').textContent = d.error || (d.article ? d.article.title + '\n' + d.article.content :
-            d.question ? 'Question from IT staff: ' + d.question :
-            d.review === 'pending' ? 'A person from IT support is checking your request.' :
-            d.status === 'resolved' ? 'The ticket is resolved.' : 'Your ticket is with IT staff. Follow it in the ticket desk.');
-    }
-    async function sendAnswer(){
-        const d = await call('/api/tickets/' + document.getElementById('ticketId').value + '/information', 'POST',
-            {answer: document.getElementById('answer').value});
-        document.getElementById('stateOut').textContent = d.error || 'Answer sent. A person will check it.';
-    }
-    async function feedback(value){let id=document.getElementById('ticketId').value;let d=await call('/api/tickets/'+id+'/feedback','POST',{outcome:value,comment:document.getElementById('feedbackComment').value});
-        document.getElementById('feedbackOut').textContent = d.error || {
-            resolved: 'Thank you. The ticket is resolved.', closed: 'Thank you. The ticket is closed.',
-            handed_to_staff: 'Your ticket is now with IT staff. Follow it in the ticket desk.',
-            kept_in_queue: 'Your answer is saved. The ticket stays with IT staff.'
-        }[d.next_action] + ' Support queue: ' + d.support_queue}
-    async function rebuildArticles(){
-        const output = document.getElementById('indexResult');
-        output.textContent = 'Building index...';
-        const result = await call('/api/articles/rebuild','POST',{});
-        output.textContent = result.error || result.indexed + ' approved demo articles indexed.';
-    }
-    </script></html>
+{% extends 'portal.html' %}
+{% macro status(t) %}
+<span class="pill {{ t.status.split()[0] }}">{{ 'Reply needed' if t.review=='waiting_for_requester' else {'solution_suggested':'Solution suggested','escalated':'In human review'}.get(t.status,t.status|capitalize) }}</span>
+{% endmacro %}
+{% block content %}
+{% if view=='home' %}
+<section class="scene hero">
+<div class="eyebrow">University IT support</div>
+<h1>{{ 'Welcome, ' ~ user.name.split()[0] if user else 'How can we help?' }}</h1>
+<p>{{ 'Submit a request or check your latest updates.' if requester else 'IT help for students and university staff.' }}</p>
+{% if requester %}<a class="btn" href="/?view=new">{{ icon('plus') }}New ticket</a>{% endif %}
+</section>
+{% endif %}
+{% if requester and view in ['home','history'] %}
+{% if view=='home' %}
+{% set completed=rows|selectattr('status','in',['resolved','closed'])|list|length %}
+{% set suggested=rows|selectattr('status','eq','solution_suggested')|list|length %}
+<div class="stats">
+{% for symbol,label,count in [('ticket','Active tickets',rows|length-completed-suggested),('file','Suggested solutions',suggested),('check','Resolved or closed',completed)] %}
+<div class="card"><i>{{ icon(symbol) }}</i><div>{{ label }}<strong>{{ count }}</strong></div></div>
+{% endfor %}</div>
+{% endif %}
+<section class="card tickets">
+<div class="line"><h2>{{ 'Recent tickets' if view=='home' else 'My tickets' }}</h2>
+{% if view=='home' %}<a href="/?view=history">View all {{ icon('arrow') }}</a>
+{% else %}<a href="/?view=new">New ticket {{ icon('plus') }}</a>{% endif %}</div>
+{% if rows and view=='history' %}<input type="search" id="search" placeholder="Find by ticket number, issue or status" aria-label="Search tickets">{% endif %}
+{% for row in (rows[:5] if view=='home' else rows) %}
+<a class="row" href="/?ticket={{ row.id }}"><small>#{{ row.id }}</small><b>{{ row.subject or row.description }}</b>{{ status(row) }}<time datetime="{{ row.created_at }}">{{ row.created_at[:10] }}</time>{{ icon('arrow') }}</a>
+{% endfor %}
+<p id="empty" {% if rows %}hidden{% endif %}>{{ 'No matching tickets. Try a different search.' if rows else 'No tickets yet. Your requests and suggested solutions will appear here.' }}</p>
+</section>
+{% elif view=='missing' %}
+<section class="card"><h1>Ticket unavailable</h1><a href="/?view=history">Return to my tickets</a></section>
+{% elif view=='detail' %}
+{% include 'ticket.html' %}
+{% else %}
+<div class="grid">
+<section class="card" id="request">
+<h2><i>{{ icon('ticket') }}</i>{{ 'New ticket' if requester else 'Submit a request to the helpdesk' }}</h2>
+<form method="post" data-api="{{ '/api/tickets' if requester else '/api/desk/tickets' }}">
+{% if requester %}
+<label>Support option<select id="mode"><option value="smart">Check for a knowledge base solution</option><option value="desk">Send directly to IT staff</option></select></label>
+{% if rows %}<label id="previous">Related ticket (optional)<select name="previous_ticket"><option value="">New issue</option>{% for row in rows %}<option value="{{ row.id }}">#{{ row.id }} · {{ (row.subject or row.description)|truncate(55) }}</option>{% endfor %}</select></label>{% endif %}
+{% endif %}
+<fieldset id="contact" {% if requester %}hidden disabled{% endif %}>
+<div class="pair">
+<label>Full name <em>*</em><input name="name" required placeholder="Your full name" value="{{ user.name if requester else '' }}"></label>
+<label>Email address <em>*</em><input type="email" name="email" required placeholder="you@university.edu" value="{{ user.email if requester else '' }}" {% if requester %}readonly{% endif %}></label>
+</div>
+<label>Subject <small>(optional)</small><input name="subject" placeholder="A short summary of the issue"></label>
+</fieldset>
+<label>Description <em>*</em><textarea name="description" required minlength="15" placeholder="Tell us what happened, when it started and what you’ve tried."></textarea><small>Minimum 15 characters</small></label>
+<details id="extra" {% if requester %}hidden{% endif %}><summary>{{ icon('plus') }}Additional details (optional)</summary>
+<fieldset class="pair" {% if requester %}disabled{% endif %}><label>Department<input name="department"></label><label>Phone<input name="phone" type="tel"></label><label>Device number<input name="device_number"></label></fieldset></details>
+<button>Submit ticket {{ icon('send') }}</button>
+</form>
+<div id="receipt" role="status" hidden></div>
+</section>
+<aside>
+{% if not user %}<section class="card tint"><i>{{ icon('user') }}</i><h3>Already have an account?</h3><p>Sign in to track your tickets, get suggested solutions and reply to IT staff.</p><a href="/login">Sign in {{ icon('arrow') }}</a></section>{% endif %}
+{% if requester %}<section class="card tint"><h3>How suggestions work</h3><p>AI matches your issue to a knowledge base article. Fixed rules can also suggest an article. You can ask a technician to review your ticket.</p></section>{% endif %}
+<section class="card"><h3>{{ icon('lock') }}Privacy notice</h3><p>HelpWise stores your details for IT support and follow-up. Use synthetic data in this demo. Never include passwords.</p></section>
+{% if user and user.role=='manager' %}<section class="card"><h3>Administration</h3><a href="/monitoring">Monitoring dashboard</a><form data-api="/api/articles/rebuild"><button>Rebuild article index</button></form></section>{% endif %}
+</aside></div>
+{% endif %}
+<small class="disclaimer">Knowledge base articles are illustrative demo content. Check official university guidance before acting.</small>
+{% endblock %}
