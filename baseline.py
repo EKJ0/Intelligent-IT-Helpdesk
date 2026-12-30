@@ -65,6 +65,6 @@ def decide(text, articles):
     rule = found[0]
     expected = (rule['article_id'], rule['article_version'], rule['title'])
     if expected not in [(a['id'], a['version'], a['title']) for a in articles]:
-        return human('H4', 'The article is not approved or has changed since the rule was written')
+        return human('H4', 'The article is withdrawn, changed or already failed for this incident')
     return {'action': 'article', 'article_id': rule['article_id'], 'queue': queue,
             'rule': rule['id'], 'reason': 'All conditions of one article rule are met'}

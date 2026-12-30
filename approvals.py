@@ -3,6 +3,7 @@
 Nothing in HelpWise requests or runs these actions automatically.
 """
 from db import connect, now
+import stakes
 from lifecycle import event, get, identifier, require, written_reason
 
 ERASED = '[ERASED]'
@@ -42,7 +43,7 @@ ACTIONS = {'unlock_account': ('Unlock the HelpWise account of the requester', _u
 def request(actor, data):
     """Save a pending request. This never runs the action."""
     action = data.get('action')
-    require(isinstance(action, str) and action in ACTIONS, 'Unknown action')
+    require(isinstance(action, str) and action in ACTIONS and not stakes.automatic(action), 'Unknown action')
     reason = written_reason(data)
     with connect() as db:
         db.execute('BEGIN IMMEDIATE')

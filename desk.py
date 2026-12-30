@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from flask import Blueprint, jsonify, request
 
 import lifecycle as service
-from auth import identity
+from auth import current_account, identity
 from db import connect
 from lifecycle import fields, identifier, require
 
@@ -40,8 +40,9 @@ def me():
 
 @desk.post('/tickets')
 def submit():
+    account = current_account()
     with transaction() as db:
-        return jsonify(service.register(db, payload())), 201
+        return jsonify(service.register(db, payload(), account and account['email'])), 201
 
 
 @desk.get('/tickets')

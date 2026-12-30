@@ -157,11 +157,11 @@ These requirements are not part of the conventional system and do not count towa
 | SR-10 | When a measure crosses its alarm line, switch to the fallback and notify the IT manager. | DFD 8.2 to 8.4, assignment item 9 | None |
 | SR-11 | Switch the AI component on again only with manager approval and measures inside all alarm lines. | DFD 8.6, assignment items 8 and 9 | None |
 | SR-12 | Record AI-related decisions, updates and safety actions in an audit log. | DFD D11, assignment item 10 | None |
-| SR-13 | Save the requester's answer to a recommended article as an input event, and hand the ticket to staff if the article failed or a person is requested. | Assignment item 6, UC-20 | FR-12 |
+| SR-13 | Save the requester's answer to a recommended article as an input event, and hand the ticket to staff if the article failed or a person is requested. Use the answer for the next decision on the same incident, and leave out failed articles until it is solved. | Assignment items 6 and 8, UC-20 | FR-12 |
 | SR-14 | Warn the IT manager when new tickets are spread unevenly over categories or channels. | Assignment item 6 | FR-15 |
 | SR-15 | Keep high-stakes or irreversible actions pending until a second person approves them with a written reason. | Assignment item 7 | None |
 
-[SR-13 and SR-14](08_feedback_and_balance.md) are built and tested in [test_feedback.py](../tests/test_feedback.py) and [test_imbalance.py](../tests/test_imbalance.py).
+[SR-13 and SR-14](08_feedback_and_balance.md) are built and tested in [test_feedback.py](../tests/test_feedback.py) and [test_imbalance.py](../tests/test_imbalance.py). The effect on later decisions is tested in [test_feedback_loop.py](../tests/test_feedback_loop.py).
 
 [SR-01 input acquisition](07_input_acquisition.md) records submission and feedback events with derived counts. [Signal tests](../tests/test_signals.py) cover the inputs and redaction boundary.
 

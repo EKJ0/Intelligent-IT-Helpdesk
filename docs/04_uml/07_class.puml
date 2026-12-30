@@ -192,6 +192,7 @@ class "Signal" as Signal <<smart>> {
   source : text
   event_type : text
   occurred_at : datetime
+  incident_key : text
 }
 class "Feedback" as Feedback <<smart>> {
   id : integer {PK}

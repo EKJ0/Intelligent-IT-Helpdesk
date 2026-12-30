@@ -34,6 +34,7 @@
     <p>Support articles are illustrative demo content. Approval is for this exercise only.
     Check official university guidance before acting on a suggestion.</p>
     <section class="panel"><h2>1. Submit IT incident</h2><textarea id="issue">My university VPN disconnects every five minutes.</textarea>
+    <p><label>Same problem as my earlier ticket (ID, optional) <input type="number" id="previousTicket" min="1"></label></p>
     <p><button onclick="ticket()">Submit ticket</button></p><pre id="ticketOut">Submit a ticket to see a recommendation.</pre></section>
     <section class="panel"><h2>2. Follow up</h2><p>Ticket ID <input type="number" id="ticketId" min="1" value="1">
     <button onclick="check()">Check ticket</button></p><pre id="stateOut" role="status">Some requests are checked by a person first. Look here for the result.</pre>
@@ -71,7 +72,7 @@
         }
         if (result.ticket_id) form.reset();
     };
-    async function ticket(){let d=await call('/api/tickets','POST',{description:document.getElementById('issue').value});document.getElementById('ticketOut').textContent=JSON.stringify(d,null,2);if(d.ticket_id)document.getElementById('ticketId').value=d.ticket_id}
+    async function ticket(){const previous=document.getElementById('previousTicket').value;let d=await call('/api/tickets','POST',{description:document.getElementById('issue').value,...(previous&&{previous_ticket:Number(previous)})});document.getElementById('ticketOut').textContent=JSON.stringify(d,null,2);if(d.ticket_id)document.getElementById('ticketId').value=d.ticket_id}
     async function check(){
         const d = await call('/api/tickets/' + document.getElementById('ticketId').value);
         document.getElementById('stateOut').textContent = d.error || (d.article ? d.article.title + '\n' + d.article.content :

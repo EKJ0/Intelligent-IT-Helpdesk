@@ -1,7 +1,7 @@
 // Review queue for the helpdesk and approval of high-stakes actions for administrators.
 const REASONS = {
     unsafe: 'Unsafe or sensitive', low_confidence: 'Low confidence', contested: 'Contested',
-    spot_check: 'Random spot check', no_recommendation: 'No article found', no_decision: 'No decision was completed'
+    spot_check: 'Random spot check', no_recommendation: 'No article found', human_requested: 'A person was requested', no_decision: 'No decision was completed'
 };
 
 function decisionForm(parent, title, url, fields, done) {
@@ -47,6 +47,7 @@ async function showReview(id) {
         '\nSimilarity of the best model match: ' + (r.similarity === null ? 'none' : r.similarity.toFixed(2) + ' (not a probability)') +
         '\nSuggested by: ' + (r.method || 'nobody'));
     add(panel, 'p', 'Explanation: ' + r.explanation);
+    if (r.failed_articles.length) add(panel, 'p', 'Already failed for this incident: article ' + r.failed_articles.join(', '));
     for (const d of r.decisions) {
         add(panel, 'p', d.created_at + ' · ' + d.reviewer + ' · ' + d.decision.replace('_', ' ') + '\nReason: ' + d.reason +
             (d.question ? '\nQuestion: ' + d.question : '') + (d.answer ? '\nAnswer: ' + d.answer : ''));

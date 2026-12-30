@@ -2,7 +2,7 @@
 from db import connect, now
 from feedback import hand_over
 from lifecycle import identifier, notify, require, written_reason
-from signals import redact
+from signals import redact, ticket_incident
 from smart.policy import set_degraded
 from tickets import show_article
 
@@ -39,13 +39,14 @@ def detail(review_id):
         review = dict(_get(db, review_id))
         del review['demo_owner']
         article = _article(db, review['article_id'])
+        failed = ticket_incident(db, review['ticket_id'])['failed_articles']
         changed = bool(article) and article['version'] != review['article_version']
         return dict(review, reasons=review['reasons'].split(','), article=article,
-                    article_changed=changed or bool(review['article_id'] and not article),
+                    failed_articles=failed, article_changed=changed or bool(review['article_id'] and not article),
                     decisions=[dict(r) for r in db.execute(
                         'SELECT * FROM review_decisions WHERE review_id=? ORDER BY id', (review['id'],))],
                     choices=[dict(r) for r in db.execute(
-                        'SELECT id,title FROM articles WHERE approved=1 ORDER BY id')])
+                        'SELECT id,title FROM articles WHERE approved=1 ORDER BY id') if r['id'] not in failed])
 
 
 def decide(review_id, reviewer, decision, data):

@@ -103,7 +103,7 @@ class SemanticAdapter:
         rows = self._approved()
         return self._bounded(lambda: self._build(rows), deadline)
 
-    def _rank(self, rows, description, deadline):
+    def _rank(self, rows, description, deadline, exclude=()):
         if rows != self._articles:
             self._build(rows)
         if monotonic() >= deadline:
@@ -112,14 +112,18 @@ class SemanticAdapter:
         if self._vectors.shape[1] != len(query):
             raise InvalidEmbedding
         scores = self._vectors @ query
-        best = int(scores.argmax())
+        # Checked after scoring, so the index is the same for every request.
+        best = max((i for i, row in enumerate(rows) if row['id'] not in exclude), key=lambda i: scores[i])
         score = float(scores[best])
         if not isfinite(score) or abs(score) > 1.000001:
             raise InvalidEmbedding
         return rows[best], max(-1., min(1., score))
 
-    def retrieve(self, description: str) -> RetrievalResult:
-        """Rank a redacted description. No probability calibrator is fitted."""
+    def retrieve(self, description: str, exclude=()) -> RetrievalResult:
+        """Rank a redacted description. No probability calibrator is fitted.
+
+        `exclude` holds the IDs of articles that already failed for this incident.
+        """
         start = monotonic()
         deadline = start + self.timeout_seconds
 
@@ -134,7 +138,9 @@ class SemanticAdapter:
             rows = self._approved()
             if not rows:
                 return result('no_match', 'No approved articles.')
-            row, score = self._bounded(lambda: self._rank(rows, description, deadline), deadline)
+            if all(row['id'] in exclude for row in rows):
+                return result('no_match', 'All approved articles already failed.')
+            row, score = self._bounded(lambda: self._rank(rows, description, deadline, exclude), deadline)
             if rows != self._approved():
                 return result('no_match', 'The approved catalog changed during retrieval.')
             if monotonic() >= deadline:

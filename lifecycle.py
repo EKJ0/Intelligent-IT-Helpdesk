@@ -53,7 +53,8 @@ def event(db, ticket_id, author, kind, message, old, new):
         VALUES (?,?,?,?,?,?,?)''', (ticket_id, author, now(), kind, message, old, new)).lastrowid
 
 
-def register(db, data):
+def register(db, data, account=None):
+    """Save a support form. `account` is the email of the signed-in requester, if any."""
     optional = ('department', 'phone', 'subject', 'device_number')
     checks = {'name': text(data.get('name')), 'email': email(data.get('email')),
               'description': text(data.get('description')) and
@@ -70,6 +71,10 @@ def register(db, data):
     # The rule-based baseline only adds a hint. Staff still classify and close the ticket.
     articles = [dict(r) for r in db.execute(
         'SELECT id,version,category,title,content FROM articles WHERE approved=1')]
+    # Only a signed-in owner's feedback counts. Otherwise a stranger could ask about it.
+    if account and account.casefold() == data['email'].casefold():
+        failed = signals.incident(db, account, signals.digest(data['description']))['failed_articles']
+        articles = [a for a in articles if a['id'] not in failed]
     decision = baseline.decide(f"{values['subject'] or ''} {data['description']}", articles)
     article = next((a for a in articles if a['id'] == decision['article_id']), None)
     values.update(support_queue=decision['queue'], baseline_rule=decision['rule'],

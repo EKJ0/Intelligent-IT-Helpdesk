@@ -30,7 +30,7 @@ def test_sr01_secret_formats(example):
 def test_sr01_redaction_and_commit_before_ai(student, retriever, monkeypatch, settings):
     seen = []
 
-    def retrieve(description):
+    def retrieve(description, exclude=()):
         seen.append((description, rows(settings)))
         from smart.adapter import RetrievalResult
         return RetrievalResult(None, None, None, 'Empty catalog', 'stub', 1., 'no_match')
@@ -83,7 +83,7 @@ def test_sr01_feedback_becomes_previous_failure(student, sign_in, known_issue, s
 
 
 def test_sr01_desk_submission_and_missing_inputs(client, student, settings, retriever, monkeypatch):
-    monkeypatch.setattr(retriever, 'retrieve', lambda _: pytest.fail('Unexpected model call'))
+    monkeypatch.setattr(retriever, 'retrieve', lambda *_, **__: pytest.fail('Unexpected model call'))
     form = dict(email='sam@example.test', name='Sam', subject='password: demo987')
     for invalid in (None, '', 42, '   ', 'too short'):
         data = {'description': invalid}

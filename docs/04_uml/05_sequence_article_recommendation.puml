@@ -17,8 +17,10 @@ participant "AI model\n(all-MiniLM-L6-v2)" as M #E5E7EB
 R -> W : submit valid request
 W -> D1 : save ticket (status open)
 W -> Q : add waiting review
-W -> P : recommend(subject, description)
-P -> K : read approved articles
+W -> K : read earlier feedback\non the same incident
+K --> W : failed articles, person requested
+W -> P : decide(description, earlier feedback)
+P -> K : read approved articles\nwithout the failed ones
 alt AI on and model answers within the time limit
   P -> M : ticket and article texts
   M --> P : similarity scores

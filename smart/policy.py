@@ -27,10 +27,10 @@ def set_degraded(flag):
                      ('1' if flag else '0',))
 
 
-def ask_model(retriever, description):
+def ask_model(retriever, description, exclude=()):
     """Return (result, None), or (None, explanation) if there is no usable answer."""
     try:
-        result = retriever.retrieve(description)
+        result = retriever.retrieve(description, exclude=exclude)
         if not isinstance(result, RetrievalResult):
             raise ValueError('Unexpected adapter response')
         if result.error_status:
@@ -47,12 +47,18 @@ def ask_model(retriever, description):
         return None, 'AI unavailable.'
 
 
-def decide(retriever, description, threshold, previous_failures=0, spot_check_rate=0):
-    """Show a safe and certain article, or hold it back for human review."""
+def decide(retriever, description, threshold, incident=None, spot_check_rate=0):
+    """Show a safe and certain article, or hold it back for human review.
+
+    `incident` is the earlier feedback on the same incident, see signals.incident.
+    Failed articles are left out, and any earlier failure or wish for a person needs a review.
+    """
+    incident = incident or dict(failed_articles=[], human_requested=False, failures=0)
+    failed = incident['failed_articles']
     if degraded():
         return manual_handoff('AI degraded; human routing active')
-    result, problem = ask_model(retriever, description)
-    rows = approved_articles()
+    result, problem = ask_model(retriever, description, failed)
+    rows = [r for r in approved_articles() if r['id'] not in failed]
     rules = baseline.decide(description, rows)
     by_rule = next((r for r in rows if r['id'] == rules['article_id']), None)
     by_model = result and next((r for r in rows if (r['id'], r['version']) ==
@@ -74,8 +80,10 @@ def decide(retriever, description, threshold, previous_failures=0, spot_check_ra
         reasons.append('unsafe')
     if result and not certain:
         reasons.append('low_confidence')
-    if rules['rule'] == 'S7' or previous_failures or (certain and by_rule and by_rule['id'] != by_model['id']):
+    if rules['rule'] == 'S7' or incident['failures'] or (certain and by_rule and by_rule['id'] != by_model['id']):
         reasons.append('contested')
+    if incident['human_requested']:
+        reasons.append('human_requested')
     if not article:
         reasons.append('no_recommendation')
     if not reasons and random.random() < spot_check_rate:
@@ -85,7 +93,8 @@ def decide(retriever, description, threshold, previous_failures=0, spot_check_ra
                   f'limit {threshold:.2f}.' if result else f'Model: {problem}')
     explanation = (f"{model_text} Rules: {rules['rule']}, {rules['reason']}"
                    f"{' (article %d)' % by_rule['id'] if by_rule else ''}. "
-                   f'Earlier failed solutions for the same text: {previous_failures}.')
+                   f"Earlier failed solutions for this incident: {incident['failures']}. "
+                   f"Excluded articles: {', '.join(map(str, failed)) or 'none'}.")
     similarity = result.raw_similarity if result else None
     if not reasons:
         return {'status': 'solution_suggested', 'article_id': article['id'],

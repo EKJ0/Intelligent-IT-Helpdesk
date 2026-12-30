@@ -1,6 +1,7 @@
 """Conventional ticket service. It owns all ticket changes and never loads the model."""
 import baseline
 import signals
+import stakes
 from db import connect, now
 
 MIN_DESCRIPTION_LENGTH = 15
@@ -22,33 +23,48 @@ def validate_description(value):
     return description
 
 
-def create_ticket(description, owner):
-    """Commit a recoverable ticket and trigger before the slow model call."""
+def create_ticket(description, owner, previous_ticket=None):
+    """Commit a recoverable ticket and trigger before the slow model call.
+
+    `previous_ticket` is the ID of an own ticket about the same incident.
+    """
     description = signals.redact(validate_description(description))
     # Only a queue name for staff and monitoring. The AI does not see it.
     queue = baseline.decide(description, [])['queue']
     with connect() as conn:
         conn.execute('BEGIN IMMEDIATE')
+        previous = None
+        if previous_ticket is not None:
+            if type(previous_ticket) is int and 0 < previous_ticket < 2**63:
+                previous = conn.execute("""SELECT * FROM tickets WHERE id=?
+                    AND coalesce(requester_email,demo_owner)=? COLLATE NOCASE""",
+                    (previous_ticket, owner)).fetchone()
+            if not previous:
+                raise TicketError('The earlier ticket was not found', 404)
         tid = conn.execute("""
             INSERT INTO tickets(description,status,demo_owner,support_queue,created_at)
             VALUES (?,'escalated',?,?,?)
         """, (description, owner, queue, now())).lastrowid
-        safe_text = signals.record(conn, tid)
+        safe_text = signals.record(conn, tid, follow_up_of=previous)
         # The ticket waits for a person from the start, so an error cannot skip the review.
         conn.execute("""INSERT INTO reviews(ticket_id,reasons,explanation,created_at)
             VALUES (?,'no_decision','No decision was completed for this ticket.',?)""", (tid, now()))
     return tid, safe_text
 
 
-def previous_failures(ticket_id):
-    """Earlier failed solutions of this requester for the same text."""
+def incident_state(ticket_id):
+    """Earlier feedback on the same incident. It is an input for the next decision."""
     with connect() as conn:
-        return conn.execute("""SELECT previous_failed_solutions FROM signals
-            WHERE ticket_id=? AND event_type='ticket_submitted'""", (ticket_id,)).fetchone()[0]
+        return signals.ticket_incident(conn, ticket_id)
 
 
 def show_article(conn, ticket_id, article, method, similarity):
-    """Show an approved article to the requester and record exactly what was shown."""
+    """Show an approved article to the requester and record exactly what was shown.
+
+    An article that failed is refused until the incident is solved, also for a reviewer.
+    """
+    if article['id'] in signals.ticket_incident(conn, ticket_id)['failed_articles']:
+        raise TicketError('This article already failed for the same unresolved incident', 409)
     conn.execute("""UPDATE tickets SET category_id=(SELECT id FROM categories WHERE name=?),
                     status='solution_suggested',article_id=?,similarity=? WHERE id=?""",
                  (article['category'], article['id'], similarity, ticket_id))
@@ -79,6 +95,11 @@ def apply_decision(ticket_id, decision):
                                (decision['article_id'],)).fetchone()
         if not article or article['version'] != decision['article_version']:
             return None  # Withdrawn or changed. The ticket stays in the review queue.
+        # Check again here, so a mistake in the decision engine cannot show a risky article.
+        action = 'show_low_risk_article' if baseline.is_low_risk(article) else 'show_other_article'
+        if (not stakes.automatic(action) or article['id'] in
+                signals.ticket_incident(conn, ticket_id)['failed_articles']):
+            return None
         conn.execute('DELETE FROM reviews WHERE ticket_id=?', (ticket_id,))
         show_article(conn, ticket_id, article, decision['method'], decision['similarity'])
     return dict(article, approved=bool(article['approved']), demo=bool(article['demo']))

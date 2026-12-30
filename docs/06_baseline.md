@@ -30,7 +30,7 @@ The text is subject plus request. The [input acquisition step](07_input_acquisit
 | H1 | No known topic | General IT support |
 | H2 | More than one topic | General IT support |
 | H3 | None or more than one of the article rules matches | Topic queue |
-| H4 | The article is not approved, or its version or title differs from the rule | Topic queue |
+| H4 | The article is not approved, or its version or title differs from the rule, or it already failed for this [incident](08_feedback_and_balance.md#closed-feedback-loop) | Topic queue |
 | A1 to A17 | Exactly one article rule matches | Article, with the topic queue |
 
 The topic queues are VPN, Network, Email, Moodle, Microsoft Teams, Printer and Software. If a text has no topic or several topics, the topic queue is General IT support.

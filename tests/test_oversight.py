@@ -25,7 +25,7 @@ def answer(article_id=1, score=0.95, error=None):
 def model(retriever, monkeypatch):
     """Set the next model answers."""
     def use(*args, **kwargs):
-        monkeypatch.setattr(retriever, 'retrieve', lambda _: answer(*args, **kwargs))
+        monkeypatch.setattr(retriever, 'retrieve', lambda *_, **__: answer(*args, **kwargs))
     use()
     return use
 
@@ -92,7 +92,7 @@ def test_score_at_the_limit_is_certain(ask, agent, model):
 def test_earlier_failure_makes_the_next_suggestion_contested(ask, agent, student, model):
     first = ask()
     student.post(f"/api/tickets/{first['ticket_id']}/feedback", json={'outcome': 'failed'})
-    assert held(agent, ask())['reasons'] == ['contested']
+    assert 'contested' in held(agent, ask())['reasons']
 
 
 def test_spot_check_holds_a_certain_article(ask, agent, app, model, monkeypatch):

@@ -14,7 +14,36 @@ A signed-in requester can give one answer to a recommended article. It works for
 
 **Handover.** The AI demo ticket becomes a normal open ticket. It appears in the triage list of the helpdesk with a support queue, the shown article and the comment. The category that came from the article is removed, so staff classify it. The requester gets a notice and can follow the ticket in the desk. Before this change, a failed article only changed a status that staff could not see.
 
-No second article is suggested automatically, and the answer does not change the model or its threshold. If the requester sends the same text again, a person [reviews](09_human_oversight.md) the suggestion first.
+No second article is suggested automatically, and the answer does not change the model or its threshold. It does change the next decision, as described [below](#closed-feedback-loop).
+
+### Closed feedback loop
+
+An **incident** is a problem of one person. Tickets belong to the same incident if the text is the same, ignoring case and spaces, or if the requester enters the ID of an own earlier ticket. Before each decision, `incident` in [signals.py](../signals.py) reads the stored answers:
+
+| Input from earlier answers | Effect on the next decision |
+| --- | --- |
+| Articles that failed since the incident was last solved | Model and rules leave them out. A reviewer cannot release them either (HTTP 409). |
+| Any earlier failure, also of a technician's solution | Reason `contested`, so a person checks the suggestion |
+| A person was requested and the incident is not solved | Reason `human_requested`, so a person checks the suggestion |
+| `helpful` or `solved` | Ends the incident. Nothing is excluded any more, but earlier failures still lead to a review. |
+
+Each step changes stored data. A shown article sets the ticket status to `solution_suggested` and adds a recommendation. A held suggestion keeps the status `escalated` and fills the waiting review. The answer then sets the status to resolved, closed or open.
+
+The support form also leaves out failed articles, but only if the signed-in person owns the email address. A visitor could otherwise find out something about earlier tickets.
+
+`python -m scripts.feedback_cycles` runs [five connected cycles](../scripts/feedback_cycles.py) with the real routes:
+
+| Cycle | Input | Decision | Feedback |
+| --- | --- | --- | --- |
+| 1 | Nothing | Article 1 is shown | It worked, ticket resolved |
+| 2 | Incident solved | Article 1 is shown again | It failed, ticket goes to staff |
+| 3 | Article 1 excluded | Another article is held, and the helpdesk releases it | It failed, ticket goes to staff |
+| 4 | Both articles excluded | Held, and the helpdesk passes it to a technician | The technician's solution worked, ticket closed |
+| 5 | Nothing excluded, two failures | Article 1 is held for a person | Person requested, ticket goes to staff |
+
+The script stops with an error if a decision ignored earlier feedback. The tests are in [test_feedback_loop.py](../tests/test_feedback_loop.py).
+
+**Limits.** A reworded text without the earlier ticket ID counts as a new incident. Solving one ticket ends the incident for later decisions, but other tickets about it stay open until staff close them.
 
 ### What is stored
 

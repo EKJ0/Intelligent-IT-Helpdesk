@@ -18,7 +18,8 @@ The model and the [rule-based baseline](06_baseline.md) both check the text. If 
 | --- | --- |
 | `unsafe` | A stop rule S1 to S6 matches (for example security, passwords, data loss or danger), or this version of the article is not on the low-risk list of the baseline |
 | `low_confidence` | The similarity is below the threshold of 0.70. This also applies if a rule names an article. |
-| `contested` | Model and rules name different articles, the usual steps were already tried (S7), or an article already failed for the same requester and text |
+| `contested` | Model and rules name different articles, the usual steps were already tried (S7), or a solution already failed for the same [incident](08_feedback_and_balance.md#closed-feedback-loop) |
+| `human_requested` | The requester asked for a person, and the incident is not solved |
 | `no_recommendation` | Neither the model nor the rules name an article, or the AI is switched off |
 | `spot_check` | Random selection of suggestions without any other reason. The default share is 10%, set with `HELPWISE_SPOT_CHECK_RATE`. |
 | `no_decision` | The program stopped before a decision was saved |
@@ -38,12 +39,14 @@ The helpdesk role sees the request, the suggested article, similarity, explanati
 | Decision | Result |
 | --- | --- |
 | Approve | The article is shown to the requester. This is refused if the article was changed or withdrawn in the meantime. |
-| Override | Another approved article is shown, or the ticket goes to the staff desk without an article |
+| Override | Another approved article is shown, unless it already failed for this incident, or the ticket goes to the staff desk without an article |
 | Request information | The requester gets a question. After the answer, the ticket waits for the reviewer again. |
 
 A second decision on a finished review is rejected. The requester can ask for a person at any time, which ends the review and moves the ticket to the staff desk.
 
 ## High-stakes actions (SR-15)
+
+The [grid in the README](../README.md#stakes-and-reversibility) places all actions by stakes and reversibility. These two are high-stakes and hard to reverse:
 
 | Action | Why it needs approval |
 | --- | --- |

@@ -46,11 +46,12 @@ def submit(ticket_id, owner, data):
                       VALUES (?,?,?,?,?,?)''',
                    (ticket_id, recommendation and recommendation['id'], signal_id, outcome, comment, action))
         db.execute('UPDATE tickets SET feedback=?,status=? WHERE id=?', (outcome, status, ticket_id))
-        if action == 'closed':
+        if outcome == 'helpful':
             title = db.execute('SELECT title FROM articles WHERE id=?', (ticket['article_id'],)).fetchone()
             db.execute('UPDATE tickets SET solution_steps=?,resolved_at=? WHERE id=?',
                        (f"Article {ticket['article_id']}: {title['title'] if title else ''}", now(), ticket_id))
-            notify(db, ticket_id, owner, 'Closed')
+            if action == 'closed':
+                notify(db, ticket_id, owner, 'Closed')
         elif action == 'handed_to_staff':
             hand_over(db, ticket, owner, text)
     return dict(ticket_id=ticket_id, feedback=outcome, status=status, next_action=action,

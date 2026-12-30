@@ -102,16 +102,17 @@ def health():
 
 def create_ticket():
     data = payload()
-    if set(data) - {'description'}:
+    if set(data) - {'description', 'previous_ticket'}:
         return submit()
     _, owner = identity('requester')
-    ticket_id, description = tickets.create_ticket(data.get('description'), owner)
+    ticket_id, description = tickets.create_ticket(data.get('description'), owner,
+                                                   data.get('previous_ticket'))
     if not description.replace(MASK, '').strip():
         decision = manual_handoff('No issue text remains after redaction.')
     else:
         decision = policy.decide(current_app.extensions['retriever'], description,
                                  current_app.config['SIMILARITY_THRESHOLD'],
-                                 tickets.previous_failures(ticket_id),
+                                 tickets.incident_state(ticket_id),
                                  current_app.config['SPOT_CHECK_RATE'])
     article = tickets.apply_decision(ticket_id, decision)
     if decision['status'] == 'solution_suggested' and not article:

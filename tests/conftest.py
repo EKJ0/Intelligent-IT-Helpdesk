@@ -1,28 +1,14 @@
 """Every test gets its own temporary database and a small stand-in for the model."""
-import re
-import zlib
-
-import numpy as np
 import pytest
 
 from app import create_app
 from auth import save_account
 from config import Settings
+from scripts.stand_in_model import WordCountModel
 from smart.retrieval import Retriever
 
 
 PASSWORD = 'synthetic-test-password'
-
-
-class WordCountModel:
-    """Stand-in for the pretrained model: texts with the same words are similar."""
-
-    def encode(self, texts, normalize_embeddings=True):
-        vectors = np.zeros((len(texts), 4096))
-        for row, text in enumerate(texts):
-            for word in re.findall('[a-z]+', text.lower()):
-                vectors[row, zlib.crc32(word.encode()) % 4096] += 1
-        return vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
 
 
 @pytest.fixture

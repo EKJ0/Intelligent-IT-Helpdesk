@@ -36,11 +36,51 @@ def redact(value):
     return _INLINE.sub(MASK, _LABEL.sub(MASK, value))
 
 
-def record(db, ticket_id, *, history_id=None, outcome=None):
+def digest(description):
+    """Same text, ignoring case and spaces, gives the same incident key."""
+    return hashlib.sha256(' '.join(redact(description).casefold().split()).encode()).hexdigest()
+
+
+def incident_key(db, ticket):
+    """The key saved at submission, so a follow-up ticket stays in its incident."""
+    row = db.execute("""SELECT incident_key FROM signals
+        WHERE ticket_id=? AND event_type='ticket_submitted'""", (ticket['id'],)).fetchone()
+    return row[0] if row else digest(ticket['description'])
+
+
+def incident(db, owner, key):
+    """What earlier feedback of this person says about an incident.
+
+    A solution that worked ends the incident. After that, no article is excluded any more,
+    but `failures` still counts everything that failed before.
+    """
+    state = dict(failed_articles=[], human_requested=False, failures=0)
+    for row in db.execute("""SELECT s.event_type,s.article_id FROM signals s JOIN tickets t ON t.id=s.ticket_id
+            WHERE s.incident_key=? AND coalesce(t.requester_email,t.demo_owner)=? COLLATE NOCASE
+            ORDER BY s.id""", (key, owner)):
+        if row['event_type'] == 'solution_helpful':
+            state.update(failed_articles=[], human_requested=False)
+        elif row['event_type'] == 'human_requested':
+            state['human_requested'] = True
+        elif row['event_type'] == 'solution_failed':
+            state['failures'] += 1
+            if row['article_id'] and row['article_id'] not in state['failed_articles']:
+                state['failed_articles'].append(row['article_id'])
+    return state
+
+
+def ticket_incident(db, ticket_id):
+    """The incident state of a saved ticket."""
+    ticket = db.execute('SELECT * FROM tickets WHERE id=?', (ticket_id,)).fetchone()
+    return incident(db, ticket['requester_email'] or ticket['demo_owner'], incident_key(db, ticket))
+
+
+def record(db, ticket_id, *, history_id=None, outcome=None, follow_up_of=None):
     """Append one observed event in the transaction that accepted it.
 
     Source and ownership come from the stored ticket, never from client metadata.
     Only the sanitized description is returned for retrieval.
+    `follow_up_of` is an earlier ticket of the same person about the same incident.
     """
     ticket = db.execute('SELECT * FROM tickets WHERE id=?', (ticket_id,)).fetchone()
     desk = ticket['requester_email'] is not None
@@ -49,8 +89,7 @@ def record(db, ticket_id, *, history_id=None, outcome=None):
     description = redact(ticket['description']).strip()
     if not owner or not description:
         raise ValueError('A signal requires an owner and description')
-    normalized = ' '.join(description.casefold().split())
-    key = hashlib.sha256(normalized.encode()).hexdigest()
+    key = incident_key(db, follow_up_of or ticket)
     repeats, failures = db.execute("""
         SELECT count(CASE WHEN s.event_type='ticket_submitted' AND s.ticket_id<>?
                           THEN 1 END),

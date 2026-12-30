@@ -116,6 +116,34 @@ The AI demo shows an article directly only if the suggestion is certain and low-
 
 Unlocking a HelpWise account and erasing the text of a ticket need a request by a technician and the approval of an administrator. Details are in [docs/09_human_oversight.md](docs/09_human_oversight.md).
 
+### Stakes and reversibility
+
+| | **Easy to reverse** | **Hard to reverse** |
+| --- | --- | --- |
+| **Low stakes** | *Automatic:* Show a certain, low-risk article. Hold a suggestion for review. Hand a ticket over to staff. | *The requester decides:* Close a ticket |
+| **High stakes** | *A person with the right role decides:* Show an uncertain or sensitive article (helpdesk, written reason). Switch the AI on again (administrator). | *Two people:* a technician requests, an administrator approves with a written reason. Unlock a HelpWise account. Erase the text of a ticket. |
+
+The grid is stored in [stakes.py](stakes.py). Only actions in the first cell run automatically, and an unknown action never does. An article is checked again just before it is shown, so a mistake in the decision engine cannot release a sensitive one. The last cell is enforced by [approvals.py](approvals.py) and by rules in the database. The placement of each action is a team judgement. Unlocking counts as hard to reverse because access that was used in the meantime cannot be taken back.
+
+## Closed feedback loop
+
+The answer to one suggestion is an input for the next decision on the same incident:
+
+| Earlier answer | Next decision |
+| --- | --- |
+| Solution worked | The incident is solved, and all articles are available again |
+| Solution failed | The article is left out until the incident is solved, and a person checks the next suggestion |
+| Person requested | A person checks the next suggestion |
+
+Five connected cycles show this with synthetic data and a temporary database:
+
+```bash
+python -m scripts.feedback_cycles                # offline, always the same result
+python -m scripts.feedback_cycles --real-model   # with the pretrained model
+```
+
+The offline run replaces the model with a word count, so it shows the program logic and not the quality of the AI. Details are in [docs/08_feedback_and_balance.md](docs/08_feedback_and_balance.md#closed-feedback-loop).
+
 ## Solution feedback and balance of new tickets
 
 A signed-in requester can say that a recommended article worked, that it failed, or that a person is needed. In the last two cases the ticket goes to, or stays in, the staff queue. Each ticket accepts one answer.
@@ -138,6 +166,8 @@ The structure follows the [smart architecture](docs/05_smart_architecture.md).
 | `feedback.py` | Answers to recommended articles and the next action |
 | `oversight.py`, `static/oversight.js` | Routes and page parts for reviews and approvals |
 | `approvals.py` | High-stakes actions that wait for a second person |
+| `stakes.py` | Grid of stakes and reversibility, decides which actions may run automatically |
+| `scripts/` | Reproducible feedback cycles and the stand-in for the model |
 | `desk.py`, `lifecycle.py` | Desk API, reference data and conventional lifecycle decisions |
 | `templates/desk.html`, `static/desk.js` | Role-specific ticket workspace |
 | `smart/adapter.py`, `smart/retrieval.py` | Pretrained semantic adapter and approved SQLite catalog |
@@ -208,7 +238,7 @@ All endpoints except `/health` need sign-in: the ticket endpoints as student or 
 
 | Endpoint | Purpose |
 | --- | --- |
-| `POST /api/tickets` with `{"description": "..."}` | Suggest an article or send the ticket to human review (`"review": "pending"`) |
+| `POST /api/tickets` with `{"description": "..."}` | Suggest an article or send the ticket to human review (`"review": "pending"`). Optional `previous_ticket` with the ID of an own ticket about the same incident. |
 | `GET /api/tickets/<id>` | State of an own AI ticket with a question or the released article |
 | `POST /api/tickets/<id>/information` with `{"answer": "..."}` | Answer a question of the reviewer |
 | `GET /api/reviews`, `GET /api/reviews/<id>` | Open reviews (`?status=closed` for finished ones) or one review with all details |
@@ -228,6 +258,6 @@ All endpoints except `/health` need sign-in: the ticket endpoints as student or 
 2. Accounts are local and there is no university SSO. The development server uses HTTP, so keep it on `127.0.0.1`.
 3. A similarity of 0.70 is not a 70% chance of being correct. The threshold has not been validated.
 4. Conventional classification uses staff decisions. Demo tickets use the matched article category when available and otherwise remain unclassified.
-5. Feedback is stored, but the system does not learn from it yet.
+5. Feedback changes the next decision on the same incident of the same person. It does not change the model, the threshold or suggestions for others.
 6. AI demo tickets wait in the review queue and reach the staff ticket list only when a reviewer or the requester asks for it. The full form always reaches the ticket list.
 7. Do not enter passwords or real personal data.

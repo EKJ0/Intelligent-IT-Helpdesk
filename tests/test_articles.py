@@ -42,7 +42,7 @@ def test_sr05_withdrawal_without_restarting(app, student, known_issue):
 
 
 def test_sr05_final_approval_check(app, student, retriever, known_issue, monkeypatch):
-    def stale_match(description):
+    def stale_match(description, exclude=()):
         with connect() as db:
             db.execute('UPDATE articles SET approved=0 WHERE id=1')
         from smart.adapter import RetrievalResult
