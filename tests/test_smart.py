@@ -1,27 +1,9 @@
-"""Retrieval, safe degradation, demo monitoring and recovery."""
+"""Retrieval with approved articles and the real model. Alarms and recovery: test_alarms.py."""
 import pytest
 
 from config import Settings
 from db import connect
 from smart.retrieval import Retriever
-
-
-def test_demo_switches_ai_off_and_recovery_switches_it_on(student, manager, known_issue):
-    assert manager.post('/api/demo/evaluate').json['evaluation_periods'] == 1
-    assert manager.get('/health').json['ai_recommendations_enabled'] is False
-    data = manager.get('/api/dashboard').json
-    assert data['evaluations'][0]['alarms'] == ['fpr']
-    assert len(data['alerts']) == 1
-
-    ticket = student.post('/api/tickets', json={'description': known_issue}).json
-    assert ticket['status'] == 'escalated'
-    assert ticket['similarity'] is None
-    assert ticket['notice'] == 'AI degraded; human routing active'
-
-    manager.post('/api/demo/recover')
-    assert all(a['acknowledged'] for a in manager.get('/api/dashboard').json['alerts'])
-    ticket = student.post('/api/tickets', json={'description': known_issue}).json
-    assert ticket['status'] == 'solution_suggested'
 
 
 def test_only_approved_articles_are_retrieved(app, retriever, known_issue):

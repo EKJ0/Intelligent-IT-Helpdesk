@@ -49,17 +49,8 @@
     <p>Rebuild from approved articles in the local database. This does not approve drafts.</p>
     <button onclick="rebuildArticles()">Rebuild article index</button>
     <p id="indexResult" role="status"></p></section>
-    <section class="panel"><h2>Monitoring dashboard</h2>
-    <button onclick="dashboard()">Refresh dashboard</button>
-    <button onclick="recordCycle('/api/monitoring/cycles')">Measure recent tickets</button>
-    <button onclick="recordCycle('/api/demo/evaluate')">Replay held-out benchmark</button>
-    <p>Either action can pause AI suggestions if a limit is crossed. Ticket cycles cover the latest 46 decisions.</p>
-    <p id="cycleStatus" role="status"></p>
-    <div style="overflow:auto"><table><caption>Latest cycles · — means insufficient data</caption>
-    <thead><tr><th>Cycle</th><th>FPR</th><th>Recall</th><th>ECE</th><th>Escalation</th><th>PSI</th><th>p95 ms</th></tr></thead>
-    <tbody id="cycleRows"></tbody></table></div>
-    <button onclick="recover()">Admin: acknowledge and recover (demo)</button><h3>Balance of incoming tickets</h3><pre id="balanceOut" role="status"></pre>
-    <h3>All monitoring data</h3><pre id="dashOut"></pre></section>
+    <section class="panel"><h2>AI monitoring</h2>
+    <p><a href="/monitoring">Open the monitoring dashboard</a> for charts, alerts and recovery.</p></section>
     {% endif %}
     <script src="/static/session.js"></script>
     <script>
@@ -104,41 +95,4 @@
         const result = await call('/api/articles/rebuild','POST',{});
         output.textContent = result.error || result.indexed + ' approved demo articles indexed.';
     }
-    async function dashboard(){
-        const data = await call('/api/dashboard');
-        document.getElementById('dashOut').textContent = JSON.stringify(data, null, 2);
-        if (data.error) return;
-        document.getElementById('cycleStatus').textContent = data.degraded ?
-            'AI paused pending manager review.' : 'AI suggestions enabled.';
-        const rows = document.getElementById('cycleRows');
-        rows.replaceChildren();
-        for (const cycle of data.evaluations.slice(-10).reverse()) {
-            const tr = rows.insertRow();
-            tr.insertCell().textContent = '#' + cycle.id + ' ' + cycle.source;
-            for (const key of ['fpr','recall','ece','escalation_rate','psi','p95_ms']) {
-                const value = cycle.metrics[key];
-                const cell = tr.insertCell();
-                cell.title = 'Sample size ' + cycle.samples[key] + ', limit ' + cycle.limits[key];
-                if (value === null) { cell.textContent = '—'; continue; }
-                const bar = document.createElement('meter');
-                bar.max = key === 'p95_ms' || key === 'psi' ? Math.max(1, cycle.limits[key] * 2, value) : 1;
-                bar.value = value;
-                cell.append(bar, document.createElement('br'), value.toFixed(3),
-                            cycle.alarms.includes(key) ? ' ⚠ alarm' : '');
-            }
-        }
-        const b = data.input_balance;
-        document.getElementById('balanceOut').textContent = ['category', 'channel'].map(name => {
-            const flags = b[name].flags.map(f => f.group + ' ' + f.type.replace('_', ' ')).join(', ');
-            return name + ': ' + b[name].status.replaceAll('_', ' ') + ' (' + b[name].sample_size + ' tickets, minimum ' +
-                b.min_sample + ')' + (flags ? '\n  Flags: ' + flags : '');
-        }).join('\n') + '\nLast ' + b.window_days + ' days. Reference: ' + b.reference;
-    }
-    async function recordCycle(path){
-        const result = await call(path,'POST',{});
-        if (result.error) document.getElementById('cycleStatus').textContent = result.error;
-        else await dashboard();
-    }
-    async function recover(){await recordCycle('/api/demo/recover')}
-    if (document.getElementById('dashOut')) dashboard();
     </script></html>

@@ -17,7 +17,7 @@ The [Flask prototype](../app.py) implements a narrower, reactive version of this
 | `rebuild_index`, `retrieve` | Encode approved article category, title and content with all-MiniLM-L6-v2. Rank by dot product against the normalised description embedding. | Keep semantic article retrieval. Use separately labelled examples for category suggestions. |
 | `create_ticket`, `decide`, `degraded` | A best match scoring at least 0.70 yields `solution_suggested`. A weak or missing match, disabled model or retrieval exception yields `escalated`. Category is fixed to VPN. | Save the open ticket first, enforce a time limit and provide manual handling with optional keyword hints. |
 | `feedback.submit` | Helpful feedback sets `resolved`. Failed feedback or a request for a person hands the ticket to the staff desk. No answer changes the model or index. | Separate article feedback from confirmation of closure. Review corrections and reopened cases before changing examples or thresholds. |
-| `evaluate_demo`, `evaluate_tickets`, `recover_demo` | [Measured cycles](10_monitoring.md) check recorded benchmark predictions and recent ticket outcomes separately. Recovery resets a flag without validating performance. | Require passing checks plus administrator approval for recovery. |
+| `evaluate_demo`, `evaluate_tickets`, `recover` | [Measured cycles](10_monitoring.md) check recorded benchmark predictions and recent ticket outcomes separately. An alarm pauses the AI. Recovery needs an administrator and passed checks. | Schedule the cycles. |
 
 A keyword-only agent can miss paraphrases. Retrieval alone always ranks an available candidate, even for an unrelated request. Rules let the system abstain. The proposed agent uses ticket state, outcomes and service health to choose its next action. It needs no general-purpose planner or autonomous model retraining. The current threshold is illustrative and a cosine similarity of 0.70 does not mean 70% probability of success.
 
@@ -111,6 +111,7 @@ All listed modules exist, but most contain only the prototype functions so far. 
 | `smart/imbalance.py`, `input_reference.json` | Check whether new tickets are spread unevenly over categories and channels. | SR-14, UC-21 |
 | `smart/fallback.py` | Supply deterministic keyword hints or an explicit manual handoff without loading the model. Today it holds the manual handoff. `smart/policy.py` uses the rules of `baseline.py` directly. | SR-03, UC-18 |
 | `smart/review.py` | Record human decisions and completed reviews. Prepare example or threshold changes, record approvals and apply only authorised changes after evaluation. Today the review queue for articles exists. | SR-04, SR-07, SR-08, SR-11, UC-19, D7, D8, D11 |
+| `smart/alerts.py`, `smart/recovery.py` | Keep the alert inbox. Run the checks before the AI is switched on again. | SR-10, SR-11, UC-22, UC-23 |
 | `approvals.py`, `oversight.py`, `stakes.py` | Say which actions may run automatically. Keep high-stakes actions pending until a second person approves them. Provide the routes for reviews and approvals. | SR-04, SR-15, UC-19, UC-25 |
 | `smart/monitoring.py` | Compute cycle measures, check imbalance, evaluate alarm rules and supply dashboard data. Reuse the rule-checking approach of `metric_alarms`. Keep demo values outside evaluation. | SR-06, SR-09, SR-10, UC-21, D9 |
 

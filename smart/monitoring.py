@@ -7,6 +7,7 @@ from flask import current_app
 
 from config import ROOT
 from db import connect, now
+from smart import alerts
 from smart.measures import calculate, histogram, metric_alarms
 
 WINDOW = 46
@@ -27,8 +28,10 @@ def replay(data):
 
 
 def recent(conn):
+    """Newest decisions. After a recovery, decisions from before it do not count again."""
     rows = conn.execute("""SELECT p.*, f.outcome, f.next_action FROM prediction_log p
         LEFT JOIN feedback f ON p.ticket_id=f.ticket_id
+        WHERE p.created_at > coalesce((SELECT max(created_at) FROM recoveries WHERE approved=1),'')
         ORDER BY p.ticket_id DESC LIMIT ?""", (WINDOW,))
     for record in rows:
         row = dict(record)
@@ -37,11 +40,29 @@ def recent(conn):
         yield row
 
 
-def run_cycle(source):
+def evidence():
     raw = (ROOT / 'evaluation/results.json').read_bytes()
-    data = json.loads(raw)
+    return json.loads(raw), hashlib.sha256(raw).hexdigest()
+
+
+def save_cycle(conn, source, rows, context):
+    """Calculate and store one cycle in the caller's transaction."""
+    data, digest = evidence()
     reference = histogram(r['similarity'] for r in data['calibration_predictions'])
     limits = current_app.config['MONITOR_LIMITS']
+    report = calculate(rows, reference)
+    alarms = metric_alarms(report['metrics'], limits)
+    report.update(limits=limits, alarms=alarms, context=context, benchmark_sha256=digest)
+    timestamp = now()
+    cycle = conn.execute("""INSERT INTO monitoring_cycles(created_at,source,report,alarm)
+        VALUES (?,?,?,?)""", (timestamp, source, json.dumps(report, allow_nan=False),
+                               int(bool(alarms)))).lastrowid
+    return dict(id=cycle, created_at=timestamp, source=source, alarm=int(bool(alarms)), **report)
+
+
+def run_cycle(source):
+    """Measure one cycle. An alarm pauses the AI and writes the alerts in the same transaction."""
+    data, _ = evidence()
     with connect() as conn:
         conn.execute('BEGIN IMMEDIATE')
         if source == 'benchmark':
@@ -55,19 +76,11 @@ def run_cycle(source):
                            models=dict(Counter(r['model_version'] or 'unavailable' for r in rows)))
         else:
             raise ValueError('Unknown monitoring source')
-        report = calculate(rows, reference)
-        alarms = metric_alarms(report['metrics'], limits)
-        report.update(limits=limits, alarms=alarms, context=context,
-                      benchmark_sha256=hashlib.sha256(raw).hexdigest())
-        timestamp = now()
-        cycle = conn.execute("""INSERT INTO monitoring_cycles(created_at,source,report,alarm)
-            VALUES (?,?,?,?)""", (timestamp, source, json.dumps(report, allow_nan=False),
-                                   int(bool(alarms)))).lastrowid
-        if alarms:
-            detail = f'Cycle {cycle} ({source}): ' + ', '.join(alarms)
-            conn.execute('INSERT INTO alerts(detail,created_at) VALUES (?,?)', (detail, timestamp))
+        cycle = save_cycle(conn, source, rows, context)
+        if cycle['alarms']:
+            alerts.raise_alerts(conn, cycle['id'], source, cycle['alarms'], cycle['metrics'], cycle['limits'])
             conn.execute("UPDATE settings SET value='1' WHERE key='degraded'")
-        return dict(id=cycle, created_at=timestamp, source=source, alarm=int(bool(alarms)), **report)
+        return cycle
 
 
 def dashboard_data():
@@ -77,5 +90,4 @@ def dashboard_data():
             cycle = dict(row)
             cycle.update(json.loads(cycle.pop('report')))
             cycles.append(cycle)
-        return dict(evaluations=cycles, alerts=[dict(r) for r in
-                    conn.execute('SELECT * FROM alerts ORDER BY id DESC')])
+        return dict(evaluations=cycles, alerts=alerts.inbox(conn))

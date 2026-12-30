@@ -1,9 +1,8 @@
-"""Human review queue (SR-04) and the demo recovery. Reviewers are helpdesk technicians."""
+"""Human review queue (SR-04). Reviewers are helpdesk technicians."""
 from db import connect, now
 from feedback import hand_over
 from lifecycle import identifier, notify, require, written_reason
 from signals import redact, ticket_incident
-from smart.policy import set_degraded
 from tickets import show_article
 
 OPEN = ('pending', 'waiting_for_requester')
@@ -121,10 +120,3 @@ def requester_view(ticket_id, owner):
 def open_count():
     with connect() as db:
         return db.execute('SELECT count(*) FROM reviews WHERE status IN (?,?)', OPEN).fetchone()[0]
-
-
-def recover_demo():
-    """Classroom simulation: a real recovery must also require passing measures (SR-11)."""
-    set_degraded(False)
-    with connect() as conn:
-        conn.execute('UPDATE alerts SET acknowledged=1')

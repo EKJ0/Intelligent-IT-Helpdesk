@@ -74,7 +74,7 @@ def test_dashboard_reports_flags_from_real_submissions(student, manager):
     # Benchmark replay must not change the measured input data.
     manager.post('/api/demo/evaluate')
     assert balance()['category'] == result['category']
-    assert b'Balance of incoming tickets' in manager.get('/').data
+    assert b'Balance of incoming tickets' in manager.get('/monitoring').data
 
 
 def test_old_unknown_and_feedback_events_are_not_counted(student, manager, settings, known_issue):

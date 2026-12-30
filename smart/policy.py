@@ -13,6 +13,7 @@ from smart.retrieval import approved_articles
 log = logging.getLogger(__name__)
 
 HELD = 'A person from IT support checks this request before an article is shown.'
+PAUSED = 'AI recommendations are paused.'
 
 
 def degraded():
@@ -20,12 +21,6 @@ def degraded():
     with connect() as conn:
         return conn.execute(
             "SELECT value FROM settings WHERE key='degraded'").fetchone()[0] == '1'
-
-
-def set_degraded(flag):
-    with connect() as conn:
-        conn.execute("UPDATE settings SET value=? WHERE key='degraded'",
-                     ('1' if flag else '0',))
 
 
 def ask_model(retriever, description, exclude=()):
@@ -51,16 +46,23 @@ def ask_model(retriever, description, exclude=()):
 def decide(retriever, description, threshold, incident=None, spot_check_rate=0):
     """Show a safe and certain article, or hold it back for human review.
 
+    While the AI is switched off, the rules decide without calling the model (SR-10).
     `incident` is the earlier feedback on the same incident, see signals.incident.
     Failed articles are left out, and any earlier failure or wish for a person needs a review.
     """
+    return assess(None if degraded() else retriever, description, threshold, incident, spot_check_rate)
+
+
+def assess(retriever, description, threshold, incident=None, spot_check_rate=0):
+    """Make the decision. Without a retriever only the rules are used."""
     incident = incident or dict(failed_articles=[], human_requested=False, failures=0)
     failed = incident['failed_articles']
-    if degraded():
-        return manual_handoff('AI degraded; human routing active')
-    start = perf_counter()
-    result, problem = ask_model(retriever, description, failed)
-    measurement = dict(latency_ms=(perf_counter() - start) * 1000)
+    if retriever is None:
+        result, problem, measurement = None, PAUSED, {}
+    else:
+        start = perf_counter()
+        result, problem = ask_model(retriever, description, failed)
+        measurement = dict(latency_ms=(perf_counter() - start) * 1000)
     if result:
         measurement.update(top_id=result.article_id, similarity=result.raw_similarity,
                            model_version=result.model_version,
@@ -108,7 +110,8 @@ def decide(retriever, description, threshold, incident=None, spot_check_rate=0):
                 'measurement': measurement,
                 'article_version': article['version'], 'method': method,
                 'similarity': similarity if method == 'model' else None,
-                'notice': None if method == 'model' else 'Suggested by the helpdesk rules.'}
+                'notice': None if method == 'model' else
+                (PAUSED + ' ' if retriever is None else '') + 'Suggested by the helpdesk rules.'}
     notice = f'{problem} {HELD}' if problem else HELD
     return dict(manual_handoff(notice, similarity), measurement=measurement, review=dict(
         reasons=reasons, explanation=explanation, method=method, similarity=similarity,

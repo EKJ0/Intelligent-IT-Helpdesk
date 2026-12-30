@@ -1,6 +1,6 @@
 # SISE monitoring cycles
 
-Sign in as a manager and open **Monitoring dashboard**. Refresh reads existing records. Each measurement button saves one new cycle and evaluates its alarms. There is no scheduler. Both actions can pause suggestions in this prototype.
+Sign in as an administrator and open **Monitoring dashboard**. Opening the page only reads existing records. Each measurement button saves one new cycle and evaluates its alarms. There is no scheduler. Both actions can pause suggestions in this prototype.
 
 ## Two distinct populations
 
@@ -43,6 +43,80 @@ Unlabeled tickets contribute to escalation, latency and PSI when those observati
 
 These are provisional operating choices informed by the benchmark. The unchanged rules had zero false offers on 16 negatives. Allowing one in that sample gives the FPR ceiling and correctly flags the recorded AI. Recall allows a 10-point fall from 90% while staying above the rules' 73.33%. ECE allows about four additional points. The escalation ceiling allows for the 16/46 expected human cases and some extra review. The PSI limit is approximately twice the observed calibration-to-test shift. The latency limit allows roughly five times the measured warm p95 on this machine. These small synthetic samples cannot establish campus service levels. The monitored limits are separate from the recommendation cutoff.
 
-Override the six `HELPWISE_MONITOR_*` settings in [.env.example](../.env.example) and restart. Equality is permitted. Each crossing writes the offending metric names in one manager alert per alarming cycle and sets degraded mode in the same database transaction. A quiet cycle never restores service. Manager recovery remains a classroom simulation. Even the benchmark replay can trigger this switch.
+Override the six `HELPWISE_MONITOR_*` settings in [.env.example](../.env.example) and restart. Equality is permitted.
 
-`GET /api/dashboard` exposes stored snapshots under `evaluations`, including thresholds, counts, unavailable measures, source, timestamp and model context. The dashboard shows the last ten cycles and full JSON. Existing invented evaluation rows are left in their legacy table and excluded. Existing alerts remain available. Run `python -m pytest tests/test_monitoring.py` for formula, boundary, configuration and persistence checks.
+## Dashboard
+
+Administrators open `/monitoring`. It has one chart for each of the six measures. A chart shows the value of each cycle and its alarm limit as a dashed line. Limits are stored with each cycle, so a later change appears as a step. Benchmark replays, ticket snapshots and recovery checks have their own colour and are not connected, because they measure different things. A triangle marks a crossed limit, and a cross marks a cycle without enough data. The same values are available as a table and in `GET /api/dashboard`.
+
+## Alarm and fallback (SR-10)
+
+A crossed limit does three things in one transaction. The cycle is saved, alerts are written, and AI recommendations are paused. If one part fails, nothing is saved. Even the benchmark replay can trigger this.
+
+| Responsible | Measures | Setting |
+|---|---|---|
+| Model owner | FPR, recall, ECE, PSI | `HELPWISE_MODEL_OWNER_EMAIL` |
+| IT administrator | Escalation rate, p95 latency | `HELPWISE_ADMIN_EMAIL` |
+
+While the AI is paused, new requests use the [fixed rules](06_baseline.md), and the model is not called. An approved low-risk article is shown if exactly one rule matches. All other requests go to the [review queue](09_human_oversight.md). A model answer that was still running when the alarm arrived is not shown.
+
+## Alert inbox
+
+| Status | Meaning |
+|---|---|
+| `new` | Nobody has reacted yet |
+| `acknowledged` | An administrator has seen it |
+| `escalated` | Passed to the other responsible role. A different administrator must acknowledge it. |
+| `resolved` | Closed by a passed recovery check |
+
+Each step needs a written reason and is stored with person and time. All administrators see all alerts, so an alert is not lost if an address has no account. No email is sent.
+
+## Recovery (SR-11)
+
+The earlier demo button that switched the AI on without a check was removed. Recovery now needs all of these:
+
+1. An administrator asks for it with a written reason.
+2. All alerts are acknowledged.
+3. The current model, rules and cutoff decide the 46 held-out cases, and the model answers every case.
+4. FPR, recall, escalation rate, PSI and p95 can be measured and are inside the current limits. ECE is not required, because the live engine uses no probability. If a value exists, it must pass too.
+5. No new alert arrives during the check.
+
+Every attempt is saved as a cycle with its result. A refused attempt changes nothing else. A rule in the database also refuses to switch the AI on without a passed check in the newest cycle. After a recovery, ticket cycles count only new decisions, so old cases do not raise the same alarm again.
+
+The fixed cases show whether model, catalog and rules still work. They cannot show that the requests of users have returned to normal. The administrator judges this, and the next ticket cycle measures it.
+
+## The default limits refuse the current live engine
+
+The default limits were chosen for the benchmark configuration with its low cutoff. The live engine uses the cutoff 0.70 and sends uncertain cases to a person. On the same 46 cases it reaches:
+
+| Measure | Live engine | Default limit | Result |
+|---|---:|---:|---|
+| FPR | 0/16 = 0% | at most 6.25% | Passed |
+| Recall | 10/30 = 33.3% | at least 80% | Not passed |
+| Escalation | 36/46 = 78.3% | at most 40% | Not passed |
+| PSI | 0.131 | at most 0.25 | Passed |
+
+With the default settings a pause therefore stays until the team changes something. The rules alone find 22 of 30 articles without a false offer on these cases, so the paused mode is not worse here. The team has to choose:
+
+- Accept a cautious AI, for example with `HELPWISE_MONITOR_RECALL=0.30` and `HELPWISE_MONITOR_ESCALATION_RATE=0.80`. The scenario below uses these values.
+- Improve the engine and measure it with new cases. A lower cutoff alone does not pass, because at 0.50 the FPR rises to 25%.
+
+## Reproducible scenario
+
+```bash
+python -m scripts.alarm_scenario
+```
+
+[The script](../scripts/alarm_scenario.py) sends 92 synthetic requests through the real application with a temporary database. It uses the recorded answers of the pretrained model to these texts. The model is not loaded, so p95 has no meaning in this run.
+
+| Step | Result |
+|---|---|
+| 46 normal requests | No alarm, PSI 0.131, escalation 78.3% |
+| 46 vague, unsupported or sensitive requests | Alarm, PSI 0.414, escalation 100% |
+| New VPN request | Article from the rules, no model call |
+| Recovery without acknowledged alerts | Refused |
+| Recovery while the model is offline | Refused |
+| Recovery with the working model | Passed |
+| New VPN request | Article from the model again |
+
+The second group uses 32 different texts, and 14 of them are sent twice. The tests are in [test_alarms.py](../tests/test_alarms.py) and [test_monitoring.py](../tests/test_monitoring.py). Invented evaluation rows from older versions stay in their old table and are not shown.

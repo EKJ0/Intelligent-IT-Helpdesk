@@ -20,7 +20,7 @@ from config import ROOT, Settings
 from db import connect, import_articles, init_db
 from desk import desk, payload, submit
 from oversight import oversight
-from smart import imbalance, monitoring, policy, review
+from smart import alerts, imbalance, monitoring, policy, recovery, review
 from smart.retrieval import Retriever
 
 
@@ -32,6 +32,8 @@ def create_app(settings=None, retriever=None):
     app = Flask(__name__)
     app.config.update(DATABASE=settings.database,
                       MONITOR_LIMITS=settings.monitor_limits,
+                      ALERT_CONTACTS={alerts.ADMINISTRATOR: settings.admin_email,
+                                      alerts.OWNER: settings.model_owner_email},
                       SIMILARITY_THRESHOLD=settings.similarity_threshold,
                       SPOT_CHECK_RATE=settings.spot_check_rate,
                       HOST=settings.host, PORT=settings.port,
@@ -90,6 +92,7 @@ def create_app(settings=None, retriever=None):
 def register_routes(app):
     app.add_url_rule('/', view_func=home, methods=['GET'])
     app.add_url_rule('/desk', view_func=desk_page, methods=['GET'])
+    app.add_url_rule('/monitoring', view_func=monitoring_page, methods=['GET'])
     app.add_url_rule('/health', view_func=health, methods=['GET'])
     app.add_url_rule('/api/articles/rebuild', view_func=rebuild_articles, methods=['POST'])
     app.add_url_rule('/api/dashboard', view_func=dashboard, methods=['GET'])
@@ -98,7 +101,7 @@ def register_routes(app):
                      methods=['POST'])
     app.add_url_rule('/api/demo/evaluate', view_func=evaluate_demo, methods=['POST'])
     app.add_url_rule('/api/monitoring/cycles', view_func=evaluate_tickets, methods=['POST'])
-    app.add_url_rule('/api/demo/recover', view_func=recover_demo, methods=['POST'])
+    app.add_url_rule('/api/monitoring/recover', view_func=recover, methods=['POST'])
     app.register_error_handler(
         tickets.TicketError, lambda exc: (jsonify(error=str(exc)), exc.status))
 
@@ -111,6 +114,11 @@ def desk_page():
     if not current_account():
         return redirect(url_for('auth.login_page'))
     return render_template('desk.html', support_queues=baseline.QUEUES)
+
+
+def monitoring_page():
+    identity('manager')
+    return render_template('monitoring.html')
 
 
 def health():
@@ -157,10 +165,13 @@ def rebuild_articles():
 
 def dashboard():
     identity('manager')
+    with connect() as conn:
+        attempts = recovery.attempts(conn)
     return jsonify(degraded=policy.degraded(), ticket_counts=tickets.count_by_status(),
                    evaluation_type='Recorded benchmark and ticket snapshots',
                    oversight=dict(open_reviews=review.open_count(),
                                   pending_actions=approvals.pending_count()),
+                   recoveries=attempts, limits=current_app.config['MONITOR_LIMITS'],
                    input_balance=imbalance.report(**current_app.config['IMBALANCE']),
                    **monitoring.dashboard_data())
 
@@ -179,11 +190,13 @@ def evaluate_cycle(source):
     return jsonify(cycle=cycle, degraded=policy.degraded(), evaluation_periods=1)
 
 
-def recover_demo():
-    identity('manager')
-    review.recover_demo()
-    return jsonify(degraded=False,
-                   message='DEMO ONLY: admin recovery simulated; no real validation performed')
+def recover():
+    _, actor = identity('manager')
+    result = recovery.recover(current_app.extensions['retriever'],
+                              current_app.config['SIMILARITY_THRESHOLD'], actor, payload())
+    if result['recovered']:
+        return jsonify(dict(result, degraded=False))
+    return jsonify(dict(result, degraded=True, error='Recovery refused: ' + '; '.join(result['failures']))), 409
 
 
 if __name__ == '__main__':

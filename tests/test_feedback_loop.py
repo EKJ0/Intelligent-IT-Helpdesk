@@ -235,5 +235,5 @@ def test_decision_engine_mistake_cannot_show_a_sensitive_article(app, settings):
 @pytest.mark.parametrize('role', ['requester', 'agent', 'technician'])
 def test_only_an_administrator_switches_the_ai_on(sign_in, manager, role):
     manager.post('/api/demo/evaluate')
-    assert sign_in('other@example.test', role).post('/api/demo/recover').status_code == 403
+    assert sign_in('other@example.test', role).post('/api/monitoring/recover', json=REASON).status_code == 403
     assert manager.get('/health').json['ai_recommendations_enabled'] is False

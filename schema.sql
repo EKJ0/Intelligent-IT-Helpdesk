@@ -57,10 +57,28 @@ CREATE TABLE IF NOT EXISTS prediction_log (
     top_id INTEGER, similarity REAL, probability REAL, model_version TEXT,
     latency_ms REAL, issued_id INTEGER, label TEXT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS alerts (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, detail TEXT NOT NULL,
-    acknowledged INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL);
+    id INTEGER PRIMARY KEY AUTOINCREMENT, detail TEXT NOT NULL, created_at TEXT NOT NULL,
+    cycle_id INTEGER REFERENCES monitoring_cycles(id), measures TEXT,
+    recipient_role TEXT NOT NULL DEFAULT 'IT administrator', recipient TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','acknowledged','escalated','resolved')));
+CREATE TABLE IF NOT EXISTS alert_events (
+    id INTEGER PRIMARY KEY, alert_id INTEGER NOT NULL REFERENCES alerts(id), actor TEXT NOT NULL,
+    action TEXT NOT NULL CHECK(action IN ('acknowledge','escalate','resolve')),
+    reason TEXT NOT NULL CHECK(length(trim(reason)) >= 10), created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT OR IGNORE INTO settings VALUES ('degraded', '0');
+
+-- SR-11. The AI is switched on again only by a passed check that an administrator asked for.
+CREATE TABLE IF NOT EXISTS recoveries (
+    id INTEGER PRIMARY KEY, cycle_id INTEGER NOT NULL UNIQUE REFERENCES monitoring_cycles(id),
+    requested_by TEXT NOT NULL, reason TEXT NOT NULL CHECK(length(trim(reason)) >= 10),
+    approved INTEGER NOT NULL CHECK(approved IN (0,1)), failures TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE TRIGGER IF NOT EXISTS recovery_needs_check BEFORE UPDATE ON settings
+WHEN OLD.key='degraded' AND OLD.value='1' AND NEW.value<>'1' AND NOT EXISTS (
+    SELECT 1 FROM recoveries r JOIN monitoring_cycles c ON c.id=r.cycle_id
+    WHERE r.approved=1 AND c.source='recovery' AND c.alarm=0
+      AND c.id=(SELECT max(id) FROM monitoring_cycles))
+BEGIN SELECT RAISE(ABORT, 'AI recommendations need a passed recovery check'); END;
 
 -- SR-01. The ticket supplies identity and text, the signal retains event-time features.
 CREATE TABLE IF NOT EXISTS signals (

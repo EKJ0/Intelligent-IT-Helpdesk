@@ -169,6 +169,8 @@ These requirements are not part of the conventional system and do not count towa
 
 **Status of SR-04 and SR-15:** the review queue for article suggestions and the approval of high-stakes actions are built and described in [human oversight](09_human_oversight.md). They are tested in [test_oversight.py](../tests/test_oversight.py). The review of category suggestions follows with SR-02.
 
+**Status of SR-09 to SR-11:** measured cycles, charts, alerts, the switch to the rules and the checked recovery are described in [monitoring](10_monitoring.md) and tested in [test_alarms.py](../tests/test_alarms.py). The default limits currently refuse a recovery of the live engine, so the team must confirm the limits.
+
 **Decision still open:** the smart diagrams save a confident category suggestion automatically, while the problem framing says that staff remain responsible for classification. The team must choose one rule before SR-02 is built.
 
 ## 7. Security requirements

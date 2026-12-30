@@ -42,6 +42,9 @@ class Settings:
     imbalance_min_sample: int = 50
     imbalance_window_days: int = 30
     imbalance_max_excess: float = 0.25
+    # Addressees of monitoring alerts. Both need an administrator account to act.
+    admin_email: str = 'manager@example.test'
+    model_owner_email: str = 'owner@example.test'
     host: str = '127.0.0.1'
     port: int = 5000
     # Signs the session cookie. A random key ends all sessions when the server restarts.
@@ -81,6 +84,8 @@ class Settings:
             model_name=env.get('HELPWISE_MODEL') or cls.model_name,
             similarity_threshold=threshold,
             spot_check_rate=spot_check_rate,
+            admin_email=env.get('HELPWISE_ADMIN_EMAIL') or cls.admin_email,
+            model_owner_email=env.get('HELPWISE_MODEL_OWNER_EMAIL') or cls.model_owner_email,
             host=env.get('HELPWISE_HOST') or cls.host,
             port=_number('HELPWISE_PORT', cls.port, int),
         )

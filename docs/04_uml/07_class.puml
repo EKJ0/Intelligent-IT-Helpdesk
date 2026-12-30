@@ -148,12 +148,32 @@ class "LabelledExample (D8)" as Example <<smart>> {
 }
 class "CycleMeasure (D9)" as Measure <<smart>> {
   cycle : integer {PK}
+  source : text
+  fpr : real [0..1]
   recall : real [0..1]
   ece : real [0..1]
-  escalation_rate : real
-  psi : real
-  p95_latency_ms : real
+  escalation_rate : real [0..1]
+  psi : real [0..1]
+  p95_latency_ms : real [0..1]
   alarm : boolean
+}
+class "Alert (D9)" as Alert <<smart>> {
+  id : integer {PK}
+  cycle_id : integer {FK}
+  measures : text
+  detail : text
+  recipient_role : text
+  recipient : text
+  status : text
+  created_at : datetime
+}
+class "Recovery (D9)" as Recovery <<smart>> {
+  id : integer {PK}
+  cycle_id : integer {FK}
+  requested_by : text
+  reason : text
+  approved : boolean
+  failures : text
 }
 class "Setting (D10)" as Setting <<smart>> {
   key : text {PK}
@@ -247,6 +267,8 @@ Article "1" -- "0..*" Recommendation : is used in >
 Ticket "1" -- "0..*" Signal : triggers >
 Recommendation "0..1" -- "0..1" Feedback : is answered by >
 Signal "1" -- "0..1" Feedback : records >
-Measure -[hidden]- Setting
+Measure "1" -- "0..*" Alert : raises >
+Measure "1" -- "0..1" Recovery : is checked for >
+Alert -[hidden]- Setting
 Setting -[hidden]- Account
 @enduml

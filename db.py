@@ -119,6 +119,13 @@ def init_db(path):
                                ('baseline_rule', 'TEXT')):
                 if name not in columns:
                     conn.execute(f'ALTER TABLE tickets ADD COLUMN {name} {kind}')
+        alert_columns = {r['name'] for r in conn.execute('PRAGMA table_info(alerts)')}
+        if 'status' not in alert_columns:
+            for definition in ('cycle_id INTEGER REFERENCES monitoring_cycles(id)', 'measures TEXT',
+                               "recipient_role TEXT NOT NULL DEFAULT 'IT administrator'",
+                               "recipient TEXT NOT NULL DEFAULT ''", "status TEXT NOT NULL DEFAULT 'new'"):
+                conn.execute('ALTER TABLE alerts ADD COLUMN ' + definition)
+            conn.execute("UPDATE alerts SET status='resolved' WHERE acknowledged=1")
         # Waiting AI tickets from older versions also need a person.
         conn.execute('''INSERT INTO reviews(ticket_id,reasons,explanation,created_at)
             SELECT id,'no_decision','Ticket from an older version without a saved decision.',created_at

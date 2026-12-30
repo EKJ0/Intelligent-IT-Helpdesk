@@ -20,11 +20,11 @@ The model and the [rule-based baseline](06_baseline.md) both check the text. If 
 | `low_confidence` | The similarity is below the threshold of 0.70. This also applies if a rule names an article. |
 | `contested` | Model and rules name different articles, the usual steps were already tried (S7), or a solution already failed for the same [incident](08_feedback_and_balance.md#closed-feedback-loop) |
 | `human_requested` | The requester asked for a person, and the incident is not solved |
-| `no_recommendation` | Neither the model nor the rules name an article, or the AI is switched off |
+| `no_recommendation` | Neither the model nor the rules name an article |
 | `spot_check` | Random selection of suggestions without any other reason. The default share is 10%, set with `HELPWISE_SPOT_CHECK_RATE`. |
 | `no_decision` | The program stopped before a decision was saved |
 
-If the model fails and exactly one low-risk rule matches, the article is shown without review, as in the support form. The spot check also covers these cases.
+If the model fails or the AI is [paused](10_monitoring.md), and exactly one low-risk rule matches, the article is shown without review, as in the support form. The spot check also covers these cases.
 
 The similarity is not a probability. A calibrated confidence does not exist yet, so the reviewer sees "no calibrated value available". The threshold and the spot-check share are team choices and have not been validated.
 

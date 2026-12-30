@@ -292,9 +292,9 @@ Two rules apply to all use cases:
 | Requirement | SR-10, SR-12 |
 | Trigger | A cycle has ended and a measure has crossed its alarm line. |
 | Preconditions | Alarm lines are stored in the settings. The AI is switched on. |
-| Main flow | 1. The system stores the measures of the cycle with the alarm.<br>2. The system switches the AI off, so keyword rules take over.<br>3. The system writes an audit entry.<br>4. The system notifies the administrator with measure, value, alarm line and cycle. |
-| Alternative flows | 1a. Several measures cross their lines: one notice lists all of them.<br>2a. The AI is already off: it stays off and the administrator is still notified. |
-| Exception flows | 4a. The notice cannot be sent: the AI stays off and the alarm is visible in UC-21. |
+| Main flow | 1. The system stores the measures of the cycle with the alarm.<br>2. The system switches the AI off, so keyword rules take over.<br>3. The system writes an audit entry.<br>4. The system puts an alert with measure, value, alarm line and cycle into the inbox of the responsible person.<br>5. The administrator acknowledges the alert and enters a reason. |
+| Alternative flows | 1a. Several measures cross their lines: each responsible person gets one alert with all own measures.<br>5a. The administrator escalates the alert: it goes to the other responsible person, and somebody else must acknowledge it.<br>2a. The AI is already off: it stays off and the administrator is still notified. |
+| Exception flows | 1b. Cycle, alert or switch cannot be saved: nothing is saved, and an error is shown. |
 | Postconditions | The AI is off until UC-23 is completed. |
 
 ### UC-23 Approve AI recovery
@@ -304,10 +304,10 @@ Two rules apply to all use cases:
 | Actor | Administrator |
 | Requirement | SR-11, SR-12 |
 | Trigger | The administrator wants to switch the AI on again. |
-| Preconditions | The administrator is signed in. The AI is off. |
-| Main flow | 1. The system shows the latest measures and alarm lines.<br>2. The administrator approves the recovery and enters a reason.<br>3. The system checks that all measures are inside their alarm lines.<br>4. The system switches the AI on and writes an audit entry. |
+| Preconditions | The administrator is signed in. The AI is off. All alerts are acknowledged. |
+| Main flow | 1. The system shows the latest measures and alarm lines.<br>2. The administrator approves the recovery and enters a reason.<br>3. The system tests the current model and rules with labelled cases and checks that all required measures are inside their alarm lines.<br>4. The system switches the AI on, resolves the alerts and saves the attempt. |
 | Alternative flows | 2a. The administrator does not approve: the AI stays off. |
-| Exception flows | 3a. A measure is missing or outside its line: recovery is refused and the AI stays off. |
+| Exception flows | 3a. A required measure is missing or outside its line, or a new alert arrives: recovery is refused and the AI stays off. |
 | Postconditions | The AI is on with a recorded approval, or still off. |
 
 ### UC-24 Decide on learning update

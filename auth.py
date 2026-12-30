@@ -32,7 +32,8 @@ DEMO_ACCOUNTS = [('sam@example.test', 'Sam Demo', 'requester'),
                  ('agent@example.test', 'Kim Demo', 'agent'),
                  ('tech@example.test', 'Alex Demo', 'technician'),
                  ('tech2@example.test', 'Jo Demo', 'technician'),
-                 ('manager@example.test', 'Chris Demo', 'manager')]
+                 ('manager@example.test', 'Chris Demo', 'manager'),
+                 ('owner@example.test', 'Lee Demo', 'manager')]
 
 # Checked when an email is unknown, so the answer takes about as long as for a real account.
 _UNKNOWN_HASH = generate_password_hash(secrets.token_hex())

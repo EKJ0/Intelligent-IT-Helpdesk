@@ -101,6 +101,9 @@ def apply_decision(ticket_id, decision):
                                (decision['article_id'],)).fetchone()
         if not article or article['version'] != decision['article_version']:
             return None  # Withdrawn or changed. The ticket stays in the review queue.
+        paused = conn.execute("SELECT value FROM settings WHERE key='degraded'").fetchone()[0] == '1'
+        if paused and decision.get('method') == 'model':
+            return None  # An alarm arrived while the model was running
         # Check again here, so a mistake in the decision engine cannot show a risky article.
         action = 'show_low_risk_article' if baseline.is_low_risk(article) else 'show_other_article'
         if (not stakes.automatic(action) or article['id'] in

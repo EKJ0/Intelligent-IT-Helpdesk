@@ -50,7 +50,7 @@ Each record has a stable positive integer `id`, `category`, `title`, `content`, 
 2. From the repository root run `flask --app app import-articles`. To import a subset, use `flask --app app import-articles --source updates.json` with a JSON list. Identical records are skipped. A malformed record, duplicate ID, downgrade or changed record without a higher version rejects the whole batch.
 3. Sign in as the manager and select **Rebuild article index** on the home page to force a fresh encoding. The result shows the number of approved articles indexed in that worker. This action reads SQLite and cannot import files or grant approval.
 
-Workers compare approved SQLite rows with their cached snapshot on each retrieval. A change triggers a refresh before matching. If encoding fails, times out or produces no qualifying match, the demo tries the deterministic rules. A single eligible rule can suggest an approved article with a null similarity. Otherwise the ticket enters the [review queue](docs/09_human_oversight.md). Explicit degraded mode always routes to staff.
+Workers compare approved SQLite rows with their cached snapshot on each retrieval. A change triggers a refresh before matching. If encoding fails, times out or produces no qualifying match, the demo tries the deterministic rules. A single eligible rule can suggest an approved article with a null similarity. Otherwise the ticket enters the [review queue](docs/09_human_oversight.md). While the AI is paused, only the rules are used.
 
 `SemanticAdapter.retrieve(description)` takes redacted issue text and returns an immutable `RetrievalResult`. The catalog callback supplies approved rows ordered by ID. The result includes the article ID and version, raw cosine similarity in [-1, 1], explanation, model identifier with Hub revision when available, elapsed milliseconds and error status. Calibrated confidence stays null because there is no fitted calibrator. Policy applies the similarity threshold separately. A failure returns no article or score and one of `missing_input`, `unavailable`, `timeout`, `no_match` or `invalid_output`.
 
@@ -70,6 +70,7 @@ flask --app app create-demo-accounts
 | `agent@example.test` | IT technician (helpdesk) |
 | `tech@example.test`, `tech2@example.test` | IT technician (support) |
 | `manager@example.test` | Administrator |
+| `owner@example.test` | Administrator, addressed as model owner |
 
 Running the command again sets a new password and ends the sessions of these accounts. Other accounts can be created with `flask --app app create-account EMAIL NAME ROLE`, where the role is `requester`, `agent`, `technician` or `manager`.
 
@@ -89,7 +90,7 @@ HelpWise uses its own local accounts. **It is not connected to a university sign
 | Request a high-stakes action | No | No | Yes | Assigned | No |
 | Approve a high-stakes action | No | No | No | No | Yes |
 | Categories, rules, technicians | No | No | Read categories and rules | No | Yes |
-| Monitoring, AI off and recovery | No | No | No | No | Yes |
+| Monitoring, alerts and AI recovery | No | No | No | No | Yes |
 
 - Passwords are stored as salted scrypt hashes. Five wrong passwords block an account for 15 minutes.
 - The session cookie is signed, cannot be read by scripts and ends after 8 hours. Signing out ends all sessions of the account.
@@ -124,6 +125,16 @@ Unlocking a HelpWise account and erasing the text of a ticket need a request by 
 | **High stakes** | *A person with the right role decides:* Show an uncertain or sensitive article (helpdesk, written reason). Switch the AI on again (administrator). | *Two people:* a technician requests, an administrator approves with a written reason. Unlock a HelpWise account. Erase the text of a ticket. |
 
 The grid is stored in [stakes.py](stakes.py). Only actions in the first cell run automatically, and an unknown action never does. An article is checked again just before it is shown, so a mistake in the decision engine cannot release a sensitive one. The last cell is enforced by [approvals.py](approvals.py) and by rules in the database. The placement of each action is a team judgement. Unlocking counts as hard to reverse because access that was used in the meantime cannot be taken back.
+
+## Monitoring and safe degradation
+
+Administrators open `/monitoring` for a chart of each measure with its alarm limit, the alert inbox and the recovery. A crossed limit pauses the AI and writes an alert to the responsible person. New requests then use the fixed rules or go to a person. The AI returns only after an administrator has acknowledged the alerts, given a reason and passed a check with 46 labelled cases.
+
+```bash
+python -m scripts.alarm_scenario
+```
+
+This scenario calculates a real alarm from synthetic requests and shows the fallback and the recovery. **With the default limits, the current live engine does not pass the recovery check.** The reason and the options are in [docs/10_monitoring.md](docs/10_monitoring.md#the-default-limits-refuse-the-current-live-engine).
 
 ## Closed feedback loop
 
@@ -167,7 +178,7 @@ The structure follows the [smart architecture](docs/05_smart_architecture.md).
 | `oversight.py`, `static/oversight.js` | Routes and page parts for reviews and approvals |
 | `approvals.py` | High-stakes actions that wait for a second person |
 | `stakes.py` | Grid of stakes and reversibility, decides which actions may run automatically |
-| `scripts/` | Reproducible feedback cycles and the stand-in for the model |
+| `scripts/` | Reproducible feedback cycles, alarm scenario and stand-ins for the model |
 | `desk.py`, `lifecycle.py` | Desk API, reference data and conventional lifecycle decisions |
 | `templates/desk.html`, `static/desk.js` | Role-specific ticket workspace |
 | `smart/adapter.py`, `smart/retrieval.py` | Pretrained semantic adapter and approved SQLite catalog |
@@ -175,7 +186,9 @@ The structure follows the [smart architecture](docs/05_smart_architecture.md).
 | `smart/fallback.py` | Handoff to a person without a suggestion |
 | `smart/monitoring.py`, `smart/measures.py` | [SISE monitoring](docs/10_monitoring.md), ticket snapshots, benchmark replay and alarms |
 | `smart/imbalance.py`, `input_reference.json` | Balance check of incoming tickets and expected shares |
-| `smart/review.py` | Review queue, decisions by a person and the demo recovery |
+| `smart/review.py` | Review queue and decisions by a person |
+| `smart/alerts.py`, `smart/recovery.py` | Alert inbox and the checks before the AI is switched on again |
+| `templates/monitoring.html`, `static/monitoring.js` | Monitoring dashboard with charts |
 | `templates/index.html`, `templates/login.html`, `static/session.js` | Start page, sign-in page and sign-out |
 | `knowledge_base.json` | Versioned demo articles and approval flags |
 | `tests/` | Automated tests |
@@ -250,7 +263,8 @@ All endpoints except `/health` need sign-in: the ticket endpoints as student or 
 | `GET /api/dashboard` | Ticket counts, open reviews and approvals, balance of incoming tickets, measured cycles and alarms |
 | `POST /api/demo/evaluate` | Measure one recorded held-out benchmark cycle and check alarms |
 | `POST /api/monitoring/cycles` | Measure up to 46 recent AI-form ticket decisions and check alarms |
-| `POST /api/demo/recover` | Switch recommendations on again (demo only) |
+| `POST /api/alerts/<id>/acknowledge` or `/escalate` | Handle an alert with `reason` |
+| `POST /api/monitoring/recover` | Check the current engine with `reason` and switch recommendations on if everything passes. HTTP 409 with the failed checks otherwise. |
 | `GET /health` | Application status |
 
 ## Current limits

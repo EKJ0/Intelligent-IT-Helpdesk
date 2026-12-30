@@ -150,7 +150,8 @@ def test_public_routes_do_not_show_private_data(client):
 
 MANAGER_ONLY = [('GET', '/api/actions'), ('POST', '/api/actions/1/approve'), ('POST', '/api/actions/1/reject'),
                 ('POST', '/api/articles/rebuild'), ('GET', '/api/dashboard'), ('POST', '/api/demo/evaluate'),
-                ('POST', '/api/demo/recover'), ('POST', '/api/desk/categories'),
+                ('POST', '/api/monitoring/recover'), ('GET', '/monitoring'),
+                ('POST', '/api/alerts/1/acknowledge'), ('POST', '/api/alerts/1/escalate'), ('POST', '/api/desk/categories'),
                 ('POST', '/api/desk/rules'), ('POST', '/api/desk/technicians')]
 
 

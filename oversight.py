@@ -1,10 +1,10 @@
-"""HTTP routes for human oversight: review queue and approval of high-stakes actions."""
+"""HTTP routes for human oversight: review queue, monitoring alerts and approval of high-stakes actions."""
 from flask import Blueprint, jsonify, request
 
 import approvals
 from auth import identity
 from desk import payload
-from smart import review
+from smart import alerts, review
 
 oversight = Blueprint('oversight', __name__, url_prefix='/api')
 
@@ -54,3 +54,9 @@ def request_action():
 def decide_action(rid, decision):
     _, manager = identity('manager')
     return jsonify(approvals.decide(rid, manager, decision, payload()))
+
+
+@oversight.post('/alerts/<int:rid>/<decision>')
+def alert_action(rid, decision):
+    _, manager = identity('manager')
+    return jsonify(alerts.act(rid, manager, decision, payload()))

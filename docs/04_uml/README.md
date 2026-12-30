@@ -11,6 +11,7 @@ These models describe the planned system. They are based on the [requirements](.
 | SD-3 AI category suggestion with fallback | [04_sequence_category_suggestion.svg](04_sequence_category_suggestion.svg) | [puml](04_sequence_category_suggestion.puml) |
 | SD-4 AI article recommendation with fallback | [05_sequence_article_recommendation.svg](05_sequence_article_recommendation.svg) | [puml](05_sequence_article_recommendation.puml) |
 | SD-5 Ticket resolution with feedback | [06_sequence_resolution_feedback.svg](06_sequence_resolution_feedback.svg) | [puml](06_sequence_resolution_feedback.puml) |
+| SD-6 Alarm, fallback and recovery | [08_sequence_alarm_recovery.svg](08_sequence_alarm_recovery.svg) | [puml](08_sequence_alarm_recovery.puml) |
 | Class diagram | [07_class.svg](07_class.svg) | [puml](07_class.puml) |
 
 Blue parts belong to the conventional system. Green parts are added by the smart system.
@@ -59,8 +60,8 @@ An included use case always runs as part of the other one. An extending use case
 | UC-19 Review AI suggestion | Helpdesk agent | SR-04, SR-12 | S 2.6 | SD-3, SD-4 |
 | UC-20 Get article recommendation | University student / staff | SR-05, SR-13 | Missing, see G1 | SD-4 |
 | UC-21 View monitoring dashboard | Administrator | SR-09, SR-14 | S 8.1, 8.5 | |
-| UC-22 Receive AI alarm | Administrator | SR-10, SR-12 | S 8.2, 8.3, 8.4 | |
-| UC-23 Approve AI recovery | Administrator | SR-11, SR-12 | S 8.6 | |
+| UC-22 Receive AI alarm | Administrator | SR-10, SR-12 | S 8.2, 8.3, 8.4 | SD-6 |
+| UC-23 Approve AI recovery | Administrator | SR-11, SR-12 | S 8.6 | SD-6 |
 | UC-24 Decide on learning update | Administrator | SR-06, SR-07, SR-08, SR-12 | S 9.1, 9.2, 9.3, 9.4, 9.5 | |
 | UC-25 Approve high-stakes action | Administrator | SR-15 | Missing, see G11 | |
 
@@ -94,6 +95,12 @@ This is the function that exists in the prototype. The rules replace the model w
 
 ![Resolution and feedback](06_sequence_resolution_feedback.svg)
 
+### SD-6 Alarm, fallback and recovery
+
+![Alarm and recovery](08_sequence_alarm_recovery.svg)
+
+The values come from [measured cycles](../10_monitoring.md). There is no scheduler, so an administrator starts each cycle.
+
 ## Class diagram
 
 ![Class diagram](07_class.svg)
@@ -113,6 +120,8 @@ Each class is one planned SQLite table, and D1 to D11 are the data stores of the
 | Prediction 0..1 to 0..1 ReviewItem | Only some predictions are reviewed. A review of an article has no prediction. |
 | Ticket 1 to 0..* ReviewItem | A reopened ticket can be classified and reviewed again. The prototype has at most one review for each ticket. |
 | ReviewItem 1 to 0..* ReviewDecision | A reviewer can ask questions before the final decision. |
+| CycleMeasure 1 to 0..* Alert | A cycle with an alarm writes one alert for each responsible role. |
+| CycleMeasure 1 to 0..1 Recovery | Only a recovery check belongs to a recovery attempt. |
 | Ticket 1 to 0..* ActionRequest | A rejected action can be requested again. |
 | Ticket 0..1 to 0..* LabelledExample | Starting examples do not come from a ticket. |
 | Ticket 1 to 0..1 Recommendation | At most one article is recommended for each ticket. |
@@ -132,7 +141,7 @@ A changed table can be added to the existing prototype database only with a migr
 | Status `escalated` | Status open with an open ReviewItem |
 | Status `resolved` | Status resolved |
 | Ticket fields `article_id`, `similarity`, `feedback` | Recommendation and Feedback. Both tables exist now, the ticket fields remain for older data. |
-| Tables `evaluations`, `alerts` | CycleMeasure and AuditEntry |
+| Tables `monitoring_cycles`, `alerts`, `recoveries` | CycleMeasure, Alert and Recovery |
 
 ## Consistency with the DFDs
 
