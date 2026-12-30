@@ -82,6 +82,12 @@ def apply_decision(ticket_id, decision):
             AND r.status='pending' AND r.reasons='no_decision'""", (ticket_id,)).fetchone()
         if not waiting:
             return None  # A person took over while the model was running
+        # The initial route is a handoff unless every check below succeeds.
+        m = decision.get('measurement', {})
+        conn.execute("""INSERT INTO prediction_log
+            (ticket_id,top_id,similarity,probability,model_version,latency_ms,created_at)
+            VALUES (?,?,?,?,?,?,?)""", (ticket_id, m.get('top_id'), m.get('similarity'),
+            m.get('probability'), m.get('model_version'), m.get('latency_ms'), now()))
         if decision['status'] != 'solution_suggested':
             review = decision['review']
             conn.execute("""UPDATE reviews SET reasons=:reasons,explanation=:explanation,article_id=:article_id,
@@ -102,6 +108,8 @@ def apply_decision(ticket_id, decision):
             return None
         conn.execute('DELETE FROM reviews WHERE ticket_id=?', (ticket_id,))
         show_article(conn, ticket_id, article, decision['method'], decision['similarity'])
+        conn.execute('UPDATE prediction_log SET issued_id=? WHERE ticket_id=?',
+                     (article['id'], ticket_id))
     return dict(article, approved=bool(article['approved']), demo=bool(article['demo']))
 
 

@@ -173,7 +173,7 @@ The structure follows the [smart architecture](docs/05_smart_architecture.md).
 | `smart/adapter.py`, `smart/retrieval.py` | Pretrained semantic adapter and approved SQLite catalog |
 | `smart/policy.py` | Decision engine: show an article or send it to human review, AI on or off |
 | `smart/fallback.py` | Handoff to a person without a suggestion |
-| `smart/monitoring.py` | Alarm rules, demo cycles and dashboard data |
+| `smart/monitoring.py`, `smart/measures.py` | [SISE monitoring](docs/10_monitoring.md), ticket snapshots, benchmark replay and alarms |
 | `smart/imbalance.py`, `input_reference.json` | Balance check of incoming tickets and expected shares |
 | `smart/review.py` | Review queue, decisions by a person and the demo recovery |
 | `templates/index.html`, `templates/login.html`, `static/session.js` | Start page, sign-in page and sign-out |
@@ -247,14 +247,15 @@ All endpoints except `/health` need sign-in: the ticket endpoints as student or 
 | `GET /api/actions`, `POST /api/actions/<id>/approve` or `/reject` | List requests or decide with `reason` |
 | `POST /api/tickets/<id>/feedback` with `{"outcome": "helpful"}`, `"failed"` or `"needs_human"`, optional `comment` | Save one answer and carry out the next action, also for articles from the support form |
 | `POST /api/articles/rebuild` | Rebuild the approved article index (manager session and CSRF token required) |
-| `GET /api/dashboard` | Ticket counts, open reviews and approvals, balance of incoming tickets, demo monitoring values and alarms |
-| `POST /api/demo/evaluate` | Load six **invented** cycles and switch recommendations off |
+| `GET /api/dashboard` | Ticket counts, open reviews and approvals, balance of incoming tickets, measured cycles and alarms |
+| `POST /api/demo/evaluate` | Measure one recorded held-out benchmark cycle and check alarms |
+| `POST /api/monitoring/cycles` | Measure up to 46 recent AI-form ticket decisions and check alarms |
 | `POST /api/demo/recover` | Switch recommendations on again (demo only) |
 | `GET /health` | Application status |
 
 ## Current limits
 
-1. The monitoring cycles are **invented** for demonstration. Only ticket counts and the balance check use stored tickets. They do not measure the quality of the AI.
+1. [Monitoring](docs/10_monitoring.md) separates recorded synthetic benchmark results from live ticket outcomes. Live quality measures require independent labels, and live ECE requires calibrated probabilities. Either cycle can pause suggestions on alarm.
 2. Accounts are local and there is no university SSO. The development server uses HTTP, so keep it on `127.0.0.1`.
 3. A similarity of 0.70 is not a 70% chance of being correct. The threshold has not been validated.
 4. Conventional classification uses staff decisions. Demo tickets use the matched article category when available and otherwise remain unclassified.

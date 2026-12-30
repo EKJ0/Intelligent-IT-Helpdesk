@@ -31,6 +31,7 @@ def create_app(settings=None, retriever=None):
         settings = Settings.from_env()
     app = Flask(__name__)
     app.config.update(DATABASE=settings.database,
+                      MONITOR_LIMITS=settings.monitor_limits,
                       SIMILARITY_THRESHOLD=settings.similarity_threshold,
                       SPOT_CHECK_RATE=settings.spot_check_rate,
                       HOST=settings.host, PORT=settings.port,
@@ -68,6 +69,21 @@ def create_app(settings=None, retriever=None):
             raise click.ClickException(str(exc)) from exc
         click.echo(f'{count} articles changed. Retrieval refreshes on next use.')
 
+    @app.cli.command('label-ticket')
+    @click.argument('ticket_id', type=int)
+    @click.argument('target')
+    def label_ticket(ticket_id, target):
+        """Record an independently reviewed expected article ID or human."""
+        with connect() as conn:
+            if target != 'human':
+                articles = conn.execute('SELECT * FROM articles WHERE approved=1')
+                if not any(str(a['id']) == target and baseline.is_low_risk(a) for a in articles):
+                    raise click.ClickException('Expected a low-risk approved article ID or human')
+            if not conn.execute('UPDATE prediction_log SET label=? WHERE ticket_id=?',
+                                (target, ticket_id)).rowcount:
+                raise click.ClickException('No recorded decision for this ticket')
+        click.echo(f'Label saved for ticket {ticket_id}')
+
     return app
 
 
@@ -81,6 +97,7 @@ def register_routes(app):
     app.add_url_rule('/api/tickets/<int:ticket_id>/feedback', view_func=post_feedback,
                      methods=['POST'])
     app.add_url_rule('/api/demo/evaluate', view_func=evaluate_demo, methods=['POST'])
+    app.add_url_rule('/api/monitoring/cycles', view_func=evaluate_tickets, methods=['POST'])
     app.add_url_rule('/api/demo/recover', view_func=recover_demo, methods=['POST'])
     app.register_error_handler(
         tickets.TicketError, lambda exc: (jsonify(error=str(exc)), exc.status))
@@ -141,7 +158,7 @@ def rebuild_articles():
 def dashboard():
     identity('manager')
     return jsonify(degraded=policy.degraded(), ticket_counts=tickets.count_by_status(),
-                   evaluation_type='synthetic class demo, not measured model quality',
+                   evaluation_type='Recorded benchmark and ticket snapshots',
                    oversight=dict(open_reviews=review.open_count(),
                                   pending_actions=approvals.pending_count()),
                    input_balance=imbalance.report(**current_app.config['IMBALANCE']),
@@ -149,12 +166,17 @@ def dashboard():
 
 
 def evaluate_demo():
-    """Made-up time series for the class demonstration; NOT measured AI performance."""
+    return evaluate_cycle('benchmark')
+
+
+def evaluate_tickets():
+    return evaluate_cycle('tickets')
+
+
+def evaluate_cycle(source):
     identity('manager')
-    periods = monitoring.run_demo()
-    return jsonify(message='Synthetic evaluation completed; incident recommendations safely '
-                           'disabled pending admin review',
-                   simulated=True, degraded=True, evaluation_periods=periods)
+    cycle = monitoring.run_cycle(source)
+    return jsonify(cycle=cycle, degraded=policy.degraded(), evaluation_periods=1)
 
 
 def recover_demo():

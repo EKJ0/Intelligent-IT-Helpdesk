@@ -7,6 +7,7 @@ import platform
 from dataclasses import asdict
 from importlib.metadata import version
 from pathlib import Path
+from time import perf_counter
 
 import baseline
 from smart.adapter import SemanticAdapter
@@ -73,10 +74,13 @@ def evaluate(adapter, articles, calibration, test):
     hits = [pred == y for pred, y in offers if pred is not None]
     rate = sum(hits) / len(hits) if hits else None
 
-    rules, semantic, audit = [], [], []
+    rules, semantic, audit, timings = [], [], [], []
     for text, target, y in test:
         rule = baseline.decide(text, articles)
-        result = curve.apply(retrieve(adapter, text))
+        start = perf_counter()
+        raw = retrieve(adapter, text)
+        timings.append((perf_counter() - start) * 1000)
+        result = curve.apply(raw)
         p = result.calibrated_confidence
         if p is None:
             raise RuntimeError(result.calibration_status)
@@ -94,7 +98,8 @@ def evaluate(adapter, articles, calibration, test):
     return dict(calibration=dict(n=len(samples), rule_offers=len(hits), rule_precision=rate,
                                  **asdict(curve)),
                 held_out=dict(baseline=metrics(rules), semantic=metrics(semantic)),
-                predictions=audit, calibration_predictions=calibration_predictions)
+                predictions=audit, calibration_predictions=calibration_predictions,
+                held_out_latency_ms=timings)
 
 
 def main():

@@ -1,10 +1,25 @@
 """Settings of HelpWise AI, read from environment variables or a local .env file."""
 import os
 import secrets
+from math import isfinite
 from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).parent
+
+MONITOR_LIMITS = dict(fpr=0.0625, recall=0.80, ece=0.10, escalation_rate=0.40,
+                      psi=0.25, p95_ms=100.0)
+
+
+def monitoring_limits():
+    limits = {}
+    for key, default in MONITOR_LIMITS.items():
+        name = 'HELPWISE_MONITOR_' + key.upper()
+        value = _number(name, default, float)
+        if not isfinite(value) or value < 0 or (key not in ('p95_ms', 'psi') and value > 1):
+            raise ValueError(f'Invalid alarm limit for {name}')
+        limits[key] = value
+    return limits
 
 
 def _number(name, default, kind):
@@ -32,6 +47,7 @@ class Settings:
     # Signs the session cookie. A random key ends all sessions when the server restarts.
     secret_key: str = field(default_factory=secrets.token_hex, repr=False)
     https_only: bool = False
+    monitor_limits: dict = field(default_factory=lambda: MONITOR_LIMITS.copy())
 
     @classmethod
     def from_env(cls):
@@ -55,6 +71,7 @@ class Settings:
             raise ValueError('HELPWISE_IMBALANCE_*: sample at least 1, days 1 to 3650, '
                              'excess between 0 and 1')
         return cls(
+            monitor_limits=monitoring_limits(),
             imbalance_min_sample=min_sample,
             imbalance_window_days=window_days,
             imbalance_max_excess=max_excess,

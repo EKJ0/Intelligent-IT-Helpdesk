@@ -48,11 +48,14 @@ CREATE TABLE IF NOT EXISTS attachments (
 CREATE TABLE IF NOT EXISTS outbox (
     id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES tickets(id),
     recipient TEXT NOT NULL, body TEXT NOT NULL, created_at TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS evaluations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, period TEXT NOT NULL,
-    accuracy REAL NOT NULL, wrong_high_confidence REAL NOT NULL,
-    escalation REAL NOT NULL, feedback_coverage REAL NOT NULL,
-    alarm INTEGER NOT NULL, created_at TEXT NOT NULL);
+-- Existing installations keep the obsolete evaluations table as an archive.
+CREATE TABLE IF NOT EXISTS monitoring_cycles (
+    id INTEGER PRIMARY KEY, created_at TEXT NOT NULL, source TEXT NOT NULL,
+    report TEXT NOT NULL, alarm INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS prediction_log (
+    ticket_id INTEGER PRIMARY KEY REFERENCES tickets(id),
+    top_id INTEGER, similarity REAL, probability REAL, model_version TEXT,
+    latency_ms REAL, issued_id INTEGER, label TEXT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS alerts (
     id INTEGER PRIMARY KEY AUTOINCREMENT, detail TEXT NOT NULL,
     acknowledged INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL);

@@ -3,23 +3,15 @@ import pytest
 
 from config import Settings
 from db import connect
-from smart.monitoring import metric_alarms
 from smart.retrieval import Retriever
 
 
-def test_metric_alarms():
-    good = dict(accuracy=.9, wrong_high_confidence=.05, escalation=.2, feedback_coverage=.9)
-    assert metric_alarms(good) == []
-    bad = dict(accuracy=.6, wrong_high_confidence=.2, escalation=.5, feedback_coverage=.5)
-    assert len(metric_alarms(bad)) == 4
-
-
 def test_demo_switches_ai_off_and_recovery_switches_it_on(student, manager, known_issue):
-    assert manager.post('/api/demo/evaluate').json['evaluation_periods'] == 6
+    assert manager.post('/api/demo/evaluate').json['evaluation_periods'] == 1
     assert manager.get('/health').json['ai_recommendations_enabled'] is False
     data = manager.get('/api/dashboard').json
-    assert [e['alarm'] for e in data['evaluations']] == [0, 0, 0, 1, 1, 0]
-    assert len(data['alerts']) == 2
+    assert data['evaluations'][0]['alarms'] == ['fpr']
+    assert len(data['alerts']) == 1
 
     ticket = student.post('/api/tickets', json={'description': known_issue}).json
     assert ticket['status'] == 'escalated'

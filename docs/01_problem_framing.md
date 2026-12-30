@@ -73,4 +73,4 @@ The following are proposed observations for synthetic or properly anonymised cas
 - **Quantitative observations** measure frequency or duration. Compare median time from registration to first useful guidance across manual and assisted cases using timestamped records. Measure escalation rate as escalated tickets divided by all tickets in the same cohort. Check suggestion accuracy against independently labelled acceptable articles.
 - **Qualitative observations** explain why a case took a particular course. Review descriptions, work notes and feedback for ambiguous wording, missing context or unclear instructions. For example, a VPN guide may be relevant but omit the requester's operating system.
 
-Review both types together. A low escalation rate can hide unresolved issues when requesters leave no feedback. The [starter dashboard](../README.md) uses simulated monitoring values and cannot establish service improvement.
+Review both types together. A low escalation rate can hide unresolved issues when requesters leave no feedback. The [dashboard](10_monitoring.md) separates benchmark results and ticket snapshots. Neither alone establishes service improvement.

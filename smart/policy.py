@@ -2,6 +2,7 @@
 import logging
 import math
 import random
+from time import perf_counter
 
 import baseline
 from db import connect
@@ -57,7 +58,13 @@ def decide(retriever, description, threshold, incident=None, spot_check_rate=0):
     failed = incident['failed_articles']
     if degraded():
         return manual_handoff('AI degraded; human routing active')
+    start = perf_counter()
     result, problem = ask_model(retriever, description, failed)
+    measurement = dict(latency_ms=(perf_counter() - start) * 1000)
+    if result:
+        measurement.update(top_id=result.article_id, similarity=result.raw_similarity,
+                           model_version=result.model_version,
+                           probability=result.calibrated_confidence)
     rows = [r for r in approved_articles() if r['id'] not in failed]
     rules = baseline.decide(description, rows)
     by_rule = next((r for r in rows if r['id'] == rules['article_id']), None)
@@ -98,11 +105,12 @@ def decide(retriever, description, threshold, incident=None, spot_check_rate=0):
     similarity = result.raw_similarity if result else None
     if not reasons:
         return {'status': 'solution_suggested', 'article_id': article['id'],
+                'measurement': measurement,
                 'article_version': article['version'], 'method': method,
                 'similarity': similarity if method == 'model' else None,
                 'notice': None if method == 'model' else 'Suggested by the helpdesk rules.'}
     notice = f'{problem} {HELD}' if problem else HELD
-    return dict(manual_handoff(notice, similarity), review=dict(
+    return dict(manual_handoff(notice, similarity), measurement=measurement, review=dict(
         reasons=reasons, explanation=explanation, method=method, similarity=similarity,
         article_id=article['id'] if article else None,
         article_version=article['version'] if article else None,

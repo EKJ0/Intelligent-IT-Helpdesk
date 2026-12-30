@@ -71,7 +71,7 @@ def test_dashboard_reports_flags_from_real_submissions(student, manager):
     assert result['imbalanced'] is True and result['min_sample'] == 5
     assert result['category']['flags'] == [{'group': 'VPN', 'type': 'over_represented'}]
     assert result['channel']['flags'] == [{'group': 'desk', 'type': 'over_represented'}]
-    # The invented demo cycles must not change the measured input data.
+    # Benchmark replay must not change the measured input data.
     manager.post('/api/demo/evaluate')
     assert balance()['category'] == result['category']
     assert b'Balance of incoming tickets' in manager.get('/').data

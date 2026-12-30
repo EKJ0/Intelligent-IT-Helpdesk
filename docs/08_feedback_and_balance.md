@@ -95,7 +95,7 @@ The limits are team choices and can be changed in `.env`:
 
 ### Where the flags appear
 
-Administrators see them on the start page under "Balance of incoming tickets" and in `GET /api/dashboard` as `input_balance`. The values are calculated from the stored events on each request and are separate from the invented demo cycles.
+Administrators see them on the start page under "Balance of incoming tickets" and in `GET /api/dashboard` as `input_balance`. The values are calculated from the stored events on each request and are separate from the [monitoring cycles](10_monitoring.md).
 
 A flag is only a notice. It does not switch off the AI, because an uneven mix is not proof of wrong suggestions.
 
