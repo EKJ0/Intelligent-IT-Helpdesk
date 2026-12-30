@@ -1,0 +1,5 @@
+{% extends 'portal.html' %}
+{% block content %}
+<section class="card"><h1>Page unavailable</h1><p>{{ message }}</p>
+<a href="{{ '/desk' if user else '/login' }}">{{ 'Return to my start page' if user else 'Sign in' }}</a></section>
+{% endblock %}

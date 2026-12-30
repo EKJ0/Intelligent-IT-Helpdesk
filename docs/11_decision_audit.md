@@ -23,11 +23,14 @@ Each row contains an integer sequence, previous hash, exact JSON payload and rec
 - `recommended_outcome` and `article_version` describe the policy candidate. `method` identifies model or rules. `route`, `issued_article_id`, `fallback_status`, safety reason codes and the pause flag describe the result after commit-time checks. A changed catalog or mid-call pause can block a suggestion. A superseded result does not override earlier human action.
 - A `review` is a new event with the same ticket and subject references. Compare proposed and selected article versions. An override with no selected article hands the ticket to staff. A request for information may precede another decision. The original pending entry stays unchanged. The written rationale stays in the operational review record under its access controls. `decision_id` and `reason_hash` link and protect it. `routing_reasons`, `contested` and `overridden` show why the case came to a person and whether the proposal was replaced.
 - A `contest` records that the requester rejected a shown article or asked for a person instead. A `data_export` records a completed export of own data. Both are described in [governance patterns](12_governance_patterns.md).
+- A `catalog_change` records that an administrator added, edited or withdrew an article on the knowledge base page, with article ID, version and approval. The text of the article is not included. Imports from the command line are not recorded.
 - A `mode_change` records a transition between AI and fallback. Another alarm while paused or a refused recovery produces a `mode_check`. Alert acknowledgements, escalations and resolutions have separate `alert` events. Automatic alarms have no human actor. Use the cycle ID to inspect measures, limits and recovery evidence. No ticket subject applies to system events.
 
 The application writes each event in the same SQLite transaction as the action. The initial recoverable ticket already exists before retrieval. If audit insertion fails, the article, review or mode change rolls back. A failed monitoring transaction can therefore leave the previous AI mode active. Treat write failures as incidents and suspend service externally if necessary.
 
 ## Verify and preserve evidence
+
+An administrator can start the same check on the page **Audit log** (`/admin/audit`), with an optional earlier checkpoint. The page shows the result, the current checkpoint and the latest 50 records with shortened pseudonyms.
 
 From the repository root, with the application's database and original key available, run
 

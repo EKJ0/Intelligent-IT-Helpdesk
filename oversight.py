@@ -1,13 +1,16 @@
-"""HTTP routes for human oversight and the export of own data."""
+"""HTTP routes for human oversight, the knowledge base and the export of own data."""
 import json
 
 from flask import Blueprint, Response, jsonify, request
 
 import approvals
+import articles
 import data_export
 from auth import current_account, identity
 from desk import payload
-from smart import alerts, review
+from db import connect
+from lifecycle import require
+from smart import alerts, audit, review
 
 oversight = Blueprint('oversight', __name__, url_prefix='/api')
 
@@ -77,3 +80,32 @@ def export_own_data():
         return response, 429
     return Response(json.dumps(data, ensure_ascii=False, indent=2), mimetype='application/json',
                     headers={'Content-Disposition': 'attachment; filename="helpwise-export.json"'})
+
+
+@oversight.get('/articles')
+def article_list():
+    identity('manager')
+    return jsonify(articles.listing())
+
+
+@oversight.post('/articles')
+def save_article():
+    _, manager = identity('manager')
+    return jsonify(articles.save(manager, payload()))
+
+
+@oversight.post('/audit/verify')
+def verify_audit():
+    """The same check as the command `verify-audit`. It changes nothing."""
+    identity('manager')
+    checkpoint = payload().get('checkpoint') or None
+    require(checkpoint is None or isinstance(checkpoint, str), 'Invalid checkpoint')
+    try:
+        with connect() as db:
+            result = audit.check(db, checkpoint and checkpoint.strip())
+    except audit.AuditError as exc:
+        return jsonify(verified=False, message=f'Verification failed: {exc}. Do not repair the log. '
+                                               'Keep the database and inform the auditor.')
+    return jsonify(dict(result, verified=True, message=(
+        f"Verified: {result['records']} records and {result['linked_reviews']} reviewer decisions are unchanged. "
+        f"Save this checkpoint outside HelpWise: {result['checkpoint']}")))

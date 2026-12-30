@@ -65,6 +65,8 @@ An included use case always runs as part of the other one. An extending use case
 | UC-24 Decide on learning update | Administrator | SR-06, SR-07, SR-08, SR-12 | S 9.1, 9.2, 9.3, 9.4, 9.5 | |
 | UC-25 Approve high-stakes action | Administrator | SR-15 | Missing, see G11 | |
 | UC-26 Export own data | University student / staff | SEC-05 | Missing, see G12 | |
+| UC-27 Maintain knowledge base | Administrator | SR-05, SR-12 | Missing, see G13 | |
+| UC-28 Verify audit log | Administrator | SR-12 | Missing, see G13 | |
 
 UC-01 to UC-16 keep the names and IDs of the [traceability matrix](../02_requirements.md#5-requirements-traceability-matrix).
 
@@ -166,6 +168,7 @@ A changed table can be added to the existing prototype database only with a migr
 | G10 | The smart DFDs do not show the answer to an article, the request for a person or the balance check of new tickets. | SD-4, UC-20, UC-21 and the classes Signal and Feedback |
 | G11 | The smart DFDs do not show the approval of high-stakes actions, and D7 receives only category suggestions. | UC-25, SD-4 and the classes ReviewDecision and ActionRequest |
 | G12 | The DFDs do not show the export of own data. | UC-26 and the class ExportRequest |
+| G13 | The DFDs do not show the maintenance of articles or the verification of the audit log. | UC-27 and UC-28 with the classes Article and AuditEntry |
 
 **Assumption.** The models follow the smart DFDs: a confident category is saved automatically, and a person decides in all other cases. The [problem framing](../01_problem_framing.md) still says that staff are responsible for classification. This point is open in the requirements and must be confirmed by the team.
 

@@ -1,0 +1,12 @@
+{% extends 'portal.html' %}
+{% import 'staff/macros.html' as ui %}
+{% block content %}
+<h1>AI reviews</h1><p>These suggestions are not shown to the requester until a person decides.</p>
+<section class="card tickets">
+<div class="line"><h2>{{ 'Finished reviews' if closed else 'Open reviews' }} ({{ rows|length }})</h2>
+<a href="{{ '/desk/reviews' if closed else '/desk/reviews?status=closed' }}">{{ 'Show open reviews' if closed else 'Show finished reviews' }}</a></div>
+{% for r in rows %}
+<a class="row work" href="/desk/reviews/{{ r.id }}"><small>#{{ r.ticket_id }}</small><b>{{ r.description }}</b><span class="pills">{% for x in r.reasons %}<span class="pill">{{ ui.REASONS[x] }}</span>{% endfor %}</span>{{ ui.status(r.status) }}{{ ui.when(r.created_at) }}{{ icon('arrow') }}</a>
+{% else %}<p id="empty">{{ 'No finished reviews.' if closed else 'No open reviews.' }}</p>{% endfor %}
+</section>
+{% endblock %}

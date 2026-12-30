@@ -23,8 +23,12 @@ def connect(path=None):
 
 
 def import_articles(conn, source, *, new_only=False):
-    """Validate the entire demo catalog before applying versioned edits."""
-    rows = json.loads(source.read_text(encoding='utf-8'))
+    """Apply a catalog file, all or nothing."""
+    return save_articles(conn, json.loads(source.read_text(encoding='utf-8')), new_only=new_only)
+
+
+def save_articles(conn, rows, *, new_only=False):
+    """Check all rows first. A changed article needs a higher version."""
     if not isinstance(rows, list) or not rows:
         raise ValueError('Expected a non-empty article list')
     seen = set()

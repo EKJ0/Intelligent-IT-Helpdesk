@@ -1,0 +1,26 @@
+{% extends 'portal.html' %}
+{% import 'staff/macros.html' as ui %}
+{% macro editor(a) %}
+<form data-api="/api/articles" data-done="Article saved.">
+{% if a %}<input type="hidden" name="id" data-type="number" value="{{ a.id }}"><input type="hidden" name="version" data-type="number" value="{{ a.version }}">{% endif %}
+<div class="pair"><label>Title <em>*</em><input name="title" required maxlength="{{ limits.title }}" value="{{ a.title if a else '' }}"></label>
+<label>Category <em>*</em><input name="category" required maxlength="{{ limits.category }}" list="categories" value="{{ a.category if a else '' }}"></label></div>
+<label>Content <em>*</em><textarea name="content" required maxlength="{{ limits.content }}">{{ a.content if a else '' }}</textarea></label>
+<label class="check"><input type="checkbox" name="approved"{% if a and a.approved %} checked{% endif %}>Approved for recommendations</label>
+<button{% if a and a.low_risk %} data-confirm="Save a new version? The fixed rules and the AI recovery check use the current version. Direct suggestions of this article and AI recovery stop until the team checks the new version in the code."{% endif %}>{{ 'Save new version' if a else 'Add article' }}</button></form>
+{% endmacro %}
+{% block content %}
+<h1>Knowledge base</h1><p>Only approved articles can be recommended. All articles are illustrative demo content.</p>
+<datalist id="categories">{% for c in categories %}<option value="{{ c }}">{% endfor %}</datalist>
+<div class="grid"><section class="card tickets"><div class="line"><h2>{{ rows|length }} articles</h2><small>{{ rows|selectattr('approved')|list|length }} approved</small></div>
+<input type="search" id="search" placeholder="Find by title, text or category" aria-label="Search articles">
+{% for a in rows %}
+<details class="row item"><summary><small>{{ a.id }}</small><b>{{ a.title }}</b><span class="pills"><span class="pill">{{ a.category }}</span><span class="pill {{ 'resolved' if a.approved else 'waiting' }}">{{ 'Approved' if a.approved else 'Draft' }}</span></span></summary>
+<p>Version {{ a.version }}. {{ 'Fixed rules can show this version directly.' if a.low_risk else 'Not on the low-risk list, so a person checks it before it is shown.' }}</p>
+{{ editor(a) }}</details>
+{% endfor %}<p id="empty" hidden>No matching articles.</p></section>
+<aside><section class="card"><h3>New article</h3>{{ editor(none) }}</section>
+<section class="card tint"><h3>What an edit changes</h3><p>Each saved edit is a new version. The low-risk list names exact versions, so an edited article goes to human review until the team checks its rule in the code.</p><p>The recovery check needs the articles from its test cases. It is refused after one of them was edited or withdrawn, until the team updates the low-risk list.</p></section>
+<section class="card"><h3>Search index</h3><p>The index follows the saved articles automatically. Rebuild it here to check that the model works.</p>
+<form data-api="/api/articles/rebuild"><button class="secondary">Rebuild article index</button></form></section></aside></div>
+{% endblock %}

@@ -48,7 +48,9 @@ Each record has a stable positive integer `id`, `category`, `title`, `content`, 
 
 1. Review the wording and approval flag. Give new articles an unused ID and version 1. Increase the version for every change, including withdrawal. To withdraw an article set `approved` to `false`. Omitting an article from an import leaves it unchanged.
 2. From the repository root run `flask --app app import-articles`. To import a subset, use `flask --app app import-articles --source updates.json` with a JSON list. Identical records are skipped. A malformed record, duplicate ID, downgrade or changed record without a higher version rejects the whole batch.
-3. Sign in as the manager and select **Rebuild article index** on the home page to force a fresh encoding. The result shows the number of approved articles indexed in that worker. This action reads SQLite and cannot import files or grant approval.
+3. Sign in as the administrator, open **Knowledge base** and select **Rebuild article index** to force a fresh encoding. The result shows the number of approved articles indexed in that worker. This action reads SQLite and cannot import files or grant approval.
+
+An administrator can also add, edit, approve and withdraw single articles on the page **Knowledge base**. Each edit is saved as a new version and recorded in the audit log. The low-risk list in `baseline_rules.json` names exact versions. An edited article therefore goes to human review, and the AI recovery check is refused, until the team has checked the new version and updated the list. The page asks for confirmation before such an edit.
 
 Workers compare approved SQLite rows with their cached snapshot on each retrieval. A change triggers a refresh before matching. If encoding fails, times out or produces no qualifying match, the demo tries the deterministic rules. A single eligible rule can suggest an approved article with a null similarity. Otherwise the ticket enters the [review queue](docs/09_human_oversight.md). While the AI is paused, only the rules are used.
 
@@ -90,7 +92,9 @@ HelpWise uses its own local accounts. **It is not connected to a university sign
 | Request a high-stakes action | No | No | Yes | Assigned | No |
 | Approve a high-stakes action | No | No | No | No | Yes |
 | Categories, rules, technicians | No | No | Read categories and rules | No | Yes |
+| Knowledge base articles | No | No | No | No | Yes |
 | Monitoring, alerts and AI recovery | No | No | No | No | Yes |
+| Read and verify the audit log | No | No | No | No | Yes |
 | Export own data as JSON | No | Own | Own | Own | Own |
 
 - Passwords are stored as salted scrypt hashes. Five wrong passwords block an account for 15 minutes.
@@ -98,6 +102,18 @@ HelpWise uses its own local accounts. **It is not connected to a university sign
 - Role and session are checked in the database for each request. Requests that change data also need a CSRF token.
 - A new route needs sign-in unless it is added to the public list in `auth.py`.
 - There is no self-registration, because the prototype cannot check who owns an email address.
+
+## Staff portals
+
+After sign-in, `/desk` opens the pages for the role. They use the same design as the student portal.
+
+| Role | Pages |
+| --- | --- |
+| Helpdesk | Ticket queue with filters, ticket with classification and assignment, AI reviews (approve, override, ask) |
+| Support | Assigned tickets with work note, question and resolution |
+| Administrator | Overview with system mode, approvals, knowledge base, service setup, monitoring with alert inbox and recovery, audit log |
+
+The pages read stored records only. Each form sends its values to an API route below, which checks role and input again. The AI cannot be paused by hand. It is paused by a measured alarm and returns only through the recovery check. Reports for FR-15 and FR-16 are not built yet.
 
 ## Rule-based baseline
 
@@ -143,7 +159,7 @@ GitHub Actions runs these tests in the job **Governance compliance**.
 
 ## Decision audit log
 
-[Unit 10 Pattern 6](docs/11_decision_audit.md) records AI-form decisions, human reviews, alert actions and changes in decision mode. Run `python -m flask --app app verify-audit` and save the printed checkpoint separately. Keep the persistent audit key safe across restarts and restores. The local default is a git-ignored file beside the database.
+[Unit 10 Pattern 6](docs/11_decision_audit.md) records AI-form decisions, human reviews, alert actions, article changes and changes in decision mode. Administrators can verify it on the page **Audit log**, or run `python -m flask --app app verify-audit`. Save the printed checkpoint separately. Keep the persistent audit key safe across restarts and restores. The local default is a git-ignored file beside the database.
 
 ## Monitoring and safe degradation
 
@@ -194,13 +210,16 @@ The structure follows the [smart architecture](docs/05_smart_architecture.md).
 | `signals.py` | [SISE item 6 input acquisition](docs/07_input_acquisition.md), secret redaction and ticket event counts |
 | `baseline.py`, `baseline_rules.json` | Rule-based advice without AI: approved article or support queue |
 | `feedback.py` | Answers to recommended articles and the next action |
-| `oversight.py`, `static/oversight.js` | Routes and page parts for reviews and approvals |
+| `oversight.py` | Routes for reviews, approvals, articles and audit verification |
+| `articles.py` | Knowledge base changes with version check |
+| `staff_pages.py`, `templates/staff/` | Pages for IT technicians and administrators |
 | `data_export.py` | Export of own data with limit and log (SEC-05) |
 | `approvals.py` | High-stakes actions that wait for a second person |
 | `stakes.py` | Grid of stakes and reversibility, decides which actions may run automatically |
 | `scripts/` | Reproducible feedback cycles, alarm scenario and stand-ins for the model |
 | `desk.py`, `lifecycle.py` | Desk API, reference data and conventional lifecycle decisions |
-| `templates/desk.html`, `static/desk.js` | Role-specific ticket workspace |
+| `templates/portal.html`, `static/portal.css`, `static/portal.js` | Shared layout, design and form handling of all portals |
+| `static/desk.js` | Shared browser helpers for API calls |
 | `smart/adapter.py`, `smart/retrieval.py` | Pretrained semantic adapter and approved SQLite catalog |
 | `smart/policy.py` | Decision engine: show an article or send it to human review, AI on or off |
 | `smart/fallback.py` | Handoff to a person without a suggestion |
@@ -209,7 +228,7 @@ The structure follows the [smart architecture](docs/05_smart_architecture.md).
 | `smart/review.py` | Review queue and decisions by a person |
 | `smart/alerts.py`, `smart/recovery.py` | Alert inbox and the checks before the AI is switched on again |
 | `smart/audit.py` | Pseudonymous decision records and audit-chain verification (SR-12) |
-| `templates/monitoring.html`, `static/monitoring.js` | Monitoring dashboard with charts |
+| `static/monitoring.js` | Charts and value table of the monitoring page |
 | `templates/index.html`, `templates/login.html`, `static/session.js` | Start page, sign-in page and sign-out |
 | `knowledge_base.json` | Versioned demo articles and approval flags |
 | `tests/`, `tests/compliance/` | Automated tests, compliance tests of the governance patterns |
@@ -280,6 +299,8 @@ All endpoints except `/health` need sign-in: the ticket endpoints as student or 
 | `POST /api/actions` with `ticket_id`, `action` and `reason` | Request `unlock_account` or `erase_ticket_text` |
 | `GET /api/actions`, `POST /api/actions/<id>/approve` or `/reject` | List requests or decide with `reason` |
 | `POST /api/tickets/<id>/feedback` with `{"outcome": "helpful"}`, `"failed"` or `"needs_human"`, optional `comment` | Save one answer and carry out the next action, also for articles from the support form |
+| `GET /api/articles`, `POST /api/articles` | List articles or save one with `title`, `category`, `content`, `approved`. An edit also needs `id` and the current `version`. HTTP 409 if the article was changed in the meantime. |
+| `POST /api/audit/verify` with optional `checkpoint` | Verify the audit log and return the current checkpoint |
 | `POST /api/articles/rebuild` | Rebuild the approved article index (manager session and CSRF token required) |
 | `GET /api/dashboard` | Ticket counts, open reviews and approvals, balance of incoming tickets, measured cycles and alarms |
 | `POST /api/demo/evaluate` | Measure one recorded held-out benchmark cycle and check alarms |

@@ -35,6 +35,8 @@ cases = {
     "23": ("Approve AI recovery", RIGHT, 14.7, True),
     "24": ("Decide on learning update", RIGHT, 15.6, True),
     "25": ("Approve high-stakes action", RIGHT, 16.5, True),
+    "27": ("Maintain knowledge base", RIGHT, 17.4, True),
+    "28": ("Verify audit log", RIGHT, 18.3, True),
 }
 # name: (x, y, label lines, use cases joined by a straight line)
 actors = {
@@ -43,7 +45,7 @@ actors = {
     "A": (1370, TOP+2.2*STEP, ["Helpdesk agent"], "05 07 08 06 19"),
     "T": (1370, TOP+7*STEP, ["Support technician"], "09 11 10"),
     "IT": (1550, TOP+4.6*STEP, ["IT technician"], ""),
-    "M": (1370, TOP+12.4*STEP, ["Administrator"], "13 14 15 16 21 22 23 24 25"),
+    "M": (1370, TOP+15.7*STEP, ["Administrator"], "13 14 15 16 21 22 23 24 25 27 28"),
 }
 relations = [("01", "03", "include"), ("02", "01", "extend"), ("20", "01", "extend"),
              ("18", "06", "extend"), ("19", "18", "extend")]
@@ -72,7 +74,7 @@ def build():
         out.append(f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" {extra}>'
                    f'{escape(value)}</text>')
 
-    bottom = TOP+17.3*STEP
+    bottom = TOP+19.1*STEP
     text(800, 36, "HelpWise AI: use case diagram", 24, 700)
     out.append(f'<rect x="235" y="60" width="990" height="{bottom-60}" rx="6" '
                'fill="#ffffff" stroke="#19334a" stroke-width="2"/>')

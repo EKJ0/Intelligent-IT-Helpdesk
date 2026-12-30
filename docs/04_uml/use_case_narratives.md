@@ -348,3 +348,29 @@ Two rules apply to all use cases:
 | Alternative flows | 3a. A suggestion still waits for a person: the export says so and does not name the article. |
 | Exception flows | 1a. The request names another person or has any other parameter: it is refused and logged.<br>2a. The limit is reached: the request is refused with a waiting time and logged.<br>4a. The log cannot be written: no data is sent. |
 | Postconditions | The user has the own data, and the request is logged. |
+
+### UC-27 Maintain knowledge base
+
+| | |
+| --- | --- |
+| Actor | Administrator |
+| Requirement | SR-05, SR-12 |
+| Trigger | An article is missing, wrong or outdated. |
+| Preconditions | The administrator is signed in. |
+| Main flow | 1. The system shows all articles with version and approval.<br>2. The administrator changes title, category, content or approval.<br>3. The system asks for confirmation if the article is on the low-risk list.<br>4. The system saves the article as a new version and writes an audit entry. |
+| Alternative flows | 2a. The administrator adds an article: it gets version 1 and stays a draft unless it is approved.<br>2b. The administrator removes the approval: the article is no longer recommended.<br>3a. The administrator does not confirm: nothing is saved. |
+| Exception flows | 4a. A field is empty or too long: the article is rejected.<br>4b. Somebody else changed the article in the meantime, or nothing was changed: the article is not saved. |
+| Postconditions | The new version is stored. A person checks it before it is recommended, until the team has added it to the low-risk list. |
+
+### UC-28 Verify audit log
+
+| | |
+| --- | --- |
+| Actor | Administrator |
+| Requirement | SR-12 |
+| Trigger | A regular check is due, or a record is in doubt. |
+| Preconditions | The administrator is signed in. The audit key is available. |
+| Main flow | 1. The administrator starts the verification.<br>2. The system checks all records, their order and the linked reviewer decisions.<br>3. The system shows the number of records and the current checkpoint.<br>4. The administrator saves the checkpoint outside HelpWise. |
+| Alternative flows | 1a. The administrator enters an earlier checkpoint: the system also checks that this record still exists. |
+| Exception flows | 2a. A record or decision was changed or removed: the system reports that the verification failed and changes nothing. |
+| Postconditions | The result is known. The log is unchanged. |

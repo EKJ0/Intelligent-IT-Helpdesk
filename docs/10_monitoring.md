@@ -83,6 +83,8 @@ The earlier demo button that switched the AI on without a check was removed. Rec
 
 Every attempt is saved as a cycle with its result. A refused attempt changes nothing else. A rule in the database also refuses to switch the AI on without a passed check in the newest cycle. After a recovery, ticket cycles count only new decisions, so old cases do not raise the same alarm again.
 
+The cases name articles on the low-risk list. If one of these articles was edited or withdrawn, recovery is refused before the check starts. The team must first check the new version and update `baseline_rules.json`.
+
 The fixed cases show whether model, catalog and rules still work. They cannot show that the requests of users have returned to normal. The administrator judges this, and the next ticket cycle measures it.
 
 ## The default limits refuse the current live engine

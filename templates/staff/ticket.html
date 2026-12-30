@@ -1,0 +1,65 @@
+{% extends 'portal.html' %}
+{% import 'staff/macros.html' as ui %}
+{% set path = '/api/desk/tickets/' ~ t.id %}
+{% block content %}
+<a href="/desk">← {{ 'Ticket queue' if user.role=='agent' else 'My tickets' }}</a>
+<div class="grid detail">
+<div>
+<section class="card">
+<div class="line"><h2>Ticket #{{ t.id }}</h2>{{ ui.status(t.status) }}</div>
+{% if t.subject %}<h3>{{ t.subject }}</h3>{% endif %}
+<p class="copy">{{ t.description }}</p>
+<small>Submitted {{ ui.when(t.created_at) }}</small>
+</section>
+{% if rules is not none %}
+<section class="card"><h3>Classify and prioritise</h3>
+{% if rules %}<form data-api="{{ path }}/classify" data-done="Category and priority saved.">
+<label>Category, urgency and impact<select data-type="json" name="rule" required>{% for r in rules %}<option value="{{ {'category':r.category,'urgency':r.urgency,'impact':r.impact}|tojson|forceescape }}">{{ r.category }} · urgency {{ r.urgency }} · impact {{ r.impact }} · {{ r.priority }} priority, {{ r.response_hours }} h</option>{% endfor %}</select></label>
+<button>Save category</button></form>
+{% else %}<p>There are no priority rules yet. An administrator must add them in the service setup.</p>{% endif %}</section>
+{% endif %}
+{% if candidates is not none %}
+<section class="card"><h3>Assign a technician</h3>
+{% if candidates %}<form data-api="{{ path }}/assign" data-done="Ticket assigned.">
+<label>Available technicians with the skill {{ t.category }}<select data-type="number" name="technician_id" required>{% for tech in candidates %}<option value="{{ tech.id }}">{{ tech.name }} · {{ tech.workload }} unresolved</option>{% endfor %}</select></label>
+<button>Assign ticket</button></form>
+{% else %}<p>No available technician has the skill {{ t.category }}.</p>{% endif %}</section>
+{% endif %}
+{% if can_resolve %}
+<section class="card"><h3>Resolve ticket</h3><form data-api="{{ path }}/resolve" data-done="Solution sent to the requester.">
+<label>Cause <em>*</em><textarea name="cause" required></textarea></label>
+<label>Solution steps <em>*</em><textarea name="solution_steps" required></textarea><small>The requester receives these steps and confirms or reopens the ticket.</small></label>
+<button>Resolve ticket</button></form></section>
+<section class="card"><h3>Ask the requester</h3><form data-api="{{ path }}/question" data-done="Question sent.">
+<label>Question <em>*</em><textarea name="text" required></textarea></label><button class="secondary">Send question</button></form></section>
+{% endif %}
+{% if can_note %}
+<section class="card"><h3>Work note</h3><form data-api="{{ path }}/note" data-done="Work note saved.">
+<label>Note <em>*</em><textarea name="text" required></textarea><small>The requester can read this note.</small></label><button class="secondary">Save work note</button></form></section>
+{% endif %}
+<section class="card"><h3>History</h3>
+<ol class="timeline">{% for e in history %}<li><b>{{ e.type|capitalize }}</b> <small>{{ e.author }} · {{ ui.when(e.created_at) }}</small>
+<p class="copy">{{ e.text }}</p>
+{% if e.file_name %}<button class="secondary" data-file="{{ path }}/attachments/{{ e.id }}">Download {{ e.file_name }}</button>{% endif %}</li>{% endfor %}</ol></section>
+</div>
+<aside>
+<section class="card"><h3>Details</h3><dl>
+<dt>Priority</dt><dd class="pills">{{ ui.priority(t.priority, t.overdue) }}</dd>
+{% if t.due_at %}<dt>Due</dt><dd>{{ ui.when(t.due_at) }}</dd>{% endif %}
+<dt>Category</dt><dd>{{ t.category or 'Not classified' }}</dd>
+<dt>Technician</dt><dd>{{ t.technician_email or 'Not assigned' }}</dd>
+{% if t.support_queue %}<dt>Support queue</dt><dd>{{ t.support_queue }}{% if t.baseline_rule %} (rule {{ t.baseline_rule }}){% endif %}</dd>{% endif %}
+{% if article %}<dt>Article shown to the requester</dt><dd>{{ article.article_id }}{% if article.title %}, {{ article.title }}{% endif %} ({{ {'model':'AI model','rules':'fixed rules','human':'chosen by a technician'}[article.method] }}){% if t.feedback %} · {{ {'helpful':'helped','failed':'did not help','needs_human':'person requested'}[t.feedback] }}{% endif %}</dd>{% endif %}
+{% if t.solution_steps %}<dt>Solution</dt><dd class="copy">{{ t.solution_steps }}</dd>{% endif %}
+</dl></section>
+<section class="card"><h3>Requester</h3><dl>
+{% for label,value in [('Name',t.name),('Email',t.requester_email),('Department',t.department),('Phone',t.phone),('Device',t.device_number)] if value %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}
+</dl></section>
+<section class="card tint"><h3>High-stakes action</h3>
+<p>This only sends a request. An administrator must approve it before anything happens.</p>
+{% for a in actions %}<p>{{ labels[a.action][0] }}: <b>{{ a.status }}</b></p>{% endfor %}
+<form data-api="/api/actions" data-done="Request saved. An administrator must approve it."><input type="hidden" data-type="number" name="ticket_id" value="{{ t.id }}">
+<label>Action<select name="action" required>{% for key,label in labels.items() %}<option value="{{ key }}">{{ label[0] }}</option>{% endfor %}</select></label>
+{{ ui.reason() }}<button class="secondary">Request action</button></form></section>
+</aside></div>
+{% endblock %}

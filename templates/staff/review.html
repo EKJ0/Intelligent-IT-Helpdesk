@@ -1,0 +1,41 @@
+{% extends 'portal.html' %}
+{% import 'staff/macros.html' as ui %}
+{% set path = '/api/reviews/' ~ r.id %}
+{% block content %}
+<a href="/desk/reviews">← AI reviews</a>
+<div class="grid detail">
+<div>
+<section class="card"><div class="line"><h2>Review for ticket #{{ r.ticket_id }}</h2>{{ ui.status(r.status) }}</div>
+<p class="copy">{{ r.description }}</p><small>Created {{ ui.when(r.created_at) }}</small></section>
+<section class="card tint"><div class="eyebrow">{{ {'model':'Suggested by the AI model','rules':'Suggested by fixed rules'}.get(r.method,'No suggestion') }}</div>
+{% if r.article %}<h2>{{ r.article.title }}</h2><p class="copy">{{ r.article.content }}</p><small>Article {{ r.article.id }}, version {{ r.article.version }}</small>
+{% else %}<p>There is no approved article for this request.</p>{% endif %}
+{% if r.article_changed %}<p><b>The article was changed or withdrawn after the suggestion. It cannot be approved.</b></p>{% endif %}</section>
+{% if r.status=='pending' %}
+{% if r.article and not r.article_changed %}
+<section class="card"><h3>Approve</h3><form data-api="{{ path }}/approve" data-done="Approved. The article is shown to the requester.">{{ ui.reason() }}<button>Approve article</button></form></section>
+{% endif %}
+<section class="card"><h3>Override</h3><form data-api="{{ path }}/override" data-done="Override saved.">
+<label>Instead<select data-type="number" name="article_id"><option value="">No article, pass to the helpdesk queue</option>{% for c in r.choices if c.id!=r.article_id or r.article_changed %}<option value="{{ c.id }}">{{ c.title }}</option>{% endfor %}</select></label>
+{{ ui.reason() }}<button class="secondary">Override suggestion</button></form></section>
+<section class="card"><h3>Ask the requester</h3><form data-api="{{ path }}/request_information" data-done="Question sent.">
+<label>Question <em>*</em><textarea name="question" required minlength="10" maxlength="1000"></textarea></label>
+{{ ui.reason() }}<button class="secondary">Send question</button></form></section>
+{% elif r.status=='waiting_for_requester' %}<section class="card"><p>The review continues after the requester has answered.</p></section>{% endif %}
+{% if r.decisions %}
+<section class="card"><h3>Decisions</h3><ol class="timeline">{% for d in r.decisions %}<li><b>{{ d.decision|replace('_',' ')|capitalize }}</b> <small>{{ d.reviewer }} · {{ ui.when(d.created_at) }}{% if d.audit_sequence %} · audit record {{ d.audit_sequence }}{% endif %}</small>
+<p class="copy">Reason: {{ d.reason }}{% if d.article_id %}
+Article: {{ d.article_id }}{% endif %}{% if d.question %}
+Question: {{ d.question }}{% endif %}{% if d.answer %}
+Answer: {{ d.answer }}{% endif %}</p></li>{% endfor %}</ol></section>
+{% endif %}
+</div>
+<aside><section class="card"><h3>Why it is here</h3>
+<div class="pills">{% for x in r.reasons %}<span class="pill">{{ ui.REASONS[x] }}</span>{% endfor %}</div><dl>
+<dt>Similarity of the best match</dt><dd>{{ 'None' if r.similarity is none else '%.2f (not a probability)'|format(r.similarity) }}</dd>
+<dt>Confidence</dt><dd>{{ 'No calibrated value available' if r.confidence is none else '%.2f'|format(r.confidence) }}</dd>
+{% if r.failed_articles %}<dt>Already failed for this incident</dt><dd>Article {{ r.failed_articles|join(', ') }}</dd>{% endif %}
+{% if r.support_queue %}<dt>Support queue</dt><dd>{{ r.support_queue }}</dd>{% endif %}
+<dt>Explanation</dt><dd>{{ r.explanation }}</dd></dl></section></aside>
+</div>
+{% endblock %}

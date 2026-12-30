@@ -154,6 +154,14 @@ def export(db, email, tickets):
     _append(db, 'data_export', subject_ref=_mac('subject', email.casefold()), tickets=tickets)
 
 
+
+def catalog(db, actor, article, old):
+    """An administrator changed what can be recommended."""
+    _append(db, 'catalog_change', actor=actor, article_id=article['id'], article_version=article['version'],
+            approved=article['approved'], previous_version=old and old['version'],
+            previously_approved=bool(old and old['approved']))
+
+
 def verify_reviews(db):
     """Compare every reviewer decision with its audit record. Return the number of linked decisions.
 
@@ -177,6 +185,13 @@ def verify_reviews(db):
         if row['id'] not in linked:
             raise AuditError(f"Review decision {row['id']} has no audit record")
     return len(linked)
+
+
+
+def check(db, checkpoint=None):
+    """Full verification: the chain itself and the reviewer decisions that belong to it."""
+    head = verify(db, checkpoint)
+    return dict(checkpoint=head, records=int(head.split(':')[0]), linked_reviews=verify_reviews(db))
 
 
 def decision_sequences(db, review_id):

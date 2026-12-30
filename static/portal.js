@@ -66,11 +66,41 @@ function showReceipt(result) {
     box.scrollIntoView({block:'center'});
 }
 
-for (const form of document.querySelectorAll('form[data-api]')) {
+// A message that has to survive the reload after a saved form.
+const saved = sessionStorage.getItem('notice');
+if (saved) {
+    sessionStorage.removeItem('notice');
+    const {text, ok} = JSON.parse(saved);
+    $('#notice').textContent = text;
+    $('#notice').classList.toggle('ok', ok);
+}
+
+function reload(text, ok = true) {
+    if (text) sessionStorage.setItem('notice', JSON.stringify({text, ok}));
+    location.reload();
+}
+
+function formValues(form) {
+    const data = Object.fromEntries(new FormData(form));
+    for (const field of form.querySelectorAll('[name]')) {
+        if (field.matches(':disabled')) continue;
+        if (field.type === 'checkbox') data[field.name] = field.checked;
+        else if (field.type === 'select-multiple') data[field.name] = [...field.selectedOptions].map(o => o.value);
+        else if (field.dataset.type === 'number' || field.type === 'number') data[field.name] = field.value ? Number(field.value) : null;
+        else if (field.dataset.type === 'json') {
+            delete data[field.name];
+            Object.assign(data, JSON.parse(field.value));
+        }
+    }
+    return data;
+}
+
+for (const form of document.querySelectorAll('form[data-api], form[data-done]')) {
     form.onsubmit = handle(async event => {
         if (form.inert) return;
         const button = event.submitter || form.querySelector('button');
-        const data = Object.fromEntries(new FormData(form));
+        if (button.dataset.confirm && !confirm(button.dataset.confirm)) return;
+        const data = formValues(form);
         if (data.previous_ticket) data.previous_ticket = Number(data.previous_ticket);
         else delete data.previous_ticket;
         if (button.value) data.outcome = button.value;
@@ -89,13 +119,26 @@ for (const form of document.querySelectorAll('form[data-api]')) {
                 });
                 data.attachment = {file_name:file.name, content};
             }
-            const path = form.dataset.api;
+            const path = button.dataset.api || form.dataset.api;
             const result = await api(path, data);
             if (path === '/api/auth/login') location.assign('/desk');
             else if (path === '/api/articles/rebuild') $('#notice').textContent = result.indexed + ' articles indexed.';
             else if (path === '/api/desk/tickets' && !$('#mode')) showReceipt(result);
             else if ($('#mode')) location.assign('/?ticket=' + result.ticket_id);
-            else location.reload();
+            else if (form.dataset.output) {
+                const output = $(form.dataset.output);
+                output.textContent = result.message;
+                output.className = 'copy result ' + (result.verified ? 'ok' : 'bad');
+                output.hidden = false;
+            } else if (result.cycle && !form.dataset.done) {
+                reload(result.cycle.alarms.length
+                    ? 'Alarm: ' + result.cycle.alarms.join(', ') + '. AI recommendations are paused.'
+                    : 'Cycle saved. No alarm.', !result.cycle.alarms.length);
+            } else reload(form.dataset.done);
+        } catch (error) {
+            // A refused recovery was still saved as a cycle, so the page shows it.
+            if ('alwaysReload' in form.dataset && !(error instanceof TypeError)) reload(error.message, false);
+            else throw error;
         } finally {
             form.inert = false;
             button.innerHTML = original;

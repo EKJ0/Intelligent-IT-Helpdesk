@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="csrf-token" content="{{ csrf_token }}">
-<title>{{ {'login':'Sign in','new':'New ticket','history':'My tickets','detail':'Ticket details'}.get(view,'University IT support') }} · HelpWise</title>
+<title>{{ title or {'login':'Sign in','new':'New ticket','history':'My tickets','detail':'Ticket details'}.get(view,'University IT support') }} · HelpWise</title>
 <link rel="stylesheet" href="/static/portal.css">
 <script defer src="/static/session.js"></script>
 <script defer src="/static/desk.js"></script>
@@ -22,21 +22,28 @@
 'down':'M6 9l6 6 6-6',
 'send':'M22 2 2 10l8 4 4 8zM10 14 22 2',
 'file':'M5 3h10l4 4v14H5zM9 11h6m-6 5h6',
-'check':'M4 12l5 5L20 6'
+'check':'M4 12l5 5L20 6',
+'book':'M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z',
+'gear':'M4 7h10m4 0h2M4 17h2m4 0h10M14 4.5v5h4v-5zM6 14.500v5h4v-5z',
+'chart':'M4 3v18h17M8 16v-4m5 4V8m5 8V5'
 }[name] }}"/></svg>
 {%- endmacro %}
 <header><div class="wrap bar">
 <a class="brand" href="/"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#00766d"/><path d="M8 13l12-5 12 5-12 5zM12 17v6q8 5 16 0v-6l-8 3z" fill="white"/><path d="M31 14v10q0 6-10 6" stroke="white" fill="none" stroke-width="2"/><rect x="17" y="28" width="7" height="4" rx="2" fill="white"/></svg>HelpWise</a>
-{% if view != 'login' %}
+{% if staff_menu %}
+<nav class="staff" aria-label="Main">{% for key,symbol,label,link in staff_menu %}
+<a href="{{ link }}" {% if active==key %}aria-current="page"{% endif %}>{{ icon(symbol) }}{{ label }}</a>{% endfor %}
+</nav>
+{% elif view != 'login' %}
 <nav>
 <a href="/" {% if view=='home' %}aria-current="page"{% endif %}>{{ icon('home') }}Home</a>
 <a href="{{ '/?view=new' if requester else '#request' }}" {% if view=='new' %}aria-current="page"{% endif %}>{{ icon('plus') }}New ticket</a>
-<a href="{{ '/?view=history' if requester else '/desk' }}" {% if view in ['detail','history'] %}aria-current="page"{% endif %}>{{ icon('ticket') }}{{ 'Ticket desk' if user and not requester else 'My tickets' }}</a>
+<a href="{{ '/?view=history' if requester else '/desk' }}" {% if view in ['detail','history'] %}aria-current="page"{% endif %}>{{ icon('ticket') }}My tickets</a>
 </nav>
 {% endif %}
 {% if user %}
 <details class="account"><summary><b>{{ user.name[:1]|upper }}</b><span>{{ user.name }}</span>{{ icon('down') }}</summary>
-<div class="card"><small>{{ role_name }} · {{ user.email }}</small><a href="/api/export" id="export">Export my data (JSON)</a><a href="/login" id="signOut">Sign out</a></div></details>
+<div class="card"><small>{{ role_name }} · {{ user.email }}</small>{% if staff_menu %}<a href="/">Submit a request</a>{% endif %}<a href="/api/export" id="export">Export my data (JSON)</a><a href="/login" id="signOut">Sign out</a></div></details>
 {% elif view != 'login' %}<a class="btn" href="/login">{{ icon('user') }}Sign in</a>
 {% else %}<a href="/">Back to home</a>{% endif %}
 </div></header>

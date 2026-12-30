@@ -1,0 +1,35 @@
+{% extends 'portal.html' %}
+{% import 'staff/macros.html' as ui %}
+{% macro alert(a) %}
+<div class="alert"><div class="line"><h3>Alert {{ a.id }}</h3>{{ ui.status(a.status) }}</div>
+<p>{{ a.detail }}</p><small>For: {{ a.recipient_role }}{% if a.recipient %} ({{ a.recipient }}){% endif %} · {{ ui.when(a.created_at) }}</small>
+{% for e in a.events %}<p>{{ e.action|capitalize }} by {{ e.actor }}: {{ e.reason }}</p>{% endfor %}
+{% if a.status!='resolved' %}<form data-done="Alert saved.">{{ ui.reason() }}<div class="actions">
+{% if a.status!='acknowledged' %}<button data-api="/api/alerts/{{ a.id }}/acknowledge">Acknowledge</button>{% endif %}
+{% if a.status!='escalated' %}<button class="secondary" data-api="/api/alerts/{{ a.id }}/escalate">Escalate</button>{% endif %}</div>
+{% if a.status=='escalated' %}<small>A different administrator than the one who escalated must acknowledge this alert.</small>{% endif %}</form>{% endif %}</div>
+{% endmacro %}
+{% block content %}
+<h1>Monitoring dashboard</h1>
+{% include 'staff/mode.html' %}
+{% set open = alerts|rejectattr('status','eq','resolved')|list %}{% set old = alerts|selectattr('status','eq','resolved')|list %}
+<section class="card" id="alerts"><h2>Alert inbox ({{ waiting }} to acknowledge)</h2>
+{% for a in open %}{{ alert(a) }}{% else %}<p>No open alerts.</p>{% endfor %}
+{% if old %}<details><summary>Resolved alerts ({{ old|length }})</summary>{% for a in old %}{{ alert(a) }}{% endfor %}</details>{% endif %}</section>
+{% if degraded or attempts %}<section class="card" id="recovery"><h2>Recovery</h2>
+{% if degraded %}<p>All alerts must be acknowledged. HelpWise then tests the current model and rules with 46 labelled cases. The AI stays off if one measure is outside its limit or cannot be measured.</p>
+<form data-api="/api/monitoring/recover" data-done="All checks passed. AI recommendations are on." data-always-reload>{{ ui.reason() }}<button>Run check and recover</button></form>{% endif %}
+{% for r in attempts %}<div class="alert"><b>Cycle {{ r.cycle_id }}: {{ 'passed, AI switched on' if r.approved else 'refused' }}</b><small>{{ r.requested_by }} · {{ ui.when(r.created_at) }}</small>
+{% if r.failures %}<p>{{ r.failures|join('; ') }}</p>{% endif %}<p>Reason: {{ r.reason }}</p></div>{% endfor %}</section>{% endif %}
+<section class="card"><div class="line"><h2>Measures</h2><label>Show <select id="range"><option value="10">last 10 cycles</option><option value="30" selected>last 30 cycles</option><option value="0">all cycles</option></select></label></div>
+<p>Each button saves a new cycle. If a limit is crossed, the AI is paused and an alert is written.</p>
+<div class="actions"><form data-api="/api/monitoring/cycles"><button>Measure recent tickets</button></form>
+<form data-api="/api/demo/evaluate"><button class="secondary">Replay held-out benchmark</button></form></div>
+<div class="legend" id="legend"></div><div class="charts" id="charts"></div>
+<details><summary>Show values as a table</summary><div class="scroll"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div></details></section>
+<section class="card"><h2>Balance of incoming tickets</h2><p>Last {{ balance.window_days }} days. {{ balance.reference }}</p>
+{% for name in ['category','channel'] %}{% set b = balance[name] %}<h3>{{ name|capitalize }}: {{ b.status|replace('_',' ') }}</h3>
+<p>{{ b.sample_size }} tickets, minimum {{ balance.min_sample }}.{% for f in b.flags %} <b>{{ f.group }} {{ f.type|replace('_',' ') }}.</b>{% endfor %}</p>
+<div class="scroll"><table><thead><tr><th>Group</th><th>Tickets</th><th>Share</th><th>Expected</th></tr></thead><tbody>{% for g in b.groups %}<tr><td>{{ g.name }}</td><td>{{ g.count }}</td><td>{{ '%.0f%%'|format(g.share*100) }}</td><td>{{ '%.0f%%'|format(g.expected*100) }}</td></tr>{% endfor %}</tbody></table></div>{% endfor %}</section>
+<script defer src="/static/monitoring.js"></script>
+{% endblock %}

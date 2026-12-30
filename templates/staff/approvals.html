@@ -1,0 +1,15 @@
+{% extends 'portal.html' %}
+{% import 'staff/macros.html' as ui %}
+{% block content %}
+<h1>Approvals</h1><p>These actions are hard to reverse. Nothing runs before you approve it. Check the identity of the requester first.</p>
+{% for r in rows %}
+<section class="card"><div class="line"><h2>{{ r.label }}</h2>{{ ui.status(r.status) }}</div>
+<dl class="wide"><dt>Ticket</dt><dd>#{{ r.ticket_id }}</dd>{% if r.account %}<dt>Account</dt><dd>{{ r.account }}</dd>{% endif %}
+<dt>Requested by</dt><dd>{{ r.requested_by }}, {{ ui.when(r.requested_at) }}</dd><dt>Reason</dt><dd class="copy">{{ r.reason }}</dd>
+{% if r.decided_by %}<dt>Decided by</dt><dd>{{ r.decided_by }}, {{ ui.when(r.decided_at) }}</dd><dt>Reason</dt><dd class="copy">{{ r.decision_reason }}</dd>{% endif %}</dl>
+{% if r.status=='pending' %}{% if r.requested_by|lower==me|lower %}<p>You made this request, so another administrator must decide.</p>
+{% else %}<form data-done="Decision saved.">{{ ui.reason() }}<div class="actions">
+<button data-api="/api/actions/{{ r.id }}/approve" data-confirm="{{ r.label }}? This runs immediately.">Approve and run</button>
+<button data-api="/api/actions/{{ r.id }}/reject" class="secondary">Reject</button></div></form>{% endif %}{% endif %}</section>
+{% else %}<section class="card"><p>No requests.</p></section>{% endfor %}
+{% endblock %}

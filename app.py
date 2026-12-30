@@ -13,6 +13,7 @@ import approvals
 import baseline
 import feedback
 import lifecycle
+import staff_pages
 import tickets
 from signals import MASK
 from smart.fallback import manual_handoff
@@ -52,6 +53,7 @@ def create_app(settings=None, retriever=None):
     audit.init_key(app)
     app.register_blueprint(desk)
     app.register_blueprint(oversight)
+    app.register_blueprint(staff_pages.pages)
     init_auth(app)
     register_routes(app)
 
@@ -64,8 +66,7 @@ def create_app(settings=None, retriever=None):
         """
         try:
             with connect() as db:
-                head = audit.verify(db, checkpoint)
-                audit.verify_reviews(db)
+                head = audit.check(db, checkpoint)['checkpoint']
         except audit.AuditError as exc:
             raise click.ClickException(str(exc)) from exc
         click.echo(head)
@@ -110,7 +111,6 @@ def create_app(settings=None, retriever=None):
 def register_routes(app):
     app.add_url_rule('/', view_func=home, methods=['GET'])
     app.add_url_rule('/desk', view_func=desk_page, methods=['GET'])
-    app.add_url_rule('/monitoring', view_func=monitoring_page, methods=['GET'])
     app.add_url_rule('/health', view_func=health, methods=['GET'])
     app.add_url_rule('/api/articles/rebuild', view_func=rebuild_articles, methods=['POST'])
     app.add_url_rule('/api/dashboard', view_func=dashboard, methods=['GET'])
@@ -168,12 +168,7 @@ def desk_page():
         return redirect(url_for('auth.login_page'))
     if current_account()['role'] == 'requester':
         return home()
-    return render_template('desk.html', support_queues=baseline.QUEUES)
-
-
-def monitoring_page():
-    identity('manager')
-    return render_template('monitoring.html')
+    return staff_pages.desk()
 
 
 def health():

@@ -8,6 +8,7 @@ This part covers SR-03, SR-04 and SR-15. The AI may only suggest an article. A p
 | [smart/review.py](../smart/review.py) | Review queue and decisions of the reviewer |
 | [approvals.py](../approvals.py) | Requests and approval of high-stakes actions |
 | [oversight.py](../oversight.py) | Routes and role checks |
+| [staff_pages.py](../staff_pages.py) | Pages for reviews (`/desk/reviews`) and approvals (`/admin/approvals`) |
 | [test_oversight.py](../tests/test_oversight.py) | Tests |
 
 ## Decision engine (SR-03, SR-04)

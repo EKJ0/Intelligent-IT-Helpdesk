@@ -16,6 +16,7 @@ function handle(action) {
     return async event => {
         event.preventDefault();
         $('#notice').textContent = '';
+        $('#notice').classList.remove('ok');
         try {
             await action(event);
         } catch (error) {
@@ -28,8 +29,10 @@ function handle(action) {
     };
 }
 
-function add(parent, tag, value) {
-    const el = document.createElement(tag);
+function add(parent, tag, value = '', attributes = {}) {
+    const el = parent instanceof SVGElement || tag === 'svg'
+        ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);
+    for (const [name, content] of Object.entries(attributes)) el.setAttribute(name, content);
     el.textContent = value;
     parent.append(el);
     return el;

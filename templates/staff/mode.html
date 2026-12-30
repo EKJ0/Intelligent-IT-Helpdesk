@@ -1,0 +1,2 @@
+<section class="card mode {{ 'off' if degraded else 'on' }}" id="mode-banner"><h3>{{ '▲ AI recommendations are paused' if degraded else '✓ AI recommendations are on' }}</h3>
+<p>{{ 'New requests use the fixed rules or go to a person.' if degraded else 'Uncertain and risky suggestions still wait for a person.' }}{% if degraded and active!='monitoring' %} <a href="/monitoring">Open recovery</a>{% endif %}</p></section>

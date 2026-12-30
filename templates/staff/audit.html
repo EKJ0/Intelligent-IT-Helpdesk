@@ -1,0 +1,18 @@
+{% extends 'portal.html' %}
+{% import 'staff/macros.html' as ui %}
+{% block content %}
+<h1>Audit log</h1><p>The log records AI decisions, reviews, alerts, exports and changes of the knowledge base. People and tickets appear only as pseudonyms.</p>
+<section class="card"><h2>Verify the log</h2>
+<p>This checks every record, the order of the records and the saved reviewer decisions. Enter a checkpoint that you saved earlier to find out whether older records were removed.</p>
+<form data-api="/api/audit/verify" data-output="#verification"><label>Earlier checkpoint (optional)<input name="checkpoint" placeholder="number:hash" autocomplete="off"></label><button>Verify audit log</button></form>
+<p id="verification" class="copy" role="status" hidden></p></section>
+<section class="card"><div class="line"><h2>Latest records</h2>
+<form class="filters" method="get" action="/admin/audit"><label>Event<select name="event"><option value="">All</option>{% for k in kinds %}<option value="{{ k }}"{% if k==kind %} selected{% endif %}>{{ k|replace('_',' ')|capitalize }}</option>{% endfor %}</select></label><button class="secondary">Filter</button></form></div>
+<div class="scroll"><table><thead><tr><th>Record</th><th>Time</th><th>Event</th><th>Result</th><th>Article</th><th>Person</th></tr></thead><tbody>
+{% for e in rows %}<tr><td>{{ e.sequence }}</td><td>{{ ui.when(e.timestamp) }}</td><td>{{ e.event|replace('_',' ')|capitalize }}</td>
+<td>{% if e.event=='decision' %}{{ e.route|replace('_',' ') }}{% if e.reasons %} ({{ e.reasons|join(', ')|replace('_',' ') }}){% endif %}{% elif e.event in ['mode_change','mode_check'] %}{{ e.previous_mode }} to {{ e.mode }}{% if e.alarms %} ({{ e.alarms|join(', ') }}){% endif %}{% elif e.event=='catalog_change' %}version {{ e.article_version }}, {{ 'approved' if e.approved else 'draft' }}{% elif e.event=='data_export' %}{{ e.tickets }} tickets{% else %}{{ (e.reviewer_outcome or e.requester_outcome or '')|replace('_',' ') }}{% if e.contested %} (contested){% endif %}{% endif %}</td>
+<td>{{ e.issued_article_id or e.selected_article_id or e.contested_article_id or (e.article_id if e.event=='catalog_change') or '' }}</td>
+<td>{{ (e.actor_ref or e.subject_ref or '')[:8] or 'System' }}</td></tr>
+{% else %}<tr><td colspan="6">No records yet.</td></tr>{% endfor %}</tbody></table></div>
+<small>Shows the latest {{ limit }} records.</small></section>
+{% endblock %}

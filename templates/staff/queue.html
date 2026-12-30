@@ -1,0 +1,30 @@
+{% extends 'portal.html' %}
+{% import 'staff/macros.html' as ui %}
+{% block content %}
+<section class="hero scene slim"><div class="eyebrow">{{ role_name }}</div><h1>{{ 'Ticket queue' if user.role=='agent' else 'My tickets' }}</h1>
+<p>{{ 'Sort, assign and follow requests.' if user.role=='agent' else 'Tickets that are assigned to you.' }}</p></section>
+{% if user.role=='agent' %}
+<div class="stats">
+{% for symbol,label,count,link in [('file','Waiting for a category',counts.triage,'/desk?queue=triage'),('user','Waiting for a technician',counts.assignment,'/desk?queue=assignment'),('check','AI reviews',open_reviews,'/desk/reviews')] %}
+<a class="card" href="{{ link }}"><i>{{ icon(symbol) }}</i><div>{{ label }}<strong>{{ count }}</strong></div></a>
+{% endfor %}</div>
+{% endif %}
+<section class="card tickets">
+<div class="line"><h2>{{ rows|length }} {{ 'ticket' if rows|length==1 else 'tickets' }}</h2>{% if filters %}<a href="/desk">Clear filters</a>{% endif %}</div>
+<form class="filters" id="filters" method="get" action="/desk">
+<label>Status<select name="status">{{ ui.options(statuses, filters.status, 'All') }}</select></label>
+<label>Priority<select name="priority">{{ ui.options(priorities, filters.priority, 'All') }}</select></label>
+<label>Category<select name="category">{{ ui.options(categories, filters.category, 'All') }}</select></label>
+{% if user.role=='agent' %}
+<label>Queue<select name="queue"><option value="">All</option><option value="triage"{% if filters.queue=='triage' %} selected{% endif %}>Waiting for a category</option><option value="assignment"{% if filters.queue=='assignment' %} selected{% endif %}>Waiting for a technician</option></select></label>
+<label>Support queue<select name="support_queue">{{ ui.options(support_queues, filters.support_queue, 'All') }}</select></label>
+<label>Technician<select name="technician_id"><option value="">All</option>{% for tech in technicians %}<option value="{{ tech.id }}"{% if tech.id|string==filters.technician_id %} selected{% endif %}>{{ tech.name }}</option>{% endfor %}</select></label>
+{% endif %}
+<label>Keyword<input type="search" name="keyword" value="{{ filters.keyword or '' }}"></label>
+<button>Filter</button>
+</form>
+{% for t in rows %}
+<a class="row work" href="/desk/tickets/{{ t.id }}"><small>#{{ t.id }}</small><b>{{ t.subject or t.description }}</b><span class="pills">{{ ui.priority(t.priority, t.overdue) }}</span>{{ ui.status(t.status) }}{{ ui.when(t.created_at) }}{{ icon('arrow') }}</a>
+{% else %}<p id="empty">{{ 'No matching tickets. Change or clear the filters.' if filters else 'No tickets yet.' }}</p>{% endfor %}
+</section>
+{% endblock %}

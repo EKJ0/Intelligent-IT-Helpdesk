@@ -1,0 +1,15 @@
+{% extends 'portal.html' %}
+{% import 'staff/macros.html' as ui %}
+{% block content %}
+<section class="hero scene slim"><div class="eyebrow">{{ role_name }}</div><h1>Welcome, {{ user.name.split()[0] }}</h1><p>Open work and the state of the AI.</p></section>
+{% include 'staff/mode.html' %}
+<div class="stats">
+{% for symbol,label,count,link in [('chart','Alerts to acknowledge',waiting,'/monitoring'),('check','Actions to approve',pending,'/admin/approvals')] %}
+<a class="card" href="{{ link }}"><i>{{ icon(symbol) }}</i><div>{{ label }}<strong>{{ count }}</strong></div></a>
+{% endfor %}
+<div class="card"><i>{{ icon('user') }}</i><div>Open AI reviews<strong>{{ open_reviews }}</strong></div></div></div>
+<section class="card"><h2>Tickets by status</h2>
+<table><thead><tr><th>Status</th><th>Tickets</th></tr></thead><tbody>
+{% for name,count in counts|dictsort %}<tr><td>{{ name|replace('_',' ')|capitalize }}</td><td>{{ count }}</td></tr>{% else %}<tr><td colspan="2">No tickets yet.</td></tr>{% endfor %}
+</tbody></table></section>
+{% endblock %}

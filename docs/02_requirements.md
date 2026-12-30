@@ -149,7 +149,7 @@ These requirements are not part of the conventional system and do not count towa
 | SR-02 | Suggest a category with a confidence value, without sending name, email or phone fields to the model. | DFD 2.2, assignment item 7 | FR-06 |
 | SR-03 | Use keyword rules when the model is off, too slow or not available. | DFD 2.3, assignment item 7 | FR-06, FR-07 |
 | SR-04 | Send suggestions that are uncertain, unsafe, contested or chosen for a spot check to a human review queue. | DFD 2.4, 2.6, assignment item 7 | FR-06 |
-| SR-05 | Suggest an approved knowledge base article for a ticket. This exists in the prototype but not yet in the diagrams. | [app.py](../app.py), PF | FR-11 |
+| SR-05 | Suggest an approved knowledge base article for a ticket. An administrator maintains the articles. | [app.py](../app.py), PF | FR-11 |
 | SR-06 | Warn the IT manager when one category dominates the labelled examples. | DFD 9.2, assignment item 6 | FR-13 |
 | SR-07 | Use corrections and reopened tickets to prepare an update for the next cycle. | DFD 9.1, 9.3, 9.5, assignment item 8 | FR-12 |
 | SR-08 | Apply an update to examples or threshold only after approval by the IT manager. | DFD 9.4, assignment item 8 | FR-13 |
@@ -167,7 +167,9 @@ These requirements are not part of the conventional system and do not count towa
 
 **Status of SR-03:** the rules exist as a separate [rule-based baseline](06_baseline.md) that names an article or a support queue, tested in [test_baseline.py](../tests/test_baseline.py). The AI demo switches to these rules when the model fails, is too slow or is uncertain.
 
-**SR-12** is implemented for article decisions, human reviews, alerts and mode changes in the [decision audit log](11_decision_audit.md). The document describes verification and the remaining scope for future learning updates. The link between written reviewer reasons and the log is described in [governance patterns](12_governance_patterns.md#pattern-7-human-review).
+**Status of SR-05:** article recommendations are built, and an administrator maintains the articles on the knowledge base page (UC-27). An edited article needs a new check before it is shown directly. The page is tested in [test_staff_portal.py](../tests/test_staff_portal.py).
+
+**SR-12** is implemented for article decisions, human reviews, alerts, mode changes and article changes in the [decision audit log](11_decision_audit.md). The document describes verification and the remaining scope for future learning updates. An administrator can verify the log on a page (UC-28). The link between written reviewer reasons and the log is described in [governance patterns](12_governance_patterns.md#pattern-7-human-review).
 
 **Status of SR-04 and SR-15:** the review queue for article suggestions and the approval of high-stakes actions are built and described in [human oversight](09_human_oversight.md). They are tested in [test_oversight.py](../tests/test_oversight.py). The review of category suggestions follows with SR-02.
 

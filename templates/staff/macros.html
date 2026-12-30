@@ -1,0 +1,6 @@
+{% macro status(value) %}<span class="pill {{ value.split()[0]|replace('_','-') }}">{{ value|replace('_',' ')|capitalize }}</span>{% endmacro %}
+{% macro priority(value, overdue=false) %}{% if value %}<span class="pill {{ value }}">{{ value|capitalize }}</span>{% else %}<small>No priority</small>{% endif %}{% if overdue %}<span class="pill critical">Overdue</span>{% endif %}{% endmacro %}
+{% macro when(value) %}<time datetime="{{ value }}">{{ value }}</time>{% endmacro %}
+{% macro reason(label='Reason') %}<label>{{ label }} <em>*</em><textarea name="reason" required minlength="10" maxlength="1000"></textarea><small>10 to 1000 characters. Do not write private details.</small></label>{% endmacro %}
+{% macro options(values, chosen=none, any=none) %}{% if any is not none %}<option value="">{{ any }}</option>{% endif %}{% for value in values %}<option{% if value==chosen %} selected{% endif %}>{{ value }}</option>{% endfor %}{% endmacro %}
+{% set REASONS = {'unsafe':'Unsafe or sensitive','low_confidence':'Low confidence','contested':'Contested','spot_check':'Random spot check','no_recommendation':'No article found','human_requested':'Person requested','no_decision':'No decision completed'} %}
