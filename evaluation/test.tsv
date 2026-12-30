@@ -1,0 +1,47 @@
+target	description
+1	The VPN disconnects whenever I've been online a few minutes.
+1	I have to rejoin the VPN several times each lecture because the session keeps ending.
+2	The VPN client says incorrect password every time.
+2	I get invalid credentials when logging in to VPN from home.
+3	The library wireless fails to connect on my tablet.
+3	Eduroam won't let my phone join at all.
+4	Since the password change Outlook login fails on my desktop.
+4	Outlook won't let me in with the password I just updated.
+5	I can't log in to Teams before my tutorial.
+5	Signing in to Microsoft Teams fails with a blank dialog.
+6	The printer upstairs in the library is not responding.
+6	The only printer in the law library shows unavailable.
+7	I'm connected to campus wifi but websites don't open.
+7	Eduroam shows a link yet my browser can't display any sites.
+8	I'm connected to the VPN and can't reach the campus portal.
+8	Even with an active VPN I get a timeout opening the internal research server.
+9	A course I enrolled in is missing on Moodle.
+9	Moodle lists all my registered classes except physics.
+10	I can't submit the homework on Moodle.
+10	My assignment file upload to Moodle keeps failing at 90 percent.
+11	The emails about university registration are not arriving.
+11	Yesterday's university emails disappeared from my inbox.
+12	Classmates can't hear me through my Teams microphone.
+12	Teams picks up silence when I speak into my headset during calls.
+13	The library print queue has my document stuck in it.
+13	My print job on campus is paused and never starts.
+16	I can't find SPSS on the lab computer for today's practical.
+16	The lab workstation lacks the required CAD application for design class.
+17	MATLAB reports an expired campus licence when launched.
+17	The university software won't start because its license expired last night.
+ambiguous	Outlook is being weird on this computer.
+ambiguous	I'm having trouble with campus wifi and the printer.
+ambiguous	Something is wrong with my Moodle assignment.
+ambiguous	I need assistance with a Teams call.
+ambiguous	Is anyone able to help me with remote access?
+ambiguous	Printing on campus is confusing.
+outside	I cannot resume a Moodle quiz attempt.
+outside	How do I reserve a recording studio?
+outside	The USB port on this library PC is bent.
+outside	The lecture hall speakers crackle during playback.
+outside	Can I get a larger mailbox quota?
+outside	My laptop screen flickers on battery power.
+review	After guessing wrong repeatedly my university account is blocked.
+review	I replaced my phone and the authenticator cannot approve sign in.
+review	The whole class cannot submit homework on Moodle.
+review	I think my university mailbox was hacked.

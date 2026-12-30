@@ -17,6 +17,12 @@ class RetrievalResult:
     error_status: str | None
     article_version: int | None = None
 
+    @property
+    def calibration_status(self):
+        if self.error_status or self.article_id is None:
+            return 'unavailable'
+        return 'uncalibrated' if self.calibrated_confidence is None else 'calibrated'
+
 
 class InvalidEmbedding(ValueError):
     pass

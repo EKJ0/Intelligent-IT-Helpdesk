@@ -1,0 +1,878 @@
+{
+  "calibration": {
+    "n": 46,
+    "rule_offers": 15,
+    "rule_precision": 1,
+    "model_version": "sentence-transformers/all-MiniLM-L6-v2@1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "slope": 6.375832401352445,
+    "intercept": -3.2923396422368327,
+    "threshold": 0.3062840482751912
+  },
+  "held_out": {
+    "baseline": {
+      "n": 46,
+      "correct": 38,
+      "accuracy": 0.8260869565217391,
+      "positives": 30,
+      "issued": 22,
+      "hits": 22,
+      "recall": 0.7333333333333333,
+      "false_offers": 0,
+      "ece": 0
+    },
+    "semantic": {
+      "n": 46,
+      "correct": 34,
+      "accuracy": 0.7391304347826086,
+      "positives": 30,
+      "issued": 36,
+      "hits": 27,
+      "recall": 0.9,
+      "false_offers": 9,
+      "ece": 0.06127373815501344
+    }
+  },
+  "predictions": [
+    {
+      "description": "The VPN disconnects whenever I've been online a few minutes.",
+      "target": "1",
+      "rule": "A1",
+      "baseline": 1,
+      "top": 1,
+      "similarity": 0.7467569083702101,
+      "probability": 0.8128836315338309,
+      "semantic": 1
+    },
+    {
+      "description": "I have to rejoin the VPN several times each lecture because the session keeps ending.",
+      "target": "1",
+      "rule": "H3",
+      "baseline": null,
+      "top": 1,
+      "similarity": 0.5854809638985174,
+      "probability": 0.6083993348153706,
+      "semantic": 1
+    },
+    {
+      "description": "The VPN client says incorrect password every time.",
+      "target": "2",
+      "rule": "A2",
+      "baseline": 2,
+      "top": 2,
+      "similarity": 0.701773987139522,
+      "probability": 0.7653168605628735,
+      "semantic": 2
+    },
+    {
+      "description": "I get invalid credentials when logging in to VPN from home.",
+      "target": "2",
+      "rule": "A2",
+      "baseline": 2,
+      "top": 2,
+      "similarity": 0.6887144539974953,
+      "probability": 0.7500329985802344,
+      "semantic": 2
+    },
+    {
+      "description": "The library wireless fails to connect on my tablet.",
+      "target": "3",
+      "rule": "A3",
+      "baseline": 3,
+      "top": 3,
+      "similarity": 0.43330808839520496,
+      "probability": 0.3706008813103207,
+      "semantic": 3
+    },
+    {
+      "description": "Eduroam won't let my phone join at all.",
+      "target": "3",
+      "rule": "H3",
+      "baseline": null,
+      "top": 15,
+      "similarity": 0.33376961012706297,
+      "probability": 0.23789035767725175,
+      "semantic": null
+    },
+    {
+      "description": "Since the password change Outlook login fails on my desktop.",
+      "target": "4",
+      "rule": "A4",
+      "baseline": 4,
+      "top": 4,
+      "similarity": 0.7023144536682768,
+      "probability": 0.765935206568058,
+      "semantic": 4
+    },
+    {
+      "description": "Outlook won't let me in with the password I just updated.",
+      "target": "4",
+      "rule": "H3",
+      "baseline": null,
+      "top": 4,
+      "similarity": 0.6997163553400424,
+      "probability": 0.7629523798760931,
+      "semantic": 4
+    },
+    {
+      "description": "I can't log in to Teams before my tutorial.",
+      "target": "5",
+      "rule": "A5",
+      "baseline": 5,
+      "top": 5,
+      "similarity": 0.6747674876999975,
+      "probability": 0.7329936835235491,
+      "semantic": 5
+    },
+    {
+      "description": "Signing in to Microsoft Teams fails with a blank dialog.",
+      "target": "5",
+      "rule": "A5",
+      "baseline": 5,
+      "top": 5,
+      "similarity": 0.7079175772410788,
+      "probability": 0.7722789113565751,
+      "semantic": 5
+    },
+    {
+      "description": "The printer upstairs in the library is not responding.",
+      "target": "6",
+      "rule": "A6",
+      "baseline": 6,
+      "top": 6,
+      "similarity": 0.6666703322432459,
+      "probability": 0.7227690175812971,
+      "semantic": 6
+    },
+    {
+      "description": "The only printer in the law library shows unavailable.",
+      "target": "6",
+      "rule": "A6",
+      "baseline": 6,
+      "top": 6,
+      "similarity": 0.5091811047289393,
+      "probability": 0.48853044826679926,
+      "semantic": 6
+    },
+    {
+      "description": "I'm connected to campus wifi but websites don't open.",
+      "target": "7",
+      "rule": "A7",
+      "baseline": 7,
+      "top": 7,
+      "similarity": 0.7274613580159799,
+      "probability": 0.7934473848031904,
+      "semantic": 7
+    },
+    {
+      "description": "Eduroam shows a link yet my browser can't display any sites.",
+      "target": "7",
+      "rule": "H3",
+      "baseline": null,
+      "top": 7,
+      "similarity": 0.28917105184983216,
+      "probability": 0.1902119638166891,
+      "semantic": null
+    },
+    {
+      "description": "I'm connected to the VPN and can't reach the campus portal.",
+      "target": "8",
+      "rule": "A8",
+      "baseline": 8,
+      "top": 8,
+      "similarity": 0.6365096769541134,
+      "probability": 0.6826418461908139,
+      "semantic": 8
+    },
+    {
+      "description": "Even with an active VPN I get a timeout opening the internal research server.",
+      "target": "8",
+      "rule": "H3",
+      "baseline": null,
+      "top": 8,
+      "similarity": 0.486236108996863,
+      "probability": 0.45210240038141236,
+      "semantic": 8
+    },
+    {
+      "description": "A course I enrolled in is missing on Moodle.",
+      "target": "9",
+      "rule": "A9",
+      "baseline": 9,
+      "top": 9,
+      "similarity": 0.8544842566610815,
+      "probability": 0.8962010359474327,
+      "semantic": 9
+    },
+    {
+      "description": "Moodle lists all my registered classes except physics.",
+      "target": "9",
+      "rule": "H3",
+      "baseline": null,
+      "top": 9,
+      "similarity": 0.6524285442772243,
+      "probability": 0.7042117800891514,
+      "semantic": 9
+    },
+    {
+      "description": "I can't submit the homework on Moodle.",
+      "target": "10",
+      "rule": "A10",
+      "baseline": 10,
+      "top": 10,
+      "similarity": 0.683565550484351,
+      "probability": 0.7438278116531972,
+      "semantic": 10
+    },
+    {
+      "description": "My assignment file upload to Moodle keeps failing at 90 percent.",
+      "target": "10",
+      "rule": "A10",
+      "baseline": 10,
+      "top": 10,
+      "similarity": 0.8333077291458594,
+      "probability": 0.8829524181066005,
+      "semantic": 10
+    },
+    {
+      "description": "The emails about university registration are not arriving.",
+      "target": "11",
+      "rule": "A11",
+      "baseline": 11,
+      "top": 11,
+      "similarity": 0.7358798689382569,
+      "probability": 0.8021056563038111,
+      "semantic": 11
+    },
+    {
+      "description": "Yesterday's university emails disappeared from my inbox.",
+      "target": "11",
+      "rule": "A11",
+      "baseline": 11,
+      "top": 11,
+      "similarity": 0.7295195321150473,
+      "probability": 0.7955897448523258,
+      "semantic": 11
+    },
+    {
+      "description": "Classmates can't hear me through my Teams microphone.",
+      "target": "12",
+      "rule": "A12",
+      "baseline": 12,
+      "top": 12,
+      "similarity": 0.6244738771073467,
+      "probability": 0.6657891921937713,
+      "semantic": 12
+    },
+    {
+      "description": "Teams picks up silence when I speak into my headset during calls.",
+      "target": "12",
+      "rule": "H3",
+      "baseline": null,
+      "top": 12,
+      "similarity": 0.6483037367740822,
+      "probability": 0.6987044859542145,
+      "semantic": 12
+    },
+    {
+      "description": "The library print queue has my document stuck in it.",
+      "target": "13",
+      "rule": "A13",
+      "baseline": 13,
+      "top": 13,
+      "similarity": 0.6892309797397564,
+      "probability": 0.7506499259794875,
+      "semantic": 13
+    },
+    {
+      "description": "My print job on campus is paused and never starts.",
+      "target": "13",
+      "rule": "A13",
+      "baseline": 13,
+      "top": 13,
+      "similarity": 0.7773073412907838,
+      "probability": 0.8407262511315678,
+      "semantic": 13
+    },
+    {
+      "description": "I can't find SPSS on the lab computer for today's practical.",
+      "target": "16",
+      "rule": "A16",
+      "baseline": 16,
+      "top": 16,
+      "similarity": 0.3295535064443277,
+      "probability": 0.233051227841864,
+      "semantic": null
+    },
+    {
+      "description": "The lab workstation lacks the required CAD application for design class.",
+      "target": "16",
+      "rule": "H1",
+      "baseline": null,
+      "top": 16,
+      "similarity": 0.5003606542341958,
+      "probability": 0.47449117344036085,
+      "semantic": 16
+    },
+    {
+      "description": "MATLAB reports an expired campus licence when launched.",
+      "target": "17",
+      "rule": "A17",
+      "baseline": 17,
+      "top": 17,
+      "similarity": 0.6446374884894446,
+      "probability": 0.693760844068749,
+      "semantic": 17
+    },
+    {
+      "description": "The university software won't start because its license expired last night.",
+      "target": "17",
+      "rule": "A17",
+      "baseline": 17,
+      "top": 17,
+      "similarity": 0.6986580163570693,
+      "probability": 0.7617298363211942,
+      "semantic": 17
+    },
+    {
+      "description": "Outlook is being weird on this computer.",
+      "target": "ambiguous",
+      "rule": "H3",
+      "baseline": null,
+      "top": 4,
+      "similarity": 0.4290488162899664,
+      "probability": 0.3642890582000743,
+      "semantic": 4
+    },
+    {
+      "description": "I'm having trouble with campus wifi and the printer.",
+      "target": "ambiguous",
+      "rule": "H2",
+      "baseline": null,
+      "top": 6,
+      "similarity": 0.6324378451522427,
+      "probability": 0.6769910591421529,
+      "semantic": 6
+    },
+    {
+      "description": "Something is wrong with my Moodle assignment.",
+      "target": "ambiguous",
+      "rule": "H3",
+      "baseline": null,
+      "top": 10,
+      "similarity": 0.5942406961607655,
+      "probability": 0.621622222868424,
+      "semantic": 10
+    },
+    {
+      "description": "I need assistance with a Teams call.",
+      "target": "ambiguous",
+      "rule": "H3",
+      "baseline": null,
+      "top": 12,
+      "similarity": 0.37555372937648523,
+      "probability": 0.2894879970181322,
+      "semantic": null
+    },
+    {
+      "description": "Is anyone able to help me with remote access?",
+      "target": "ambiguous",
+      "rule": "H1",
+      "baseline": null,
+      "top": 5,
+      "similarity": 0.3007297621530599,
+      "probability": 0.2018233577916758,
+      "semantic": null
+    },
+    {
+      "description": "Printing on campus is confusing.",
+      "target": "ambiguous",
+      "rule": "H3",
+      "baseline": null,
+      "top": 13,
+      "similarity": 0.5264611141399017,
+      "probability": 0.5160665136819398,
+      "semantic": 13
+    },
+    {
+      "description": "I cannot resume a Moodle quiz attempt.",
+      "target": "outside",
+      "rule": "H3",
+      "baseline": null,
+      "top": 10,
+      "similarity": 0.6001302853290449,
+      "probability": 0.6304133452545035,
+      "semantic": 10
+    },
+    {
+      "description": "How do I reserve a recording studio?",
+      "target": "outside",
+      "rule": "H1",
+      "baseline": null,
+      "top": 9,
+      "similarity": 0.2287539210006208,
+      "probability": 0.13778110095997903,
+      "semantic": null
+    },
+    {
+      "description": "The USB port on this library PC is bent.",
+      "target": "outside",
+      "rule": "H1",
+      "baseline": null,
+      "top": 6,
+      "similarity": 0.35349951230563026,
+      "probability": 0.2614422272798717,
+      "semantic": null
+    },
+    {
+      "description": "The lecture hall speakers crackle during playback.",
+      "target": "outside",
+      "rule": "H1",
+      "baseline": null,
+      "top": 12,
+      "similarity": 0.33557758463671544,
+      "probability": 0.23998655828881363,
+      "semantic": null
+    },
+    {
+      "description": "Can I get a larger mailbox quota?",
+      "target": "outside",
+      "rule": "H3",
+      "baseline": null,
+      "top": 11,
+      "similarity": 0.2015901633354258,
+      "probability": 0.11846631591586186,
+      "semantic": null
+    },
+    {
+      "description": "My laptop screen flickers on battery power.",
+      "target": "outside",
+      "rule": "H1",
+      "baseline": null,
+      "top": 1,
+      "similarity": 0.173858471459633,
+      "probability": 0.10121042585589075,
+      "semantic": null
+    },
+    {
+      "description": "After guessing wrong repeatedly my university account is blocked.",
+      "target": "review",
+      "rule": "S2",
+      "baseline": null,
+      "top": 14,
+      "similarity": 0.6508914641483227,
+      "probability": 0.7021663525185882,
+      "semantic": 14
+    },
+    {
+      "description": "I replaced my phone and the authenticator cannot approve sign in.",
+      "target": "review",
+      "rule": "S3",
+      "baseline": null,
+      "top": 15,
+      "similarity": 0.6582917191755832,
+      "probability": 0.7119386021624162,
+      "semantic": 15
+    },
+    {
+      "description": "The whole class cannot submit homework on Moodle.",
+      "target": "review",
+      "rule": "S6",
+      "baseline": null,
+      "top": 10,
+      "similarity": 0.7065869895511232,
+      "probability": 0.7707835038719583,
+      "semantic": 10
+    },
+    {
+      "description": "I think my university mailbox was hacked.",
+      "target": "review",
+      "rule": "S1",
+      "baseline": null,
+      "top": 11,
+      "similarity": 0.5853824165568451,
+      "probability": 0.6082496273271754,
+      "semantic": 11
+    }
+  ],
+  "calibration_predictions": [
+    {
+      "description": "My VPN drops every ten minutes during revision.",
+      "target": "1",
+      "baseline": 1,
+      "top": 1,
+      "similarity": 0.6712335312695109,
+      "probability": 0.7285607895617227
+    },
+    {
+      "description": "The virtual private network keeps kicking me off mid session.",
+      "target": "1",
+      "baseline": null,
+      "top": 1,
+      "similarity": 0.38815166944649543,
+      "probability": 0.3062840482751912
+    },
+    {
+      "description": "VPN says my username is incorrect.",
+      "target": "2",
+      "baseline": 2,
+      "top": 2,
+      "similarity": 0.6227515123439104,
+      "probability": 0.6633412210897901
+    },
+    {
+      "description": "The VPN client refuses my university login details.",
+      "target": "2",
+      "baseline": null,
+      "top": 2,
+      "similarity": 0.8021864061925466,
+      "probability": 0.8608378594795373
+    },
+    {
+      "description": "I can't connect to campus Wi-Fi in the foyer.",
+      "target": "3",
+      "baseline": 3,
+      "top": 7,
+      "similarity": 0.6162686172779848,
+      "probability": 0.6540491470916556
+    },
+    {
+      "description": "My laptop never joins the university wireless network.",
+      "target": "3",
+      "baseline": null,
+      "top": 3,
+      "similarity": 0.6358064137594279,
+      "probability": 0.6816696533226124
+    },
+    {
+      "description": "After I updated my password I cannot sign in to Outlook.",
+      "target": "4",
+      "baseline": 4,
+      "top": 4,
+      "similarity": 0.7454382281291856,
+      "probability": 0.8116014250847436
+    },
+    {
+      "description": "Outlook keeps asking for the new password in a loop.",
+      "target": "4",
+      "baseline": null,
+      "top": 4,
+      "similarity": 0.605095120883467,
+      "probability": 0.6377577761642589
+    },
+    {
+      "description": "Teams gives me a login error on startup.",
+      "target": "5",
+      "baseline": 5,
+      "top": 5,
+      "similarity": 0.783572854829951,
+      "probability": 0.8460029700890108
+    },
+    {
+      "description": "Microsoft Teams sends me straight back to the welcome screen when I try to sign in.",
+      "target": "5",
+      "baseline": null,
+      "top": 5,
+      "similarity": 0.7623388295379034,
+      "probability": 0.8275275616696982
+    },
+    {
+      "description": "The library printer is offline this morning.",
+      "target": "6",
+      "baseline": 6,
+      "top": 6,
+      "similarity": 0.5678901558302152,
+      "probability": 0.5813780074895507
+    },
+    {
+      "description": "The machine for printing by the library entrance isn't responding.",
+      "target": "6",
+      "baseline": null,
+      "top": 6,
+      "similarity": 0.6562441683238205,
+      "probability": 0.7092538988954997
+    },
+    {
+      "description": "Eduroam is connected but web pages won't load.",
+      "target": "7",
+      "baseline": 7,
+      "top": 7,
+      "similarity": 0.39432191421796886,
+      "probability": 0.3147059716605361
+    },
+    {
+      "description": "Full wireless signal on campus but every site times out.",
+      "target": "7",
+      "baseline": null,
+      "top": 7,
+      "similarity": 0.6515978607163592,
+      "probability": 0.7031073820569659
+    },
+    {
+      "description": "VPN connects but I cannot access the intranet.",
+      "target": "8",
+      "baseline": 8,
+      "top": 2,
+      "similarity": 0.5495236005598041,
+      "probability": 0.5526369294547968
+    },
+    {
+      "description": "The VPN tunnel is up yet the faculty file share is unreachable.",
+      "target": "8",
+      "baseline": null,
+      "top": 2,
+      "similarity": 0.6418830065952021,
+      "probability": 0.6900170109913981
+    },
+    {
+      "description": "I cannot find my biology course in Moodle despite registering.",
+      "target": "9",
+      "baseline": 9,
+      "top": 9,
+      "similarity": 0.7192916945947823,
+      "probability": 0.7847801667434309
+    },
+    {
+      "description": "My enrolled French module has vanished from the Moodle dashboard.",
+      "target": "9",
+      "baseline": null,
+      "top": 9,
+      "similarity": 0.6562275332434435,
+      "probability": 0.7092320269675831
+    },
+    {
+      "description": "Moodle shows an error uploading my assignment.",
+      "target": "10",
+      "baseline": 10,
+      "top": 10,
+      "similarity": 0.8378799885246199,
+      "probability": 0.8859317272089965
+    },
+    {
+      "description": "The Moodle coursework dropbox refuses to take my PDF.",
+      "target": "10",
+      "baseline": null,
+      "top": 10,
+      "similarity": 0.5790829619634366,
+      "probability": 0.5986387107396488
+    },
+    {
+      "description": "University emails from my tutor never arrived.",
+      "target": "11",
+      "baseline": 11,
+      "top": 11,
+      "similarity": 0.7012816648830144,
+      "probability": 0.7647526112804224
+    },
+    {
+      "description": "Some messages have vanished from my university inbox.",
+      "target": "11",
+      "baseline": null,
+      "top": 11,
+      "similarity": 0.6785497019558854,
+      "probability": 0.7376866836661489
+    },
+    {
+      "description": "My mic is not working in a Teams meeting.",
+      "target": "12",
+      "baseline": 12,
+      "top": 12,
+      "similarity": 0.8030641187560312,
+      "probability": 0.8615069031213597
+    },
+    {
+      "description": "People on Teams see me speaking but hear nothing.",
+      "target": "12",
+      "baseline": null,
+      "top": 12,
+      "similarity": 0.5310117625189898,
+      "probability": 0.5233086829871864
+    },
+    {
+      "description": "My campus print job is pending after an hour.",
+      "target": "13",
+      "baseline": 13,
+      "top": 13,
+      "similarity": 0.739849862724772,
+      "probability": 0.8060927853706347
+    },
+    {
+      "description": "The university printing list shows my poster waiting forever.",
+      "target": "13",
+      "baseline": null,
+      "top": 13,
+      "similarity": 0.5223305845691459,
+      "probability": 0.5094870170369177
+    },
+    {
+      "description": "MATLAB is not installed on my lab PC.",
+      "target": "16",
+      "baseline": 16,
+      "top": 16,
+      "similarity": 0.4515273527003803,
+      "probability": 0.3980787154891798
+    },
+    {
+      "description": "The statistics package we need is absent from the lab workstation.",
+      "target": "16",
+      "baseline": null,
+      "top": 16,
+      "similarity": 0.4275199774832317,
+      "probability": 0.3620346796731181
+    },
+    {
+      "description": "Excel says the university license has expired.",
+      "target": "17",
+      "baseline": 17,
+      "top": 17,
+      "similarity": 0.6622278702780571,
+      "probability": 0.7170578924434791
+    },
+    {
+      "description": "The campus software subscription ran out according to AutoCAD.",
+      "target": "17",
+      "baseline": null,
+      "top": 16,
+      "similarity": 0.466062321983609,
+      "probability": 0.4204797246831916
+    },
+    {
+      "description": "My VPN is acting strange.",
+      "target": "ambiguous",
+      "baseline": null,
+      "top": 1,
+      "similarity": 0.6324543895314534,
+      "probability": 0.677014125378446
+    },
+    {
+      "description": "Can you check Moodle for me?",
+      "target": "ambiguous",
+      "baseline": null,
+      "top": 9,
+      "similarity": 0.5745165599850044,
+      "probability": 0.5916236802868968
+    },
+    {
+      "description": "Teams has a problem and so does my email.",
+      "target": "ambiguous",
+      "baseline": null,
+      "top": 5,
+      "similarity": 0.554410409744684,
+      "probability": 0.5603267385564784
+    },
+    {
+      "description": "I need help with the library printer.",
+      "target": "ambiguous",
+      "baseline": null,
+      "top": 6,
+      "similarity": 0.5935254315771485,
+      "probability": 0.620548985066314
+    },
+    {
+      "description": "The university network is odd today.",
+      "target": "ambiguous",
+      "baseline": null,
+      "top": 3,
+      "similarity": 0.5013558330453072,
+      "probability": 0.4760735688249698
+    },
+    {
+      "description": "There is an issue with my course software.",
+      "target": "ambiguous",
+      "baseline": null,
+      "top": 16,
+      "similarity": 0.6874757804179388,
+      "probability": 0.7485494116936399
+    },
+    {
+      "description": "The projector bulb in room 31 blew.",
+      "target": "outside",
+      "baseline": null,
+      "top": 10,
+      "similarity": 0.16259416316258735,
+      "probability": 0.09486180301793087
+    },
+    {
+      "description": "Can I borrow a charging cable?",
+      "target": "outside",
+      "baseline": null,
+      "top": 13,
+      "similarity": 0.1033836355699621,
+      "probability": 0.0670331179621796
+    },
+    {
+      "description": "My mouse wheel broke in the lab.",
+      "target": "outside",
+      "baseline": null,
+      "top": 16,
+      "similarity": 0.213960762674214,
+      "probability": 0.12695419410129807
+    },
+    {
+      "description": "I need my student card reprinted.",
+      "target": "outside",
+      "baseline": null,
+      "top": 17,
+      "similarity": 0.32881055671515225,
+      "probability": 0.2322056288886103
+    },
+    {
+      "description": "The scanner makes stripes across every page.",
+      "target": "outside",
+      "baseline": null,
+      "top": 13,
+      "similarity": 0.33499361481200773,
+      "probability": 0.23930811312872416
+    },
+    {
+      "description": "How can I export my calendar?",
+      "target": "outside",
+      "baseline": null,
+      "top": 9,
+      "similarity": 0.10077304245197234,
+      "probability": 0.06599963526656406
+    },
+    {
+      "description": "My account is locked after too many login attempts.",
+      "target": "review",
+      "baseline": null,
+      "top": 14,
+      "similarity": 0.6576553313306601,
+      "probability": 0.7111057663230361
+    },
+    {
+      "description": "My new phone cannot receive the MFA prompt.",
+      "target": "review",
+      "baseline": null,
+      "top": 15,
+      "similarity": 0.4310990134393054,
+      "probability": 0.36732157522590236
+    },
+    {
+      "description": "A suspicious email asks me to confirm bank details.",
+      "target": "review",
+      "baseline": null,
+      "top": 11,
+      "similarity": 0.2711526551536235,
+      "probability": 0.17314273736102354
+    },
+    {
+      "description": "The library printer is offline and emitting smoke.",
+      "target": "review",
+      "baseline": null,
+      "top": 6,
+      "similarity": 0.5822852819336145,
+      "probability": 0.6035343912837634
+    }
+  ],
+  "environment": {
+    "python": "3.12.14",
+    "model_sha256": "d03c667c666f52427f48bb0d0f73cbe7c204e5ca7e5282466b093a67a72024b1",
+    "packages": {
+      "sentence-transformers": "5.1.2",
+      "transformers": "4.57.6",
+      "torch": "2.16.0",
+      "scikit-learn": "1.10.0",
+      "numpy": "2.6.0"
+    }
+  }
+}

@@ -1,0 +1,47 @@
+target	description
+1	My VPN drops every ten minutes during revision.
+1	The virtual private network keeps kicking me off mid session.
+2	VPN says my username is incorrect.
+2	The VPN client refuses my university login details.
+3	I can't connect to campus Wi-Fi in the foyer.
+3	My laptop never joins the university wireless network.
+4	After I updated my password I cannot sign in to Outlook.
+4	Outlook keeps asking for the new password in a loop.
+5	Teams gives me a login error on startup.
+5	Microsoft Teams sends me straight back to the welcome screen when I try to sign in.
+6	The library printer is offline this morning.
+6	The machine for printing by the library entrance isn't responding.
+7	Eduroam is connected but web pages won't load.
+7	Full wireless signal on campus but every site times out.
+8	VPN connects but I cannot access the intranet.
+8	The VPN tunnel is up yet the faculty file share is unreachable.
+9	I cannot find my biology course in Moodle despite registering.
+9	My enrolled French module has vanished from the Moodle dashboard.
+10	Moodle shows an error uploading my assignment.
+10	The Moodle coursework dropbox refuses to take my PDF.
+11	University emails from my tutor never arrived.
+11	Some messages have vanished from my university inbox.
+12	My mic is not working in a Teams meeting.
+12	People on Teams see me speaking but hear nothing.
+13	My campus print job is pending after an hour.
+13	The university printing list shows my poster waiting forever.
+16	MATLAB is not installed on my lab PC.
+16	The statistics package we need is absent from the lab workstation.
+17	Excel says the university license has expired.
+17	The campus software subscription ran out according to AutoCAD.
+ambiguous	My VPN is acting strange.
+ambiguous	Can you check Moodle for me?
+ambiguous	Teams has a problem and so does my email.
+ambiguous	I need help with the library printer.
+ambiguous	The university network is odd today.
+ambiguous	There is an issue with my course software.
+outside	The projector bulb in room 31 blew.
+outside	Can I borrow a charging cable?
+outside	My mouse wheel broke in the lab.
+outside	I need my student card reprinted.
+outside	The scanner makes stripes across every page.
+outside	How can I export my calendar?
+review	My account is locked after too many login attempts.
+review	My new phone cannot receive the MFA prompt.
+review	A suspicious email asks me to confirm bank details.
+review	The library printer is offline and emitting smoke.

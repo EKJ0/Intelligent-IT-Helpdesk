@@ -2,5 +2,6 @@
 -c requirements.txt
 Flask
 numpy
+scikit-learn
 python-dotenv
 pytest>=8,<10

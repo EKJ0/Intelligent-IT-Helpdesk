@@ -4,6 +4,10 @@ HelpWise AI is a university IT helpdesk prototype for the course Smart Informati
 
 **This is an educational prototype. It is not suitable for real support work.**
 
+## Evaluate article recommendations
+
+Run `python -m evaluation.run` after installing the runtime dependencies. The [offline benchmark](evaluation/README.md) includes synthetic cases, probability calibration, held-out results and per-example predictions. The live demo continues to use its separate raw similarity policy.
+
 ## Install and run
 
 Python 3.12 or newer is required. On a Mac, the locked PyTorch version needs macOS 14 or newer and Apple Silicon.

@@ -1,0 +1,130 @@
+"""Run from the repository root with python -m evaluation.run."""
+import argparse
+import csv
+import hashlib
+import json
+import platform
+from dataclasses import asdict
+from importlib.metadata import version
+from pathlib import Path
+
+import baseline
+from smart.adapter import SemanticAdapter
+from smart.calibration import fit
+
+HERE = Path(__file__).resolve().parent
+CATALOG = HERE.parent / 'knowledge_base.json'
+MODEL = 'sentence-transformers/all-MiniLM-L6-v2'
+REVISION = '1110a243fdf4706b3f48f1d95db1a4f5529b4d41'
+FILES = ['modules.json', 'config.json', 'config_sentence_transformers.json',
+         'sentence_bert_config.json', 'special_tokens_map.json', 'tokenizer.json',
+         'tokenizer_config.json', 'vocab.txt', '1_Pooling/config.json', 'model.safetensors']
+
+
+def read_cases(path, articles, seen):
+    valid = {str(a['id']) for a in articles if baseline.is_low_risk(a)}
+    cases = []
+    with path.open(encoding='utf8', newline='') as stream:
+        for row in csv.DictReader(stream, delimiter='\t'):
+            target, text = row['target'], row['description']
+            key = baseline.normalise(text)
+            if (not key.strip() or key in seen or None in row
+                    or target not in valid | {'ambiguous', 'outside', 'review'}):
+                raise ValueError(f'Invalid or duplicate example: {row}')
+            seen.add(key)
+            cases.append((text, target, int(target) if target in valid else None))
+    if not cases:
+        raise ValueError('Empty split')
+    return cases
+
+
+def metrics(rows):
+    """Rows contain (expected, decision, probability of issued recommendation)."""
+    positives = sum(y is not None for y, _, _ in rows)
+    issued = [(p, y == pred) for y, pred, p in rows if pred is not None]
+    ece = None
+    if issued and all(p is not None for p, _ in issued):
+        gaps = [0.] * 5
+        for p, hit in issued:
+            gaps[min(4, int(p * 5))] += p - hit
+        ece = sum(map(abs, gaps)) / len(issued)
+    return dict(n=len(rows), correct=sum(y == pred for y, pred, _ in rows),
+                accuracy=sum(y == pred for y, pred, _ in rows) / len(rows),
+                positives=positives, issued=len(issued),
+                hits=sum(hit for _, hit in issued),
+                recall=sum(hit for _, hit in issued) / positives if positives else None,
+                false_offers=sum(y is None and pred is not None for y, pred, _ in rows),
+                ece=ece)
+
+
+def retrieve(adapter, text):
+    result = adapter.retrieve(text)
+    if result.error_status:
+        raise RuntimeError(f'unavailable: {result.error_status} {result.explanation}')
+    return result
+
+
+def evaluate(adapter, articles, calibration, test):
+    samples = [(retrieve(adapter, text), y) for text, _, y in calibration]
+    curve = fit(samples)
+    if curve is None:
+        raise RuntimeError('uncalibrated: insufficient or unusable calibration data')
+    offers = [(baseline.decide(text, articles)['article_id'], y) for text, _, y in calibration]
+    hits = [pred == y for pred, y in offers if pred is not None]
+    rate = sum(hits) / len(hits) if hits else None
+
+    rules, semantic, audit = [], [], []
+    for text, target, y in test:
+        rule = baseline.decide(text, articles)
+        result = curve.apply(retrieve(adapter, text))
+        p = result.calibrated_confidence
+        if p is None:
+            raise RuntimeError(result.calibration_status)
+        pred = result.article_id if p >= curve.threshold else None
+        semantic.append((y, pred, p))
+        rules.append((y, rule['article_id'], rate))
+        audit.append(dict(description=text, target=target, rule=rule['rule'],
+                          baseline=rule['article_id'], top=result.article_id,
+                          similarity=result.raw_similarity, probability=p, semantic=pred))
+    calibration_predictions = [
+        dict(description=text, target=target, baseline=rule_id, top=r.article_id,
+             similarity=r.raw_similarity, probability=curve.apply(r).calibrated_confidence)
+        for (text, target, _), (r, _), (rule_id, _) in zip(calibration, samples, offers)
+    ]
+    return dict(calibration=dict(n=len(samples), rule_offers=len(hits), rule_precision=rate,
+                                 **asdict(curve)),
+                held_out=dict(baseline=metrics(rules), semantic=metrics(semantic)),
+                predictions=audit, calibration_predictions=calibration_predictions)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--model-dir', type=Path, help='Offline copy of pinned snapshot')
+    args = parser.parse_args()
+    articles = sorted((a for a in json.loads(CATALOG.read_text(encoding='utf8')) if a['approved']),
+                      key=lambda a: a['id'])
+    seen = set()
+    splits = [read_cases(HERE / f'{name}.tsv', articles, seen) for name in ('calibration', 'test')]
+    folder = args.model_dir
+    if not folder:
+        from huggingface_hub import snapshot_download
+        folder = Path(snapshot_download(MODEL, revision=REVISION, allow_patterns=FILES))
+    digest = hashlib.sha256()
+    for name in FILES:
+        digest.update((folder / name).read_bytes())
+    if digest.hexdigest() != 'd03c667c666f52427f48bb0d0f73cbe7c204e5ca7e5282466b093a67a72024b1':
+        raise RuntimeError('unavailable: model files differ from pinned snapshot')
+    import torch
+    torch.set_num_threads(1)
+    adapter = SemanticAdapter(str(folder), lambda: articles, timeout_seconds=300)
+    adapter.load_model().to('cpu')
+    adapter.model_version = f'{MODEL}@{REVISION}'
+    report = evaluate(adapter, articles, *splits)
+    report['environment'] = dict(python=platform.python_version(), model_sha256=digest.hexdigest(),
+                                 packages={k: version(k) for k in ('sentence-transformers',
+                                           'transformers', 'torch', 'scikit-learn', 'numpy')})
+    print(json.dumps(report, indent=2, allow_nan=False))
+
+
+if __name__ == '__main__':
+    main()
