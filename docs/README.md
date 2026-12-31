@@ -1,5 +1,7 @@
 # HelpWise documentation
 
+For the presentation, use the [SISE live demonstration](13_sise_demonstration.md) for setup, speaking notes, expected results and the offline rehearsal.
+
 Start with [feature traceability](feature_traceability.md) to follow a use case from stakeholder need to tests and controls. For setup and demo accounts see the [repository guide](../README.md).
 
 ## Part A

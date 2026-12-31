@@ -1,5 +1,7 @@
 # HelpWise AI
 
+**SISE presentation** — [Run the connected live demonstration](docs/13_sise_demonstration.md) with pinned MiniLM, feedback, human review, a computed alarm, fallback, recovery and audit verification.
+
 HelpWise AI is a university IT helpdesk built for the course Smart Information Systems Engineering. Students and staff report IT problems. The conventional part records, assigns and resolves tickets. The smart part suggests an approved knowledge base article and leaves uncertain or risky cases to a person.
 
 **This is an educational prototype with synthetic data. It is not connected to university systems or single sign-on. Do not enter passwords or real personal data.**

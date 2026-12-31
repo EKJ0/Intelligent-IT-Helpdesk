@@ -124,12 +124,8 @@ def differences(report, recorded):
     return result
 
 
-def run(folder=None):
-    """Load the pinned model and evaluate it. Needs the packages of requirements.txt."""
-    articles = sorted((a for a in json.loads(CATALOG.read_text(encoding='utf8')) if a['approved']),
-                      key=lambda a: a['id'])
-    seen = set()
-    splits = [read_cases(HERE / f'{name}.tsv', articles, seen) for name in ('calibration', 'test')]
+def pinned_snapshot(folder=None):
+    """Resolve and verify the same MiniLM files for evaluation and the live demo."""
     if not folder:
         from huggingface_hub import snapshot_download
         folder = Path(snapshot_download(MODEL, revision=REVISION, allow_patterns=FILES))
@@ -138,13 +134,23 @@ def run(folder=None):
         digest.update((folder / name).read_bytes())
     if digest.hexdigest() != 'd03c667c666f52427f48bb0d0f73cbe7c204e5ca7e5282466b093a67a72024b1':
         raise RuntimeError('unavailable: model files differ from pinned snapshot')
+    return folder, digest.hexdigest()
+
+
+def run(folder=None):
+    """Load the pinned model and evaluate it. Needs the packages of requirements.txt."""
+    articles = sorted((a for a in json.loads(CATALOG.read_text(encoding='utf8')) if a['approved']),
+                      key=lambda a: a['id'])
+    seen = set()
+    splits = [read_cases(HERE / f'{name}.tsv', articles, seen) for name in ('calibration', 'test')]
+    folder, digest = pinned_snapshot(folder)
     import torch
     torch.set_num_threads(1)
     adapter = SemanticAdapter(str(folder), lambda: articles, timeout_seconds=300)
     adapter.load_model().to('cpu')
     adapter.model_version = f'{MODEL}@{REVISION}'
     report = evaluate(adapter, articles, *splits)
-    report['environment'] = dict(python=platform.python_version(), model_sha256=digest.hexdigest(),
+    report['environment'] = dict(python=platform.python_version(), model_sha256=digest,
                                  packages={k: version(k) for k in ('sentence-transformers',
                                            'transformers', 'torch', 'scikit-learn', 'numpy')})
     return report
