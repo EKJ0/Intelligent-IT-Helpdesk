@@ -6,8 +6,7 @@ from flask import Blueprint, Response, jsonify, request
 import approvals
 import articles
 import data_export
-from auth import current_account, identity
-from desk import payload
+from auth import current_account, identity, payload
 from db import connect
 from lifecycle import require
 from smart import alerts, audit, review

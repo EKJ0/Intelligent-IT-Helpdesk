@@ -1,6 +1,8 @@
 """Every test gets its own temporary database and a small stand-in for the model."""
 import pytest
+from werkzeug.security import generate_password_hash
 
+import auth
 from app import create_app
 from auth import save_account
 from config import Settings
@@ -9,6 +11,14 @@ from smart.retrieval import Retriever
 
 
 PASSWORD = 'synthetic-test-password'
+
+
+@pytest.fixture(autouse=True)
+def quick_password_hash(request, monkeypatch):
+    """Test accounts use scrypt with a small cost. The tests of the sign-in keep the real cost."""
+    if request.module.__name__ != 'test_auth':
+        monkeypatch.setattr(auth, 'generate_password_hash',
+                            lambda password: generate_password_hash(password, method='scrypt:1024:8:1'))
 
 
 @pytest.fixture

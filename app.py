@@ -17,10 +17,10 @@ import staff_pages
 import tickets
 from signals import MASK
 from smart.fallback import manual_handoff
-from auth import current_account, identity, init_auth
+from auth import current_account, identity, init_auth, payload
 from config import ROOT, Settings
 from db import connect, import_articles, init_db
-from desk import desk, payload, submit
+from desk import desk, submit
 from oversight import oversight
 from smart import alerts, audit, imbalance, monitoring, policy, recovery, review
 from smart.retrieval import Retriever

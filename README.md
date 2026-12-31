@@ -6,7 +6,7 @@ HelpWise AI is a university IT helpdesk prototype for the course Smart Informati
 
 ## Evaluate article recommendations
 
-Run `python -m evaluation.run` after installing the runtime dependencies. The [offline benchmark](evaluation/README.md) includes synthetic cases, probability calibration, held-out results and per-example predictions. The live demo continues to use its separate raw similarity policy.
+Run `python -m evaluation.run --check` after installing `requirements.txt`. It evaluates the real pretrained model in a pinned version and compares every decision with the recorded results. The first run downloads the model. The [offline benchmark](evaluation/README.md) includes synthetic cases, probability calibration, held-out results and per-example predictions. The live demo continues to use its separate raw similarity policy.
 
 ## Install and run
 
@@ -241,13 +241,25 @@ The conventional desk does not call the model. The smart layer returns a decisio
 ## Tests
 
 ```bash
-python -m pytest            # fast tests, no model needed
-python -m pytest -m model   # one test with the real pretrained model
+python -m pytest                      # fast tests, no model needed
+python -m pytest -m model             # checks with the real pretrained model
+python -m evaluation.run --check      # real-model evaluation, compared with the recorded results
 ```
 
-Each test uses its own temporary database and never opens `helpwise.db`. The fast tests replace the model with a simple word count, so they check the program logic and not the quality of the AI.
+Each test uses its own temporary database and never opens `helpwise.db`. The fast tests replace the model with a simple word count, so they check the program logic and not the quality of the AI. The contract tests run the same checks for the stand-ins and for the real model.
 
-GitHub Actions runs the fast tests on every push and pull request with Python 3.12 and 3.14 ([workflow](.github/workflows/tests.yml)).
+GitHub Actions runs the fast tests on every push and pull request with Python 3.12 and 3.14 ([workflow](.github/workflows/tests.yml)). It does not install or download a model. Each topic also has its own check:
+
+| Check | Main content |
+| --- | --- |
+| Conventional requirements | FR-01 to FR-16, allowed and refused status changes |
+| Input and access checks | Malformed input, missing records, sign-in, roles, CSRF |
+| AI adapter contract | Same rules for every model, timeout, invalid output |
+| Feedback loop | Feedback changes the next decision |
+| Failure, fallback and monitoring | Missing model, timeout, low confidence, abnormal values, alarm and recovery |
+| Governance compliance | Patterns 4, 6 and 7 |
+
+The commands that need the real model are run by hand, because they need large packages and a download.
 
 ### Update dependencies
 

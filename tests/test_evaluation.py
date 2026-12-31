@@ -1,10 +1,11 @@
+import copy
 import json
 from dataclasses import replace
 
 import pytest
 
 import baseline
-from evaluation.run import CATALOG, HERE, evaluate, metrics, read_cases
+from evaluation.run import CATALOG, HERE, TOLERANCE, differences, evaluate, metrics, read_cases, run
 from smart.adapter import RetrievalResult
 from smart.calibration import fit
 
@@ -86,3 +87,26 @@ def test_snapshot_and_report():
                  else report['calibration']['rule_precision'])
                 for (_, _, y), row in zip(cases, report['predictions'])]
         assert metrics(rows) == pytest.approx(report['held_out'][method])
+
+
+def recorded():
+    return json.loads((HERE / 'results.json').read_text(encoding='utf8'))
+
+
+@pytest.mark.parametrize('key, value, count', [
+    ('semantic', None, 1), ('top', 99, 1), ('baseline', 99, 1), ('target', 'review', 1),
+    ('similarity', 'small', 0), ('similarity', 'large', 1), ('probability', 'large', 1)])
+def test_check_reports_each_changed_decision(key, value, count):
+    report = recorded()
+    assert differences(report, recorded()) == []
+    row = next(r for r in report['predictions'] if r['semantic'])
+    row[key] = value if value not in ('small', 'large') else row[key] + TOLERANCE * (.1 if value == 'small' else 2)
+    assert len(differences(report, recorded())) == count
+    shorter = copy.deepcopy(recorded())
+    shorter['predictions'].pop()
+    assert '45 cases instead of 46' in differences(shorter, recorded())[0]
+
+
+@pytest.mark.model
+def test_recorded_results_are_reproduced():
+    assert differences(run(), recorded()) == []

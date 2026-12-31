@@ -5,6 +5,7 @@ import pytest
 
 from config import MONITOR_LIMITS, ROOT, Settings
 from db import connect
+from smart import monitoring
 from smart.measures import MINIMUM, calculate, histogram, metric_alarms, stability
 
 REFERENCE = [6] * 5
@@ -123,3 +124,38 @@ def test_live_decisions_feedback_and_independent_labels(app, student, manager, k
     with app.app_context(), connect() as db:
         assert db.execute('SELECT min(latency_ms) FROM prediction_log').fetchone()[0] > 0
     assert manager.get('/api/dashboard').json['evaluations'][1] == before
+
+
+@pytest.mark.parametrize('column, value, measure', [
+    ('similarity', 7., 'psi'), ('similarity', math.inf, 'psi'), ('similarity', 'broken', 'psi'),
+    ('latency_ms', -5., 'p95_ms'), ('latency_ms', math.inf, 'p95_ms'), ('latency_ms', 'broken', 'p95_ms')])
+def test_abnormal_stored_values_are_left_out(app, manager, column, value, measure):
+    """A broken value is reported as missing. It is no alarm and no good result."""
+    with app.app_context(), connect() as db:
+        for tid in range(1, 41):
+            db.execute("""INSERT INTO tickets(id,description,status,created_at)
+                VALUES (?,'x','open','2026-01-01')""", (tid,))
+            db.execute("""INSERT INTO prediction_log(ticket_id,top_id,issued_id,similarity,latency_ms,created_at)
+                VALUES (?,1,1,.7,10,'2026-01-01')""", (tid,))
+            db.execute(f'UPDATE prediction_log SET {column}=? WHERE ticket_id=?', (value, tid))
+    cycle = manager.post('/api/monitoring/cycles').json['cycle']
+    assert cycle['metrics'][measure] is None and cycle['samples'][measure] == 0
+    assert cycle['unavailable'][measure] == 'insufficient_samples' and measure not in cycle['alarms']
+
+
+@pytest.mark.parametrize('change', [
+    lambda data: '{"predictions": [', lambda data: '[]', lambda data: '{}',
+    lambda data: json.dumps(dict(data, held_out_latency_ms=[1.])),
+    lambda data: json.dumps(dict(data, predictions=[dict(data['predictions'][0], target='unknown')] +
+                                 data['predictions'][1:]))],
+    ids=['cut off', 'list', 'empty', 'missing times', 'unknown target'])
+def test_damaged_benchmark_file_is_reported_and_saves_nothing(app, manager, tmp_path, monkeypatch, change):
+    app.testing = False  # Answer like the real server instead of raising
+    data = json.loads((ROOT / 'evaluation/results.json').read_text(encoding='utf8'))
+    (tmp_path / 'evaluation').mkdir()
+    (tmp_path / 'evaluation/results.json').write_text(change(data), encoding='utf8')
+    monkeypatch.setattr(monitoring, 'ROOT', tmp_path)
+    answer = manager.post('/api/demo/evaluate')
+    assert answer.status_code == 503 and 'benchmark' in answer.json['error']
+    assert manager.get('/api/dashboard').json['evaluations'] == []
+    assert manager.get('/health').json['ai_recommendations_enabled']

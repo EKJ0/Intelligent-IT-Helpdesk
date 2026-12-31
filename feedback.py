@@ -1,7 +1,7 @@
 """Requester answers to a recommended article, and the action that follows (SR-13)."""
 import signals
 from db import connect, now
-from lifecycle import event, notify, require
+from lifecycle import event, identifier, notify, require
 from smart import audit
 
 OUTCOMES = {'helpful': 'The suggested article solved the problem.',
@@ -20,7 +20,7 @@ def submit(ticket_id, owner, data):
         # The lock makes a second click wait, so it sees the first answer.
         db.execute('BEGIN IMMEDIATE')
         ticket = db.execute('''SELECT * FROM tickets WHERE id=?
-            AND coalesce(requester_email,demo_owner)=? COLLATE NOCASE''', (ticket_id, owner)).fetchone()
+            AND coalesce(requester_email,demo_owner)=? COLLATE NOCASE''', (identifier(ticket_id), owner)).fetchone()
         require(ticket, 'Ticket not found', 404)
         require(not db.execute('SELECT 1 FROM feedback WHERE ticket_id=?', (ticket_id,)).fetchone(),
                 'Feedback for this ticket was already recorded', 409)

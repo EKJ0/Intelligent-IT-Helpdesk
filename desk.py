@@ -6,23 +6,11 @@ from contextlib import contextmanager
 from flask import Blueprint, jsonify, request
 
 import lifecycle as service
-from auth import current_account, identity
+from auth import current_account, identity, payload
 from db import connect
 from lifecycle import fields, identifier, require
 
 desk = Blueprint('desk', __name__, url_prefix='/api/desk')
-
-
-def payload():
-    data = request.get_json(silent=True)
-    require(isinstance(data, dict), 'Expected a JSON object')
-    for value in data.values():
-        if isinstance(value, str):
-            try:
-                value.encode('utf-8')
-            except UnicodeError:
-                require(False, 'Invalid text encoding')
-    return data
 
 
 @contextmanager

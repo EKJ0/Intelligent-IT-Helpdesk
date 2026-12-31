@@ -97,7 +97,7 @@ def answer(ticket_id, owner, data):
     with connect() as db:
         db.execute('BEGIN IMMEDIATE')
         review = db.execute('''SELECT r.* FROM reviews r JOIN tickets t ON t.id=r.ticket_id
-            WHERE t.id=? AND t.demo_owner=?''', (ticket_id, owner)).fetchone()
+            WHERE t.id=? AND t.demo_owner=?''', (identifier(ticket_id), owner)).fetchone()
         require(review, 'Ticket not found', 404)
         require(review['status'] == 'waiting_for_requester', 'No question is waiting for an answer', 409)
         db.execute('''UPDATE review_decisions SET answer=? WHERE id=(
@@ -109,7 +109,8 @@ def answer(ticket_id, owner, data):
 def requester_view(ticket_id, owner):
     """State of an own AI ticket. A held article is not mentioned."""
     with connect() as db:
-        ticket = db.execute('SELECT * FROM tickets WHERE id=? AND demo_owner=?', (ticket_id, owner)).fetchone()
+        ticket = db.execute('SELECT * FROM tickets WHERE id=? AND demo_owner=?',
+                            (identifier(ticket_id), owner)).fetchone()
         require(ticket, 'Ticket not found', 404)
         review = db.execute('SELECT id,status FROM reviews WHERE ticket_id=?', (ticket_id,)).fetchone()
         waiting = review and review['status'] == 'waiting_for_requester'

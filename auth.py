@@ -139,6 +139,27 @@ def init_auth(app):
     app.context_processor(page_data)
 
 
+def _check_text(value):
+    """SQLite cannot store half characters, and its length checks stop at a NUL character."""
+    if isinstance(value, str):
+        value.encode('utf-8')
+        require('\0' not in value, 'Text contains an invalid character')
+    elif isinstance(value, (dict, list)):
+        for item in value.values() if isinstance(value, dict) else value:
+            _check_text(item)
+
+
+def payload():
+    """The JSON object of the request. All routes with input read it here."""
+    try:
+        data = request.get_json(silent=True)
+        _check_text(data)
+    except (RecursionError, UnicodeError):  # Nested too deeply, or half of a character pair
+        raise TicketError('Invalid JSON text', 400) from None
+    require(isinstance(data, dict), 'Expected a JSON object')
+    return data
+
+
 @auth.get('/login')
 def login_page():
     return redirect(url_for('desk_page')) if current_account() else render_template('login.html')
@@ -147,8 +168,7 @@ def login_page():
 @auth.post('/api/auth/login')
 def login():
     # Only JSON is accepted. A form on another website cannot send it.
-    data = request.get_json(silent=True)
-    require(isinstance(data, dict), 'Expected a JSON object')
+    data = payload()
     account = check_login(data.get('email'), data.get('password'))
     require(account, SIGN_IN_ERROR, 401)
     session.clear()

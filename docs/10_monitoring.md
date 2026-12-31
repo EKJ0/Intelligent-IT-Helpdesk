@@ -51,7 +51,7 @@ Administrators open `/monitoring`. It has one chart for each of the six measures
 
 ## Alarm and fallback (SR-10)
 
-A crossed limit does three things in one transaction. The cycle is saved, alerts are written, and AI recommendations are paused. If one part fails, nothing is saved. Even the benchmark replay can trigger this.
+A crossed limit does three things in one transaction. The cycle is saved, alerts are written, and AI recommendations are paused. If one part fails, nothing is saved. Even the benchmark replay can trigger this. A broken score or time is left out and counted as missing. If the benchmark file is damaged, nothing is measured and the page shows an error.
 
 | Responsible | Measures | Setting |
 |---|---|---|

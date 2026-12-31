@@ -1,9 +1,13 @@
-"""Run from the repository root with python -m evaluation.run."""
+"""Run from the repository root with python -m evaluation.run.
+
+With --check the run is compared with the recorded results.json. Decisions must be the same.
+"""
 import argparse
 import csv
 import hashlib
 import json
 import platform
+import sys
 from dataclasses import asdict
 from importlib.metadata import version
 from pathlib import Path
@@ -15,6 +19,8 @@ from smart.calibration import fit
 
 HERE = Path(__file__).resolve().parent
 CATALOG = HERE.parent / 'knowledge_base.json'
+RESULTS = HERE / 'results.json'
+TOLERANCE = 1e-3  # Other library versions change scores in the last digits
 MODEL = 'sentence-transformers/all-MiniLM-L6-v2'
 REVISION = '1110a243fdf4706b3f48f1d95db1a4f5529b4d41'
 FILES = ['modules.json', 'config.json', 'config_sentence_transformers.json',
@@ -102,15 +108,28 @@ def evaluate(adapter, articles, calibration, test):
                 held_out_latency_ms=timings)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--model-dir', type=Path, help='Offline copy of pinned snapshot')
-    args = parser.parse_args()
+def differences(report, recorded):
+    """Compare a new run with the recorded one, case by case. An empty list means reproduced."""
+    result = []
+    for split in ('calibration_predictions', 'predictions'):
+        if len(report[split]) != len(recorded[split]):
+            result.append(f'{split}: {len(report[split])} cases instead of {len(recorded[split])}')
+            continue
+        for new, old in zip(report[split], recorded[split]):
+            for key, value in old.items():
+                close = (abs(new[key] - value) <= TOLERANCE if key in ('similarity', 'probability')
+                         else new[key] == value)
+                if not close:
+                    result.append(f"{split}, {old['description']!r}: {key} is {new[key]} instead of {value}")
+    return result
+
+
+def run(folder=None):
+    """Load the pinned model and evaluate it. Needs the packages of requirements.txt."""
     articles = sorted((a for a in json.loads(CATALOG.read_text(encoding='utf8')) if a['approved']),
                       key=lambda a: a['id'])
     seen = set()
     splits = [read_cases(HERE / f'{name}.tsv', articles, seen) for name in ('calibration', 'test')]
-    folder = args.model_dir
     if not folder:
         from huggingface_hub import snapshot_download
         folder = Path(snapshot_download(MODEL, revision=REVISION, allow_patterns=FILES))
@@ -128,7 +147,27 @@ def main():
     report['environment'] = dict(python=platform.python_version(), model_sha256=digest.hexdigest(),
                                  packages={k: version(k) for k in ('sentence-transformers',
                                            'transformers', 'torch', 'scikit-learn', 'numpy')})
-    print(json.dumps(report, indent=2, allow_nan=False))
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--model-dir', type=Path, help='Offline copy of pinned snapshot')
+    parser.add_argument('--check', action='store_true', help='Compare with results.json, exit 1 on a difference')
+    args = parser.parse_args()
+    report = run(args.model_dir)
+    if not args.check:
+        print(json.dumps(report, indent=2, allow_nan=False))
+        return
+    found = differences(report, json.loads(RESULTS.read_text(encoding='utf8')))
+    for method in ('baseline', 'semantic'):
+        values = report['held_out'][method]
+        print(f"{method}: accuracy {values['accuracy']:.2%}, recall {values['recall']:.2%}, "
+              f"false offers {values['false_offers']}, ECE {values['ece']:.4f}")
+    if found:
+        sys.exit('\n'.join(['Not reproduced:', *found]))
+    print(f"Reproduced: all {len(report['predictions'])} held-out and "
+          f"{len(report['calibration_predictions'])} calibration decisions are the same.")
 
 
 if __name__ == '__main__':

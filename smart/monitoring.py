@@ -1,6 +1,7 @@
 """Manager-triggered snapshots of held-out predictions or recent application decisions."""
 import hashlib
 import json
+import logging
 from collections import Counter
 
 from flask import current_app
@@ -9,6 +10,9 @@ from config import ROOT
 from db import connect, now
 from smart import alerts, audit
 from smart.measures import calculate, histogram, metric_alarms
+from tickets import TicketError
+
+log = logging.getLogger(__name__)
 
 WINDOW = 46
 
@@ -41,8 +45,16 @@ def recent(conn):
 
 
 def evidence():
-    raw = (ROOT / 'evaluation/results.json').read_bytes()
-    return json.loads(raw), hashlib.sha256(raw).hexdigest()
+    """Recorded benchmark. A damaged file is refused, so no cycle is calculated from a part of it."""
+    try:
+        raw = (ROOT / 'evaluation/results.json').read_bytes()
+        data = json.loads(raw)
+        calculate(list(replay(data)), histogram(r['similarity'] for r in data['calibration_predictions']))
+        data['calibration']['model_version'], data['calibration']['threshold']
+    except (OSError, ValueError, LookupError, TypeError, AttributeError):
+        log.warning('The benchmark file cannot be used', exc_info=True)
+        raise TicketError('The benchmark file is missing or damaged. Nothing was measured.', 503) from None
+    return data, hashlib.sha256(raw).hexdigest()
 
 
 def save_cycle(conn, source, rows, context):

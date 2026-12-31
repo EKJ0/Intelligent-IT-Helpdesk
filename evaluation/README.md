@@ -11,7 +11,16 @@ python -m pip install sentence-transformers==5.1.2 transformers==4.57.6 torch==2
 python -m evaluation.run
 ```
 
-The command prints JSON. The first run downloads the pinned all-MiniLM-L6-v2 snapshot from Hugging Face. For offline use pass `--model-dir PATH` pointing at that snapshot. [run.py](run.py) lists the required files and verifies their combined SHA-256 in order. The recorded runs used a local snapshot on Windows, CPU, one OpenMP thread. The repository runtime lock uses different library versions. Numerical differences can affect decisions near the threshold. For model-free tests use the project test dependencies and `python -m pytest`.
+To check the result with the locked packages of the project instead, run
+
+```sh
+python -m pip install -r requirements.txt
+python -m evaluation.run --check
+```
+
+It compares article, decision and rule result of all 92 cases with [results.json](results.json). Similarity and probability may differ by 0.001. The exit code is 1 if anything else differs. Times and package versions are not compared.
+
+Without `--check` the command prints JSON. The first run downloads the pinned all-MiniLM-L6-v2 snapshot from Hugging Face. For offline use pass `--model-dir PATH` pointing at that snapshot. [run.py](run.py) lists the required files and verifies their combined SHA-256 in order. The recorded runs used a local snapshot on Windows, CPU, one OpenMP thread. The repository runtime lock uses different library versions. Numerical differences can affect decisions near the threshold. For model-free tests use the project test dependencies and `python -m pytest`.
 
 See [results.json](results.json) for the environment, coefficients and both sets of predictions. The adapter reports `unavailable` on retrieval failure and `uncalibrated` for a match without applicable calibration. No probability is supplied in either state. The benchmark stops on errors, mixed revisions, constant scores, single-class labels or a non-increasing fit. Refit for every snapshot. The live app still uses its own similarity threshold and safety checks.
 
