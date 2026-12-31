@@ -1,8 +1,13 @@
-"""Offline Platt scaling for a fixed model and approved catalog."""
+"""Platt scaling for a fixed model and approved catalog. Fitted offline, applied live."""
+import json
+import logging
 from dataclasses import dataclass, replace
 from math import exp, isfinite
 
+from config import ROOT
 from smart.adapter import RetrievalResult
+
+RESULTS = ROOT / 'evaluation/results.json'
 
 
 @dataclass(frozen=True)
@@ -21,6 +26,20 @@ class Calibrator:
             z = self.slope * score + self.intercept
             probability = 1 / (1 + exp(-z)) if z >= 0 else exp(z) / (1 + exp(z))
         return replace(result, calibrated_confidence=probability)
+
+
+def recorded(path=RESULTS):
+    """Return the evaluated curve and its catalog, or (None, None). Then no probability is given."""
+    try:
+        data = json.loads(path.read_text(encoding='utf-8'))
+        values = data['calibration']
+        curve = Calibrator(*(values[k] for k in ('model_version', 'slope', 'intercept', 'threshold')))
+        if not (isfinite(curve.slope) and curve.slope > 0 and isfinite(curve.intercept)):
+            raise ValueError('Invalid calibration')
+        return curve, data['catalog']
+    except (OSError, ValueError, LookupError, TypeError):
+        logging.getLogger(__name__).warning('No usable calibration', exc_info=True)
+        return None, None
 
 
 def fit(samples):

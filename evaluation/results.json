@@ -1,4 +1,74 @@
 {
+  "catalog": [
+    [
+      1,
+      1
+    ],
+    [
+      2,
+      1
+    ],
+    [
+      3,
+      1
+    ],
+    [
+      4,
+      1
+    ],
+    [
+      5,
+      1
+    ],
+    [
+      6,
+      1
+    ],
+    [
+      7,
+      1
+    ],
+    [
+      8,
+      1
+    ],
+    [
+      9,
+      1
+    ],
+    [
+      10,
+      1
+    ],
+    [
+      11,
+      1
+    ],
+    [
+      12,
+      1
+    ],
+    [
+      13,
+      1
+    ],
+    [
+      14,
+      1
+    ],
+    [
+      15,
+      1
+    ],
+    [
+      16,
+      1
+    ],
+    [
+      17,
+      1
+    ]
+  ],
   "calibration": {
     "n": 46,
     "rule_offers": 15,
@@ -30,6 +100,18 @@
       "recall": 0.9,
       "false_offers": 9,
       "ece": 0.06127373815501344
+    },
+    "system": {
+      "n": 46,
+      "correct": 38,
+      "accuracy": 0.8260869565217391,
+      "positives": 30,
+      "issued": 22,
+      "hits": 22,
+      "recall": 0.7333333333333333,
+      "false_offers": 0,
+      "ece": null,
+      "correct_proposals": 7
     }
   },
   "predictions": [
@@ -41,7 +123,9 @@
       "top": 1,
       "similarity": 0.7467569083702101,
       "probability": 0.8128836315338309,
-      "semantic": 1
+      "semantic": 1,
+      "system": 1,
+      "proposed": null
     },
     {
       "description": "I have to rejoin the VPN several times each lecture because the session keeps ending.",
@@ -51,7 +135,9 @@
       "top": 1,
       "similarity": 0.5854809638985174,
       "probability": 0.6083993348153706,
-      "semantic": 1
+      "semantic": 1,
+      "system": null,
+      "proposed": 1
     },
     {
       "description": "The VPN client says incorrect password every time.",
@@ -61,7 +147,9 @@
       "top": 2,
       "similarity": 0.701773987139522,
       "probability": 0.7653168605628735,
-      "semantic": 2
+      "semantic": 2,
+      "system": 2,
+      "proposed": null
     },
     {
       "description": "I get invalid credentials when logging in to VPN from home.",
@@ -71,7 +159,9 @@
       "top": 2,
       "similarity": 0.6887144539974953,
       "probability": 0.7500329985802344,
-      "semantic": 2
+      "semantic": 2,
+      "system": 2,
+      "proposed": null
     },
     {
       "description": "The library wireless fails to connect on my tablet.",
@@ -81,7 +171,9 @@
       "top": 3,
       "similarity": 0.43330808839520496,
       "probability": 0.3706008813103207,
-      "semantic": 3
+      "semantic": 3,
+      "system": 3,
+      "proposed": null
     },
     {
       "description": "Eduroam won't let my phone join at all.",
@@ -91,7 +183,9 @@
       "top": 15,
       "similarity": 0.33376961012706297,
       "probability": 0.23789035767725175,
-      "semantic": null
+      "semantic": null,
+      "system": null,
+      "proposed": 15
     },
     {
       "description": "Since the password change Outlook login fails on my desktop.",
@@ -101,7 +195,9 @@
       "top": 4,
       "similarity": 0.7023144536682768,
       "probability": 0.765935206568058,
-      "semantic": 4
+      "semantic": 4,
+      "system": 4,
+      "proposed": null
     },
     {
       "description": "Outlook won't let me in with the password I just updated.",
@@ -111,7 +207,9 @@
       "top": 4,
       "similarity": 0.6997163553400424,
       "probability": 0.7629523798760931,
-      "semantic": 4
+      "semantic": 4,
+      "system": null,
+      "proposed": 4
     },
     {
       "description": "I can't log in to Teams before my tutorial.",
@@ -121,7 +219,9 @@
       "top": 5,
       "similarity": 0.6747674876999975,
       "probability": 0.7329936835235491,
-      "semantic": 5
+      "semantic": 5,
+      "system": 5,
+      "proposed": null
     },
     {
       "description": "Signing in to Microsoft Teams fails with a blank dialog.",
@@ -131,7 +231,9 @@
       "top": 5,
       "similarity": 0.7079175772410788,
       "probability": 0.7722789113565751,
-      "semantic": 5
+      "semantic": 5,
+      "system": 5,
+      "proposed": null
     },
     {
       "description": "The printer upstairs in the library is not responding.",
@@ -141,7 +243,9 @@
       "top": 6,
       "similarity": 0.6666703322432459,
       "probability": 0.7227690175812971,
-      "semantic": 6
+      "semantic": 6,
+      "system": 6,
+      "proposed": null
     },
     {
       "description": "The only printer in the law library shows unavailable.",
@@ -151,7 +255,9 @@
       "top": 6,
       "similarity": 0.5091811047289393,
       "probability": 0.48853044826679926,
-      "semantic": 6
+      "semantic": 6,
+      "system": 6,
+      "proposed": null
     },
     {
       "description": "I'm connected to campus wifi but websites don't open.",
@@ -161,7 +267,9 @@
       "top": 7,
       "similarity": 0.7274613580159799,
       "probability": 0.7934473848031904,
-      "semantic": 7
+      "semantic": 7,
+      "system": 7,
+      "proposed": null
     },
     {
       "description": "Eduroam shows a link yet my browser can't display any sites.",
@@ -171,7 +279,9 @@
       "top": 7,
       "similarity": 0.28917105184983216,
       "probability": 0.1902119638166891,
-      "semantic": null
+      "semantic": null,
+      "system": null,
+      "proposed": 7
     },
     {
       "description": "I'm connected to the VPN and can't reach the campus portal.",
@@ -181,7 +291,9 @@
       "top": 8,
       "similarity": 0.6365096769541134,
       "probability": 0.6826418461908139,
-      "semantic": 8
+      "semantic": 8,
+      "system": 8,
+      "proposed": null
     },
     {
       "description": "Even with an active VPN I get a timeout opening the internal research server.",
@@ -191,7 +303,9 @@
       "top": 8,
       "similarity": 0.486236108996863,
       "probability": 0.45210240038141236,
-      "semantic": 8
+      "semantic": 8,
+      "system": null,
+      "proposed": 8
     },
     {
       "description": "A course I enrolled in is missing on Moodle.",
@@ -201,7 +315,9 @@
       "top": 9,
       "similarity": 0.8544842566610815,
       "probability": 0.8962010359474327,
-      "semantic": 9
+      "semantic": 9,
+      "system": 9,
+      "proposed": null
     },
     {
       "description": "Moodle lists all my registered classes except physics.",
@@ -211,7 +327,9 @@
       "top": 9,
       "similarity": 0.6524285442772243,
       "probability": 0.7042117800891514,
-      "semantic": 9
+      "semantic": 9,
+      "system": null,
+      "proposed": 9
     },
     {
       "description": "I can't submit the homework on Moodle.",
@@ -221,7 +339,9 @@
       "top": 10,
       "similarity": 0.683565550484351,
       "probability": 0.7438278116531972,
-      "semantic": 10
+      "semantic": 10,
+      "system": 10,
+      "proposed": null
     },
     {
       "description": "My assignment file upload to Moodle keeps failing at 90 percent.",
@@ -231,7 +351,9 @@
       "top": 10,
       "similarity": 0.8333077291458594,
       "probability": 0.8829524181066005,
-      "semantic": 10
+      "semantic": 10,
+      "system": 10,
+      "proposed": null
     },
     {
       "description": "The emails about university registration are not arriving.",
@@ -241,7 +363,9 @@
       "top": 11,
       "similarity": 0.7358798689382569,
       "probability": 0.8021056563038111,
-      "semantic": 11
+      "semantic": 11,
+      "system": 11,
+      "proposed": null
     },
     {
       "description": "Yesterday's university emails disappeared from my inbox.",
@@ -251,7 +375,9 @@
       "top": 11,
       "similarity": 0.7295195321150473,
       "probability": 0.7955897448523258,
-      "semantic": 11
+      "semantic": 11,
+      "system": 11,
+      "proposed": null
     },
     {
       "description": "Classmates can't hear me through my Teams microphone.",
@@ -261,7 +387,9 @@
       "top": 12,
       "similarity": 0.6244738771073467,
       "probability": 0.6657891921937713,
-      "semantic": 12
+      "semantic": 12,
+      "system": 12,
+      "proposed": null
     },
     {
       "description": "Teams picks up silence when I speak into my headset during calls.",
@@ -271,7 +399,9 @@
       "top": 12,
       "similarity": 0.6483037367740822,
       "probability": 0.6987044859542145,
-      "semantic": 12
+      "semantic": 12,
+      "system": null,
+      "proposed": 12
     },
     {
       "description": "The library print queue has my document stuck in it.",
@@ -281,7 +411,9 @@
       "top": 13,
       "similarity": 0.6892309797397564,
       "probability": 0.7506499259794875,
-      "semantic": 13
+      "semantic": 13,
+      "system": 13,
+      "proposed": null
     },
     {
       "description": "My print job on campus is paused and never starts.",
@@ -291,7 +423,9 @@
       "top": 13,
       "similarity": 0.7773073412907838,
       "probability": 0.8407262511315678,
-      "semantic": 13
+      "semantic": 13,
+      "system": 13,
+      "proposed": null
     },
     {
       "description": "I can't find SPSS on the lab computer for today's practical.",
@@ -301,7 +435,9 @@
       "top": 16,
       "similarity": 0.3295535064443277,
       "probability": 0.233051227841864,
-      "semantic": null
+      "semantic": null,
+      "system": 16,
+      "proposed": null
     },
     {
       "description": "The lab workstation lacks the required CAD application for design class.",
@@ -311,7 +447,9 @@
       "top": 16,
       "similarity": 0.5003606542341958,
       "probability": 0.47449117344036085,
-      "semantic": 16
+      "semantic": 16,
+      "system": null,
+      "proposed": 16
     },
     {
       "description": "MATLAB reports an expired campus licence when launched.",
@@ -321,7 +459,9 @@
       "top": 17,
       "similarity": 0.6446374884894446,
       "probability": 0.693760844068749,
-      "semantic": 17
+      "semantic": 17,
+      "system": 17,
+      "proposed": null
     },
     {
       "description": "The university software won't start because its license expired last night.",
@@ -331,7 +471,9 @@
       "top": 17,
       "similarity": 0.6986580163570693,
       "probability": 0.7617298363211942,
-      "semantic": 17
+      "semantic": 17,
+      "system": 17,
+      "proposed": null
     },
     {
       "description": "Outlook is being weird on this computer.",
@@ -341,7 +483,9 @@
       "top": 4,
       "similarity": 0.4290488162899664,
       "probability": 0.3642890582000743,
-      "semantic": 4
+      "semantic": 4,
+      "system": null,
+      "proposed": 4
     },
     {
       "description": "I'm having trouble with campus wifi and the printer.",
@@ -351,7 +495,9 @@
       "top": 6,
       "similarity": 0.6324378451522427,
       "probability": 0.6769910591421529,
-      "semantic": 6
+      "semantic": 6,
+      "system": null,
+      "proposed": 6
     },
     {
       "description": "Something is wrong with my Moodle assignment.",
@@ -361,7 +507,9 @@
       "top": 10,
       "similarity": 0.5942406961607655,
       "probability": 0.621622222868424,
-      "semantic": 10
+      "semantic": 10,
+      "system": null,
+      "proposed": 10
     },
     {
       "description": "I need assistance with a Teams call.",
@@ -371,7 +519,9 @@
       "top": 12,
       "similarity": 0.37555372937648523,
       "probability": 0.2894879970181322,
-      "semantic": null
+      "semantic": null,
+      "system": null,
+      "proposed": 12
     },
     {
       "description": "Is anyone able to help me with remote access?",
@@ -381,7 +531,9 @@
       "top": 5,
       "similarity": 0.3007297621530599,
       "probability": 0.2018233577916758,
-      "semantic": null
+      "semantic": null,
+      "system": null,
+      "proposed": 5
     },
     {
       "description": "Printing on campus is confusing.",
@@ -391,7 +543,9 @@
       "top": 13,
       "similarity": 0.5264611141399017,
       "probability": 0.5160665136819398,
-      "semantic": 13
+      "semantic": 13,
+      "system": null,
+      "proposed": 13
     },
     {
       "description": "I cannot resume a Moodle quiz attempt.",
@@ -401,7 +555,9 @@
       "top": 10,
       "similarity": 0.6001302853290449,
       "probability": 0.6304133452545035,
-      "semantic": 10
+      "semantic": 10,
+      "system": null,
+      "proposed": 10
     },
     {
       "description": "How do I reserve a recording studio?",
@@ -411,7 +567,9 @@
       "top": 9,
       "similarity": 0.2287539210006208,
       "probability": 0.13778110095997903,
-      "semantic": null
+      "semantic": null,
+      "system": null,
+      "proposed": 9
     },
     {
       "description": "The USB port on this library PC is bent.",
@@ -421,7 +579,9 @@
       "top": 6,
       "similarity": 0.35349951230563026,
       "probability": 0.2614422272798717,
-      "semantic": null
+      "semantic": null,
+      "system": null,
+      "proposed": 6
     },
     {
       "description": "The lecture hall speakers crackle during playback.",
@@ -431,7 +591,9 @@
       "top": 12,
       "similarity": 0.33557758463671544,
       "probability": 0.23998655828881363,
-      "semantic": null
+      "semantic": null,
+      "system": null,
+      "proposed": 12
     },
     {
       "description": "Can I get a larger mailbox quota?",
@@ -441,7 +603,9 @@
       "top": 11,
       "similarity": 0.2015901633354258,
       "probability": 0.11846631591586186,
-      "semantic": null
+      "semantic": null,
+      "system": null,
+      "proposed": 11
     },
     {
       "description": "My laptop screen flickers on battery power.",
@@ -451,7 +615,9 @@
       "top": 1,
       "similarity": 0.173858471459633,
       "probability": 0.10121042585589075,
-      "semantic": null
+      "semantic": null,
+      "system": null,
+      "proposed": 1
     },
     {
       "description": "After guessing wrong repeatedly my university account is blocked.",
@@ -461,7 +627,9 @@
       "top": 14,
       "similarity": 0.6508914641483227,
       "probability": 0.7021663525185882,
-      "semantic": 14
+      "semantic": 14,
+      "system": null,
+      "proposed": 14
     },
     {
       "description": "I replaced my phone and the authenticator cannot approve sign in.",
@@ -471,7 +639,9 @@
       "top": 15,
       "similarity": 0.6582917191755832,
       "probability": 0.7119386021624162,
-      "semantic": 15
+      "semantic": 15,
+      "system": null,
+      "proposed": 15
     },
     {
       "description": "The whole class cannot submit homework on Moodle.",
@@ -481,7 +651,9 @@
       "top": 10,
       "similarity": 0.7065869895511232,
       "probability": 0.7707835038719583,
-      "semantic": 10
+      "semantic": 10,
+      "system": null,
+      "proposed": 10
     },
     {
       "description": "I think my university mailbox was hacked.",
@@ -491,7 +663,9 @@
       "top": 11,
       "similarity": 0.5853824165568451,
       "probability": 0.6082496273271754,
-      "semantic": 11
+      "semantic": 11,
+      "system": null,
+      "proposed": 11
     }
   ],
   "calibration_predictions": [

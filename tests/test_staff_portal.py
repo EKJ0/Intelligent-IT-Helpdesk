@@ -5,7 +5,7 @@ import pytest
 
 from db import connect
 from page import Page
-from scripts.alarm_scenario import LIMITS, RecordedModel
+from scripts.alarm_scenario import RecordedModel
 from smart.adapter import RetrievalResult
 
 VPN = 'My university VPN disconnects every five minutes.'
@@ -43,7 +43,7 @@ def ticket(student):
 def held(student, retriever, monkeypatch):
     """An uncertain suggestion that waits in the review queue."""
     monkeypatch.setattr(retriever, 'retrieve', lambda *_, **__: RetrievalResult(
-        1, 0.3, None, 'Closest article.', 'test-model', 1.0, None, 1))
+        2, 0.3, None, 'Closest article.', 'test-model', 1.0, None, 1))
     return student.post('/api/tickets', json={'description': VPN}).json['ticket_id']
 
 
@@ -250,13 +250,14 @@ def test_alarm_inbox_and_recovery(app, manager, sign_in, retriever, monkeypatch)
     Page(manager, '/monitoring').send('Acknowledge', status=403, reason=REASON)
     Page(owner, '/monitoring').send('Acknowledge', reason=REASON)
 
-    # The model does not reach the default limits, so the AI stays off.
+    # A limit that the application does not reach keeps the AI off.
     app.extensions['retriever'] = RecordedModel()
+    app.config['MONITOR_LIMITS'].update(recall=0.80)
     page = Page(manager, '/monitoring')
     page.send('Run check and recover', status=409, reason=REASON)
     refused = Page(manager, '/monitoring').text
-    assert 'refused' in refused and 'recall is 0.333, below the minimum of 0.8' in refused
-    app.config['MONITOR_LIMITS'].update(LIMITS)
+    assert 'refused' in refused and 'recall is 0.733, below the minimum of 0.8' in refused
+    app.config['MONITOR_LIMITS'].update(recall=0.65)
     assert Page(manager, '/monitoring').send('Run check and recover', reason=REASON)['recovered'] is True
     page = Page(manager, '/monitoring')
     assert 'AI recommendations are on' in page.text and 'Resolved alerts (1)' in page.text
@@ -267,7 +268,6 @@ def test_recovery_is_refused_after_a_checked_article_was_edited(app, manager, se
     Page(manager, '/monitoring').send('Replay held-out benchmark')
     Page(manager, '/monitoring').send('Acknowledge', reason=REASON)
     app.extensions['retriever'] = RecordedModel()
-    app.config['MONITOR_LIMITS'].update(LIMITS)
     changed = dict(article(settings), content='Text that nobody has checked.')
     data = {k: changed[k] for k in ('id', 'version', 'title', 'category', 'content')}
     assert manager.post('/api/articles', json=dict(data, approved=True)).status_code == 200

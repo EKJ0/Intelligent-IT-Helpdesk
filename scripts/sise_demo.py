@@ -7,10 +7,10 @@ from pathlib import Path
 
 from app import create_app
 from auth import save_account
-from config import Settings
+from config import MONITOR_LIMITS, Settings
 from db import connect
 from evaluation.run import MODEL, REVISION, pinned_snapshot
-from scripts.alarm_scenario import LIMITS, RecordedModel, VPN
+from scripts.alarm_scenario import RecordedModel, VPN
 from scripts.feedback_cycles import BOSS, DESK, PASSWORD, SAM, check, clients
 from smart.adapter import RetrievalResult
 from smart.retrieval import Retriever
@@ -69,7 +69,7 @@ def run(folder, *, replay=False, model_dir=None, say=print):
     say(mode)
     model = FaultSwitch(RecordedModel() if replay else live_adapter(model_dir))
     settings = Settings(database=folder / 'demo.db', spot_check_rate=0,
-                        monitor_limits=dict(LIMITS, p95_ms=5000))
+                        monitor_limits=dict(MONITOR_LIMITS, escalation_rate=0.80, p95_ms=5000))
     app = create_app(settings, model)
     users = clients(app)
     requester, agent, manager = users[SAM], users[DESK], users[BOSS]
@@ -109,7 +109,7 @@ def run(folder, *, replay=False, model_dir=None, say=print):
     path = f"/api/reviews/{review['id']}"
     detail = agent.get(path).json
     check(detail['failed_articles'] == [1] and detail['article_id'] == 8
-          and {'contested', 'low_confidence'} <= set(detail['reasons']), 'review evidence')
+          and detail['reasons'] == ['contested'], 'review evidence')
     reason = 'VPN is connected now. Article 8 addresses internal portal reachability.'
     post(requester, path + '/approve', 403, reason=reason)
     decided = post(agent, path + '/approve', reason=reason)

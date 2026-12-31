@@ -53,8 +53,11 @@ def decide(retriever, description, threshold, incident=None, spot_check_rate=0):
     return assess(None if degraded() else retriever, description, threshold, incident, spot_check_rate)
 
 
-def assess(retriever, description, threshold, incident=None, spot_check_rate=0):
-    """Make the decision. Without a retriever only the rules are used."""
+def assess(retriever, description, threshold, incident=None, spot_check_rate=0, articles=None):
+    """Make the decision. Without a retriever only the rules are used.
+
+    `articles` replaces the approved articles of the database, for the offline evaluation.
+    """
     incident = incident or dict(failed_articles=[], human_requested=False, failures=0)
     failed = incident['failed_articles']
     if retriever is None:
@@ -69,12 +72,14 @@ def assess(retriever, description, threshold, incident=None, spot_check_rate=0):
         measurement.update(top_id=result.article_id, similarity=result.raw_similarity,
                            model_version=result.model_version,
                            probability=result.calibrated_confidence)
-    rows = [r for r in approved_articles() if r['id'] not in failed]
+    rows = [r for r in (approved_articles() if articles is None else articles) if r['id'] not in failed]
     rules = baseline.decide(description, rows)
     by_rule = next((r for r in rows if r['id'] == rules['article_id']), None)
     by_model = result and next((r for r in rows if (r['id'], r['version']) ==
                                 (result.article_id, result.article_version)), None)
     certain = bool(by_model) and result.raw_similarity >= threshold
+    # An unsure model may not hold back an article that the rules name on their own.
+    confirmed = bool(by_model and by_rule) and by_model['id'] == by_rule['id']
 
     # The rules replace the model when it failed or is uncertain.
     if certain:
@@ -89,7 +94,7 @@ def assess(retriever, description, threshold, incident=None, spot_check_rate=0):
         reasons.append('unsafe')
     elif article and not baseline.is_low_risk(article):
         reasons.append('unsafe')
-    if result and not certain:
+    if result and not certain and not confirmed:
         reasons.append('low_confidence')
     if rules['rule'] == 'S7' or incident['failures'] or (certain and by_rule and by_rule['id'] != by_model['id']):
         reasons.append('contested')

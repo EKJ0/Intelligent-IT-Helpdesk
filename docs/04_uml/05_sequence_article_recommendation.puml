@@ -30,7 +30,7 @@ else accepted
   alt paused or unavailable
    P -> P : use rule candidate if available
   else weak or stale model match
-   P -> P : keep low_confidence even with rule substitute
+   P -> P : low_confidence unless the rule names the same article
   else qualifying match
    P -> P : compare with rule and safety flags
   end

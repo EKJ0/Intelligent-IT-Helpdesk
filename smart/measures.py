@@ -40,16 +40,15 @@ def calculate(rows, reference):
                   hits=sum(r['issued_id'] == r['label'] for r in positive),
                   issued=len(offers), escalations=len(rows) - len(offers)
                   + sum(r.get('next_action') == 'handed_to_staff' for r in offers))
-    # Only the probability attached to the actual model recommendation is eligible.
+    # The probability says how likely the best match is correct, shown or not. All labelled matches count.
     gaps = [0.] * (len(CUTS) + 1)
     sizes = [0] * len(gaps)
     for row in positive + negative:
         p = row.get('probability')
-        if (row['issued_id'] is not None and row['issued_id'] == row.get('top_id')
-                and valid(p, 0, 1)):
+        if row.get('top_id') is not None and valid(p, 0, 1):
             i = bisect_right(CUTS, p)
             sizes[i] += 1
-            gaps[i] += p - (row['issued_id'] == row['label'])
+            gaps[i] += p - (row['top_id'] == row['label'])
 
     current = histogram(r.get('similarity') for r in rows)
     times = sorted(r['latency_ms'] for r in rows if valid(r.get('latency_ms'), 0, float('inf')))

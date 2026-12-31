@@ -72,7 +72,7 @@ def test_same_text_gets_a_decision_that_depends_only_on_feedback(ask, answer, ag
 def test_reworded_follow_up_belongs_to_the_same_incident(ask, answer, agent):
     first = ask()
     answer(first, 'failed')
-    assert review_of(agent, ask(AGAIN))['failed_articles'] == []  # Other text without a link
+    assert ask(AGAIN)['article']['id'] == 1  # Other text without a link, so nothing is excluded
     second = ask(AGAIN, first['ticket_id'])
     assert review_of(agent, second)['failed_articles'] == [1]
     # The link is also kept over several tickets.

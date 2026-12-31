@@ -13,7 +13,7 @@ from smart import alerts, audit, monitoring, policy
 from smart.retrieval import approved_articles
 
 CASES = ROOT / 'evaluation/test.tsv'
-# The live engine uses no probability, so ECE may be missing. If it exists, it has to pass.
+# ECE is missing without a calibration for the model and catalog. If it exists, it has to pass.
 REQUIRED = ('fpr', 'recall', 'escalation_rate', 'psi', 'p95_ms')
 
 

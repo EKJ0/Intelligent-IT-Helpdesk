@@ -14,7 +14,7 @@ import lifecycle
 import tickets
 from auth import current_account, identity
 from db import connect, now
-from smart import alerts, audit, imbalance, monitoring, policy, recovery, review
+from smart import alerts, imbalance, policy, recovery, review
 
 pages = Blueprint('staff', __name__)
 

@@ -14,6 +14,24 @@ The boundary is the HelpWise application and its local SQLite database. [Context
 
 The conventional path uses 1.0–3.0 without semantic retrieval. Local access, catalogue, article feedback and applicable governance controls are shared. “Requester” includes a visitor for full-form intake only. “Any account holder” represents all four roles for session and export operations. Notices represent outbox records, including intended recipients. The model runs inside the boundary. Rules, benchmark fixtures and reference weights are application resources. These logical DFDs omit deployment, CLI provisioning and individual SQL queries.
 
+## Data elements of the real form
+
+The diagrams start from the public [ticket form of the University of Göttingen](https://www.uni-goettingen.de/en/support/662190.html) (source G in the [requirements](../02_requirements.md#1-sources), last compared on 31 December 2026).
+
+| Field on the form | Mandatory there | Data element in HelpWise | First used by | Store |
+|---|---|---|---|---|
+| Name | Yes | `name` | 1.2 | D2, copy in D1 |
+| Institute / Department / Organization | No | `department` | 1.2 | D2, copy in D1 |
+| email | Yes | `email` | 1.2 | D2, reference in D1 |
+| Phone | No | `phone` | 1.2 | D2, copy in D1 |
+| Betreff (subject) | No | `subject` | 1.2 | D1 |
+| Your request | Not marked | `description`, required in HelpWise | 1.2 | D1 |
+| Gerätenummer / RIN | No | `device_number` | 1.2 | D1 |
+| Screenshots, sent as a reply by email | No | `attachment` of a reply | 2.5 | D5 |
+| Privacy policy accepted by sending | By sending | Not implemented | – | – |
+
+Ticket ID, time, status, category, priority, technician and solution are added while the ticket is handled.
+
 ## Store dictionary
 
 | Store | Current SQLite tables |

@@ -5,9 +5,12 @@ from dataclasses import replace
 import pytest
 
 import baseline
-from evaluation.run import CATALOG, HERE, TOLERANCE, differences, evaluate, metrics, read_cases, run
+from config import MODEL_NAME, MODEL_REVISION
+from db import connect
+from evaluation.run import CATALOG, HERE, TOLERANCE, better, differences, evaluate, metrics, read_cases, run, system
 from smart.adapter import RetrievalResult
-from smart.calibration import fit
+from smart.retrieval import Retriever, approved_articles
+from smart.calibration import fit, recorded as deployed_curve
 
 
 def match(score):
@@ -105,6 +108,41 @@ def test_check_reports_each_changed_decision(key, value, count):
     shorter = copy.deepcopy(recorded())
     shorter['predictions'].pop()
     assert '45 cases instead of 46' in differences(shorter, recorded())[0]
+
+
+def test_complete_system_against_the_rules():
+    """The recorded result of the live decision process: no automatic measure is worse than the rules,
+    and with the reviewer more correct articles are available."""
+    report = recorded()
+    articles = [a for a in json.loads(CATALOG.read_text(encoding='utf8')) if a['approved']]
+    version = report['calibration']['model_version']
+    for row in report['predictions']:
+        result = RetrievalResult(row['top'], row['similarity'], row['probability'], '', version, 0., None, 1)
+        assert system(result, row['description'], articles) == (row['system'], row['proposed'])
+    values, rules = report['held_out']['system'], report['held_out']['baseline']
+    expected = [(int(r['target']) if r['target'].isdigit() else None, r['system'], None) for r in report['predictions']]
+    assert metrics(expected) == {k: v for k, v in values.items() if k != 'correct_proposals'}
+    assert values['correct_proposals'] == sum(r['target'] == str(r['proposed']) for r in report['predictions'])
+    assert better(values, rules) and not better(rules | {'correct_proposals': 0}, rules)
+    assert not better(dict(values, false_offers=1), rules)
+
+
+def test_live_calibration_needs_the_evaluated_model_and_catalog(app, settings, tmp_path):
+    curve, catalog = deployed_curve()
+    version = recorded()['calibration']['model_version']
+    assert curve.model_version == version == f'{MODEL_NAME}@{MODEL_REVISION}'
+    result = RetrievalResult(1, .7, None, '', version, 0., None, 1)
+    with app.app_context():
+        live = Retriever(MODEL_NAME)
+        assert live.revision == MODEL_REVISION and Retriever('another/model').revision is None
+        assert live.calibrate(result, approved_articles()).calibrated_confidence == pytest.approx(.763, abs=1e-3)
+        assert live.calibrate(replace(result, model_version='another'), approved_articles()).calibrated_confidence is None
+        with connect(settings.database) as db:
+            db.execute('UPDATE articles SET version=2 WHERE id=1')
+        assert live.calibrate(result, approved_articles()).calibrated_confidence is None
+    for content in ('', '{}', '{"calibration": 5}', '[]'):
+        (tmp_path / 'broken.json').write_text(content)
+        assert deployed_curve(tmp_path / 'broken.json') == (None, None)
 
 
 @pytest.mark.model

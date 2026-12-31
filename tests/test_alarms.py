@@ -1,5 +1,4 @@
 """SR-10, SR-11: computed alarm, alert, fallback and controlled recovery."""
-import dataclasses
 import re
 import sqlite3
 import subprocess
@@ -12,7 +11,7 @@ from app import create_app
 from config import MONITOR_LIMITS, ROOT, Settings
 from db import connect, init_db
 from scripts import alarm_scenario
-from scripts.alarm_scenario import LIMITS, OWNER, VPN, RecordedModel
+from scripts.alarm_scenario import OWNER, VPN, RecordedModel
 
 REASON = {'reason': 'Checked the measures of this cycle.'}
 SAM = 'sam@example.test'
@@ -26,7 +25,7 @@ def model():
 
 @pytest.fixture
 def app(settings, model):
-    return create_app(dataclasses.replace(settings, monitor_limits=dict(LIMITS)), model)
+    return create_app(settings, model)
 
 
 @pytest.fixture
@@ -57,10 +56,10 @@ def test_alarm_to_fallback_to_recovery(app, settings):
     result = alarm_scenario.run(app, say=lambda _: None)
     # The values are calculated from the stored decisions.
     before, after = result['before'], result['after']
-    assert before['metrics']['fpr'] == 0 and before['metrics']['recall'] == pytest.approx(10 / 30)
-    assert before['metrics']['escalation_rate'] == pytest.approx(36 / 46)
-    assert after['samples']['fpr'] == 46 and after['metrics']['psi'] > LIMITS['psi']
-    assert set(after['alarms']) == {'psi', 'escalation_rate'}
+    assert before['metrics']['fpr'] == 0 and before['metrics']['recall'] == pytest.approx(22 / 30)
+    assert before['metrics']['escalation_rate'] == pytest.approx(24 / 46)
+    assert after['samples']['fpr'] == 46 and after['metrics']['psi'] > MONITOR_LIMITS['psi']
+    assert set(after['alarms']) == {'ece', 'psi', 'escalation_rate'}
     # Fallback ticket: rules, no model time. Afterwards the model again.
     with connect(settings.database) as db:
         used = [tuple(r) for r in db.execute('''SELECT r.method, p.latency_ms IS NULL FROM recommendations r
@@ -163,11 +162,11 @@ def test_recovery_needs_reason_acknowledgement_and_a_pause(manager, settings):
 
 def test_recovery_is_refused_while_a_measure_fails(app, alarm, manager):
     act(manager, alarm, 'acknowledge')
-    app.config['MONITOR_LIMITS'].update(MONITOR_LIMITS)
+    app.config['MONITOR_LIMITS'].update(recall=0.80, escalation_rate=0.40)
     reply = manager.post(RECOVER, json=REASON)
     assert reply.status_code == 409 and reply.json['degraded'] is True
     assert reply.json['cycle']['alarms'] == ['recall', 'escalation_rate']
-    assert 'recall is 0.333, below the minimum of 0.8' in reply.json['failures']
+    assert 'recall is 0.733, below the minimum of 0.8' in reply.json['failures']
     data = manager.get('/api/dashboard').json
     assert data['degraded'] and data['recoveries'][0]['approved'] is False
     assert data['alerts'][0]['status'] == 'acknowledged' and len(data['alerts']) == 1

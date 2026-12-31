@@ -38,14 +38,15 @@ class SemanticAdapter:
         self._approved = approved
         self._model = self._articles = self._vectors = None
         self._slot = Lock()
+        self.revision = None  # Fixed Hub revision, if there is one
 
     def load_model(self):
         if self._model is None:
             from sentence_transformers import SentenceTransformer
-            model = SentenceTransformer(self.model_name)
-            # Hugging Face exposes the resolved revision for Hub-backed transformers.
+            model = SentenceTransformer(self.model_name, **({'revision': self.revision} if self.revision else {}))
+            # A fixed revision is known. Otherwise some library versions expose the resolved one.
             config = getattr(getattr(model[0], 'auto_model', None), 'config', None)
-            revision = getattr(config, '_commit_hash', None)
+            revision = self.revision or getattr(config, '_commit_hash', None)
             if revision:
                 self.model_version = f'{self.model_name}@{revision}'
             self._model = model
@@ -117,10 +118,14 @@ class SemanticAdapter:
         score = float(scores[best])
         if not isfinite(score) or abs(score) > 1.000001:
             raise InvalidEmbedding
-        return rows[best], max(-1., min(1., score))
+        return rows[best], max(-1., min(1., score)), bool(score == scores.max())
+
+    def calibrate(self, result, rows):
+        """Add a probability if there is a calibration for this model and catalog."""
+        return result
 
     def retrieve(self, description: str, exclude=()) -> RetrievalResult:
-        """Rank a redacted description. No probability calibrator is fitted.
+        """Rank a redacted description.
 
         `exclude` holds the IDs of articles that already failed for this incident.
         """
@@ -140,12 +145,14 @@ class SemanticAdapter:
                 return result('no_match', 'No approved articles.')
             if all(row['id'] in exclude for row in rows):
                 return result('no_match', 'All approved articles already failed.')
-            row, score = self._bounded(lambda: self._rank(rows, description, deadline, exclude), deadline)
+            row, score, first = self._bounded(lambda: self._rank(rows, description, deadline, exclude), deadline)
             if rows != self._approved():
                 return result('no_match', 'The approved catalog changed during retrieval.')
             if monotonic() >= deadline:
                 raise TimeoutError
-            return result(None, 'Highest cosine similarity among approved articles.', row, score)
+            match = result(None, 'Highest cosine similarity among approved articles.', row, score)
+            # The calibration describes the best match, not a second choice after an exclusion.
+            return self.calibrate(match, rows) if first else match
         except TimeoutError:
             return result('timeout', 'Model time limit reached.')
         except InvalidEmbedding:

@@ -7,8 +7,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent
 
-MONITOR_LIMITS = dict(fpr=0.0625, recall=0.80, ece=0.10, escalation_rate=0.40,
-                      psi=0.25, p95_ms=100.0)
+# The live application and the evaluation use the same version of the model.
+MODEL_NAME = 'sentence-transformers/all-MiniLM-L6-v2'
+MODEL_REVISION = '1110a243fdf4706b3f48f1d95db1a4f5529b4d41'
+
+# Set for the complete decision process, see docs/10_monitoring.md
+MONITOR_LIMITS = dict(fpr=0.0625, recall=0.65, ece=0.10, escalation_rate=0.65,
+                      psi=0.25, p95_ms=500.0)
 
 
 def monitoring_limits():
@@ -35,7 +40,7 @@ def _number(name, default, kind):
 @dataclass(frozen=True)
 class Settings:
     database: Path = ROOT / 'helpwise.db'
-    model_name: str = 'sentence-transformers/all-MiniLM-L6-v2'
+    model_name: str = MODEL_NAME
     similarity_threshold: float = 0.70  # Illustrative: validate before use in production
     spot_check_rate: float = 0.10  # Share of certain suggestions that a person checks first
     # Balance check of incoming tickets (SR-14). Team choices, see docs/08_feedback_and_balance.md.

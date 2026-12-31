@@ -14,6 +14,8 @@ from pathlib import Path
 from time import perf_counter
 
 import baseline
+from config import MODEL_NAME as MODEL, MODEL_REVISION as REVISION, Settings
+from smart import policy
 from smart.adapter import SemanticAdapter
 from smart.calibration import fit
 
@@ -21,8 +23,6 @@ HERE = Path(__file__).resolve().parent
 CATALOG = HERE.parent / 'knowledge_base.json'
 RESULTS = HERE / 'results.json'
 TOLERANCE = 1e-3  # Other library versions change scores in the last digits
-MODEL = 'sentence-transformers/all-MiniLM-L6-v2'
-REVISION = '1110a243fdf4706b3f48f1d95db1a4f5529b4d41'
 FILES = ['modules.json', 'config.json', 'config_sentence_transformers.json',
          'sentence_bert_config.json', 'special_tokens_map.json', 'tokenizer.json',
          'tokenizer_config.json', 'vocab.txt', '1_Pooling/config.json', 'model.safetensors']
@@ -71,6 +71,22 @@ def retrieve(adapter, text):
     return result
 
 
+class Answered:
+    """Gives the decision engine a match that was already retrieved."""
+
+    def __init__(self, result):
+        self.result, self.model_version = result, result.model_version
+
+    def retrieve(self, description, exclude=()):
+        return self.result
+
+
+def system(result, text, articles):
+    """The live decision without random spot checks: (article shown, article proposed to a reviewer)."""
+    decision = policy.assess(Answered(result), text, Settings.similarity_threshold, articles=articles)
+    return decision['article_id'], decision['review']['article_id'] if 'review' in decision else None
+
+
 def evaluate(adapter, articles, calibration, test):
     samples = [(retrieve(adapter, text), y) for text, _, y in calibration]
     curve = fit(samples)
@@ -80,7 +96,7 @@ def evaluate(adapter, articles, calibration, test):
     hits = [pred == y for pred, y in offers if pred is not None]
     rate = sum(hits) / len(hits) if hits else None
 
-    rules, semantic, audit, timings = [], [], [], []
+    rules, semantic, combined, audit, timings = [], [], [], [], []
     for text, target, y in test:
         rule = baseline.decide(text, articles)
         start = perf_counter()
@@ -93,24 +109,38 @@ def evaluate(adapter, articles, calibration, test):
         pred = result.article_id if p >= curve.threshold else None
         semantic.append((y, pred, p))
         rules.append((y, rule['article_id'], rate))
+        shown, proposed = system(result, text, articles)
+        combined.append((y, shown, proposed))
         audit.append(dict(description=text, target=target, rule=rule['rule'],
                           baseline=rule['article_id'], top=result.article_id,
-                          similarity=result.raw_similarity, probability=p, semantic=pred))
+                          similarity=result.raw_similarity, probability=p, semantic=pred,
+                          system=shown, proposed=proposed))
     calibration_predictions = [
         dict(description=text, target=target, baseline=rule_id, top=r.article_id,
              similarity=r.raw_similarity, probability=curve.apply(r).calibrated_confidence)
         for (text, target, _), (r, _), (rule_id, _) in zip(calibration, samples, offers)
     ]
-    return dict(calibration=dict(n=len(samples), rule_offers=len(hits), rule_precision=rate,
+    complete = metrics([(y, shown, None) for y, shown, _ in combined])
+    complete['correct_proposals'] = sum(y is not None and proposed == y for y, _, proposed in combined)
+    return dict(catalog=[[a['id'], a['version']] for a in articles],
+                calibration=dict(n=len(samples), rule_offers=len(hits), rule_precision=rate,
                                  **asdict(curve)),
-                held_out=dict(baseline=metrics(rules), semantic=metrics(semantic)),
+                held_out=dict(baseline=metrics(rules), semantic=metrics(semantic),
+                              system=complete),
                 predictions=audit, calibration_predictions=calibration_predictions,
                 held_out_latency_ms=timings)
 
 
+def better(values, rules):
+    """No worse than the rules in every automatic measure, and more correct articles with a reviewer."""
+    return (values['accuracy'] >= rules['accuracy'] and values['recall'] >= rules['recall']
+            and values['false_offers'] <= rules['false_offers']
+            and values['hits'] + values['correct_proposals'] > rules['hits'])
+
+
 def differences(report, recorded):
     """Compare a new run with the recorded one, case by case. An empty list means reproduced."""
-    result = []
+    result = [] if report['catalog'] == recorded['catalog'] else ['The catalog is different']
     for split in ('calibration_predictions', 'predictions'):
         if len(report[split]) != len(recorded[split]):
             result.append(f'{split}: {len(report[split])} cases instead of {len(recorded[split])}')
@@ -170,6 +200,11 @@ def main():
         values = report['held_out'][method]
         print(f"{method}: accuracy {values['accuracy']:.2%}, recall {values['recall']:.2%}, "
               f"false offers {values['false_offers']}, ECE {values['ece']:.4f}")
+    values, rules = report['held_out']['system'], report['held_out']['baseline']
+    print(f"system: accuracy {values['accuracy']:.2%}, recall {values['recall']:.2%}, false offers "
+          f"{values['false_offers']}, correct proposals for the reviewer {values['correct_proposals']}")
+    if not better(values, rules):
+        found.append('The complete system does not beat the rules')
     if found:
         sys.exit('\n'.join(['Not reproduced:', *found]))
     print(f"Reproduced: all {len(report['predictions'])} held-out and "

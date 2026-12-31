@@ -31,7 +31,7 @@ def verify(app, *args):
 def test_decision_override_and_privacy(app, student, sign_in, retriever, settings, monkeypatch):
     agent = sign_in('desk@example.test', 'agent')
     def retrieve(text, exclude=()):
-        return RetrievalResult(1, .42, .33, 'private explanation', 'demo@123', 1., None, 1)
+        return RetrievalResult(2, .42, .33, 'private explanation', 'demo@123', 1., None, 1)
     monkeypatch.setattr(retriever, 'retrieve', retrieve)
     ticket = submit(student)
     assert ticket['status'] == 'escalated'

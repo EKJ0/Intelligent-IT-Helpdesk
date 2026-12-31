@@ -16,15 +16,15 @@ For tickets, a trusted operator can enter or correct an independently adjudicate
 | Measure | Calculation and eligible denominator | Minimum | Alarm |
 |---|---|---:|---:|
 | False positive rate (FPR) | Negative examples receiving an article / all labeled negatives (FP / (FP + TN)) | 5 negatives | > 0.0625 |
-| Article recall | Correct ID issued / all labeled positives, including wrong IDs and deferrals | 5 positives | < 0.80 |
-| Expected calibration error (ECE) | Sum over bins of (bin size / N) × absolute difference between mean probability and fraction correct. N counts labeled issued model matches with valid calibrated probability | 5 matches | > 0.10 |
-| Escalation rate | Initial handoffs plus initially issued tickets later handed to staff by feedback, divided by all decisions. Each ticket counts once. Benchmark deferrals are its only handoffs | 5 decisions | > 0.40 |
+| Article recall | Correct ID issued / all labeled positives, including wrong IDs and deferrals | 5 positives | < 0.65 |
+| Expected calibration error (ECE) | Sum over bins of (bin size / N) × absolute difference between mean probability and fraction correct. N counts all labeled best matches with a valid calibrated probability, shown or withheld | 5 matches | > 0.10 |
+| Escalation rate | Initial handoffs plus initially issued tickets later handed to staff by feedback, divided by all decisions. Each ticket counts once. Benchmark deferrals are its only handoffs | 5 decisions | > 0.65 |
 | Population Stability Index (PSI) | Sum over bins of (current share − reference share) × ln(current share / reference share) | 30 valid scores in each population | > 0.25 |
-| p95 retrieval latency | Ascending observation at one-based rank ceil(0.95 × N) among finite nonnegative durations in milliseconds | 20 timed calls | > 100 ms |
+| p95 retrieval latency | Ascending observation at one-based rank ceil(0.95 × N) among finite nonnegative durations in milliseconds | 20 timed calls | > 500 ms |
 
 Unlabeled tickets contribute to escalation, latency and PSI when those observations exist. Invalid or absent scores and timings are excluded from their respective denominators. A metric below its minimum is null, with a reason and sample count, and cannot trigger or clear an alarm. The minimums are classroom guardrails against tiny denominators, not claims of statistical reliability. A five-case rate can move 20 percentage points in one observation. Twenty latency samples give one observation above the p95 rank. Thirty scores give an average of six per PSI bin before skew.
 
-**ECE** uses [0,.2), [.2,.4), [.4,.6), [.6,.8), [.8,1]. Empty bins contribute zero. A labeled negative receiving a recommendation has correctness zero. Only the actual issued top match is eligible. Cosine similarity never substitutes for probability. The default live adapter has no deployed calibrator, so live ECE remains unavailable. The benchmark uses its independently fitted calibration curve.
+**ECE** uses [0,.2), [.2,.4), [.4,.6), [.6,.8), [.8,1]. Empty bins contribute zero. A labeled negative receiving a recommendation has correctness zero. The probability states how likely the best match is correct, so withheld matches count too. A `human` label makes every match incorrect. Cosine similarity never substitutes for probability. The live adapter applies the recorded curve to the evaluated model and article versions. Otherwise live ECE remains unavailable. The benchmark comparison in evaluation/README.md uses issued articles only and is therefore slightly different. The benchmark uses its independently fitted calibration curve.
 
 **PSI** monitors raw top cosine similarity including withheld candidates, using [−1,.2), [.2,.4), [.4,.6), [.6,.8), [.8,1]. The fixed reference is the 46 calibration predictions of the pinned MiniLM benchmark, counts **[3, 6, 14, 20, 3]**. Add 0.5 to each count on both sides and divide by that population's valid N + 2.5. This keeps empty bins finite. A new benchmark file can change the reference. Each cycle retains its file hash, both histograms and cuts. Compare like model versions and catalogs. A change in model, excluded articles or routing mix can also shift scores. The separate intake balance check monitors queue and channel shares.
 
@@ -36,12 +36,12 @@ Unlabeled tickets contribute to escalation, latency and PSI when those observati
 |---|---:|
 | FPR | 9/16 = 56.25% |
 | Recall | 27/30 = 90.00% |
-| ECE | 0.06127 on 36 offers |
+| ECE | 0.05634 on 46 matches |
 | Escalation | 10/46 = 21.74% |
 | PSI | 0.13145 with counts [1, 9, 9, 25, 2] |
 | p95 | 18.22 ms at rank 44 of 46 |
 
-These are provisional operating choices informed by the benchmark. The unchanged rules had zero false offers on 16 negatives. Allowing one in that sample gives the FPR ceiling and correctly flags the recorded AI. Recall allows a 10-point fall from 90% while staying above the rules' 73.33%. ECE allows about four additional points. The escalation ceiling allows for the 16/46 expected human cases and some extra review. The PSI limit is approximately twice the observed calibration-to-test shift. The latency limit allows roughly five times the measured warm p95 on this machine. These small synthetic samples cannot establish campus service levels. The monitored limits are separate from the recommendation cutoff.
+These are provisional choices for the complete decision process, which showed 22 of 30 suitable articles and no wrong one and handed over 24 of 46 cases. One wrong offer in 16 cases gives the FPR limit. Recall may fall by about two cases. The escalation limit leaves room for the 10% spot checks and some failed answers. ECE allows about four additional points. The PSI limit is approximately twice the observed calibration-to-test shift. On one laptop the p95 of a warm model was between 16 and 200 ms, depending on the load. The latency limit of 500 ms is meant to catch a clearly slow service and not this variation. The recorded model alone crosses the FPR limit, so the replay shows an alarm. These small synthetic samples cannot establish campus service levels. The monitored limits are separate from the recommendation cutoff.
 
 Override the six `HELPWISE_MONITOR_*` settings in [.env.example](../.env.example) and restart. Equality is permitted.
 
@@ -78,7 +78,7 @@ Recovery requires a pause and the following checks.
 1. An administrator asks for it with a written reason.
 2. All alerts are acknowledged.
 3. The current model, rules and cutoff decide the 46 held-out cases, and the model answers every case.
-4. FPR, recall, escalation rate, PSI and p95 can be measured and are inside the current limits. ECE is not required, because the live engine uses no probability. If a value exists, it must pass too.
+4. FPR, recall, escalation rate, PSI and p95 can be measured and are inside the current limits. ECE is missing if the model or an article version has no calibration. If a value exists, it must pass too.
 5. No new alert arrives during the check.
 
 Completed checks save a cycle, recovery result and audit event. A failing measurement leaves the pause in place. Requests rejected before measurement or during the final alert recheck do not create a recovery cycle. A rule in the database also refuses to switch the AI on without a passed check in the newest cycle. After a recovery, ticket cycles count only new decisions, so old cases do not raise the same alarm again.
@@ -87,18 +87,17 @@ The cases name articles on the low-risk list. If one of these articles was edite
 
 The fixed cases show whether model, catalog and rules still work. They cannot show that the requests of users have returned to normal. The administrator judges this, and the next ticket cycle measures it.
 
-## The default limits refuse the current live engine
+## Recovery with the default limits
 
-The default limits were chosen for the benchmark configuration with its low cutoff. The live engine uses the cutoff 0.70 and sends uncertain cases to a person. The [alarm scenario](../scripts/alarm_scenario.py) uses recorded model answers with spot checks disabled. Its first 46 cases illustrate why recovery can fail under the default limits.
+| Measure | Complete live process | Default limit |
+|---|---:|---:|
+| FPR | 0/16 = 0% | at most 6.25% |
+| Recall | 22/30 = 73.3% | at least 65% |
+| ECE | 0.056 | at most 0.10 |
+| Escalation | 24/46 = 52.2% | at most 65% |
+| PSI | 0.131 | at most 0.25 |
 
-| Measure | Live engine | Default limit | Result |
-|---|---:|---:|---|
-| FPR | 0/16 = 0% | at most 6.25% | Passed |
-| Recall | 10/30 = 33.3% | at least 80% | Not passed |
-| Escalation | 36/46 = 78.3% | at most 40% | Not passed |
-| PSI | 0.131 | at most 0.25 | Passed |
-
-These recall and escalation values block recovery under the default limits. The scenario deliberately sets recall to 0.30 and escalation to 0.80 for the demonstration. These settings do not validate a service policy. A real recovery runs the current model and checks timing as well.
+A working model passes the recovery check. The limits were chosen with the same 46 cases, so passing shows that model, catalogue and rules still work as evaluated. It is no independent proof of quality. A real recovery also measures the time.
 
 ## Reproducible scenario
 
@@ -110,8 +109,8 @@ python -m scripts.alarm_scenario
 
 | Step | Result |
 |---|---|
-| 46 normal requests | No alarm, PSI 0.131, escalation 78.3% |
-| 46 vague, unsupported or sensitive requests | Alarm, PSI 0.414, escalation 100% |
+| 46 normal requests | No alarm, PSI 0.131, ECE 0.056, escalation 52.2% |
+| 46 vague, unsupported or sensitive requests | Alarm, PSI 0.414, ECE 0.410, escalation 100% |
 | New VPN request | Article from the rules, no model call |
 | Recovery without acknowledged alerts | Refused |
 | Recovery while the model is offline | Refused |

@@ -10,7 +10,7 @@ REASON = 'The other article fits the description better.'
 def test_patterns_4_6_and_7_are_operational(app, student, sign_in, settings, retriever, monkeypatch):
     agent = sign_in('desk@example.test', 'agent')
     monkeypatch.setattr(retriever, 'retrieve', lambda *_, **__: RetrievalResult(
-        1, 0.3, None, 'Closest article.', 'test-model', 1.0, None, 1))
+        2, 0.3, None, 'Closest article.', 'test-model', 1.0, None, 1))
     ticket = student.post('/api/tickets', json={'description': 'My university VPN disconnects often.'}).json
     # Pattern 7: nothing is shown until a person decides with a written reason.
     assert ticket['article'] is None

@@ -7,7 +7,7 @@ import math
 
 import pytest
 
-from config import Settings
+from config import MODEL_NAME, MODEL_REVISION, Settings
 from db import connect
 from scripts.alarm_scenario import VPN, RecordedModel
 from smart.adapter import RetrievalResult
@@ -41,8 +41,10 @@ def check(result):
         with connect() as db:
             assert db.execute('SELECT approved FROM articles WHERE id=? AND version=?',
                               (result.article_id, result.article_version)).fetchone()[0] == 1
-        # A similarity is never presented as a probability.
-        assert result.calibrated_confidence is None and result.calibration_status == 'uncalibrated'
+        # A similarity is never presented as a probability. Only the evaluated model has a calibration.
+        p = result.calibrated_confidence
+        assert p is None or (type(p) is float and 0 <= p <= 1 and p != result.raw_similarity)
+        assert result.calibration_status == ('uncalibrated' if p is None else 'calibrated')
     return result
 
 
@@ -51,6 +53,14 @@ def test_match(adapter):
     first, second = check(adapter.retrieve(VPN)), check(adapter.retrieve(VPN))
     assert first.article_id == second.article_id == 1
     assert first.raw_similarity == pytest.approx(second.raw_similarity)
+
+
+def test_only_the_evaluated_model_gives_a_probability(adapter, request):
+    result = adapter.retrieve(VPN)
+    evaluated = 'word count' not in request.node.callspec.id
+    assert (result.model_version == f'{MODEL_NAME}@{MODEL_REVISION}') == evaluated
+    assert (result.calibrated_confidence == pytest.approx(0.8129, abs=1e-3) if evaluated
+            else result.calibrated_confidence is None)
 
 
 def test_excluded_article_is_never_returned(adapter):

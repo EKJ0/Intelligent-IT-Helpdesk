@@ -60,7 +60,7 @@ def test_safe_and_certain_article_is_shown(ask, agent, model):
 
 
 @pytest.mark.parametrize('description,article,score,reason', [
-    (VPN, 1, 0.2, 'low_confidence'),
+    (VPN, 2, 0.2, 'low_confidence'),  # The rules name article 1, so they do not confirm the model
     (UNKNOWN, 1, 0.2, 'low_confidence'),
     ('Someone stole my password and my mailbox was hacked.', 1, 0.99, 'unsafe'),
     ('Smoke is coming from the printer in room 12.', 1, 0.99, 'unsafe'),
@@ -84,9 +84,20 @@ def test_uncertain_and_risky_cases_wait(ask, agent, student, model, settings, de
 def test_score_at_the_limit_is_certain(ask, agent, model):
     limit = Settings.similarity_threshold
     model(1, limit)
-    assert ask()['article']['id'] == 1
+    assert ask(UNKNOWN)['article']['id'] == 1
     model(1, limit - 0.001)
-    held(agent, ask())
+    held(agent, ask(UNKNOWN))
+
+
+def test_unsure_model_uses_the_rules_if_both_name_the_same_article(ask, agent, student, model):
+    """Without the model the rules would show this article, so an unsure model may not block it."""
+    model(1, 0.2)
+    ticket = ask()
+    assert ticket['article']['id'] == 1 and ticket['similarity'] is None and 'rules' in ticket['notice']
+    # The other safeguards stay.
+    assert held(agent, ask('My mailbox was hacked, the VPN disconnects.'))['reasons'] == ['unsafe', 'low_confidence']
+    student.post(f"/api/tickets/{ticket['ticket_id']}/feedback", json={'outcome': 'failed'})
+    assert 'contested' in held(agent, ask())['reasons']
 
 
 def test_earlier_failure_makes_the_next_suggestion_contested(ask, agent, student, model):
@@ -143,7 +154,7 @@ def test_article_withdrawn_during_the_decision(ask, agent, settings, monkeypatch
 # Review
 
 def test_reviewer_sees_everything_and_approves(ask, agent, student, model, settings):
-    model(1, 0.3)
+    model(2, 0.3)
     ticket = ask()
     url = f"/api/reviews/{held(agent, ticket)['id']}"
     detail = agent.get(url).json
@@ -168,7 +179,7 @@ def test_reviewer_sees_everything_and_approves(ask, agent, student, model, setti
 @pytest.mark.parametrize('decision', ['approve', 'override', 'request_information'])
 @pytest.mark.parametrize('reason', [None, '', '   ok     ', 5])
 def test_every_decision_needs_a_written_reason(ask, agent, model, decision, reason):
-    model(1, 0.3)
+    model(2, 0.3)
     rid = held(agent, ask())['id']
     data = {'reason': reason, 'question': 'Which building are you in?'}
     assert agent.post(f'/api/reviews/{rid}/{decision}', json=data).status_code == 400
@@ -176,7 +187,7 @@ def test_every_decision_needs_a_written_reason(ask, agent, model, decision, reas
 
 
 def test_override_with_another_article(ask, agent, student, model, settings):
-    model(1, 0.3)
+    model(2, 0.3)
     ticket = ask()
     url = f"/api/reviews/{held(agent, ticket)['id']}/override"
     assert agent.post(url, json=dict(REASON, article_id=1)).status_code == 400  # That is an approval
@@ -188,7 +199,7 @@ def test_override_with_another_article(ask, agent, student, model, settings):
 
 
 def test_override_without_article_goes_to_the_helpdesk(ask, agent, student, model):
-    model(1, 0.3)
+    model(2, 0.3)
     ticket = ask()
     rid = held(agent, ticket)['id']
     assert agent.post(f'/api/reviews/{rid}/override', json=REASON).json['status'] == 'overridden'
@@ -199,7 +210,7 @@ def test_override_without_article_goes_to_the_helpdesk(ask, agent, student, mode
 
 
 def test_request_information_and_answer(ask, agent, student, sign_in, model):
-    model(1, 0.3)
+    model(2, 0.3)
     ticket = ask()
     rid = held(agent, ticket)['id']
     url = f"/api/tickets/{ticket['ticket_id']}"
@@ -222,7 +233,7 @@ def test_request_information_and_answer(ask, agent, student, sign_in, model):
 
 
 def test_changed_article_cannot_be_approved(ask, agent, model, settings):
-    model(1, 0.3)
+    model(2, 0.3)
     rid = held(agent, ask())['id']
     with connect(settings.database) as db:
         db.execute('UPDATE articles SET version=2 WHERE id=1')
@@ -231,7 +242,7 @@ def test_changed_article_cannot_be_approved(ask, agent, model, settings):
 
 
 def test_requester_can_choose_a_person_during_review(ask, agent, student, model):
-    model(1, 0.3)
+    model(2, 0.3)
     ticket = ask()
     rid = held(agent, ticket)['id']
     url = f"/api/tickets/{ticket['ticket_id']}/feedback"
@@ -243,7 +254,7 @@ def test_requester_can_choose_a_person_during_review(ask, agent, student, model)
 
 @pytest.mark.parametrize('role', ['requester', 'technician', 'manager'])
 def test_only_the_helpdesk_reviews(ask, agent, sign_in, model, role):
-    model(1, 0.3)
+    model(2, 0.3)
     rid = held(agent, ask())['id']
     other = sign_in('wrong@example.test', role)
     assert other.get('/api/reviews').status_code == 403
@@ -254,7 +265,7 @@ def test_only_the_helpdesk_reviews(ask, agent, sign_in, model, role):
 
 
 def test_queue_survives_a_restart(ask, agent, model, settings, retriever):
-    model(1, 0.3)
+    model(2, 0.3)
     rid = held(agent, ask())['id']
     with create_app(settings, retriever).app_context():
         from smart import review
@@ -262,7 +273,7 @@ def test_queue_survives_a_restart(ask, agent, model, settings, retriever):
 
 
 def test_database_refuses_to_skip_the_review(ask, agent, model, settings):
-    model(1, 0.3)
+    model(2, 0.3)
     held(agent, ask())
     for sql in ("UPDATE tickets SET status='solution_suggested'", "UPDATE reviews SET status='approved'",
                 "UPDATE reviews SET status='overridden'", 'DELETE FROM reviews'):
@@ -389,7 +400,7 @@ def test_settings_cannot_switch_the_review_off_by_mistake(monkeypatch, name, val
 
 
 def test_dashboard_counts_open_work(ask, locked, agent, manager, model):
-    model(1, 0.3)
+    model(2, 0.3)
     ask()
     agent.post('/api/actions', json=dict(REASON, ticket_id=locked, action='unlock_account'))
     assert manager.get('/api/dashboard').json['oversight'] == {'open_reviews': 1, 'pending_actions': 1}

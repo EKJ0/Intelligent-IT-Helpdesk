@@ -36,7 +36,7 @@ def robin(sign_in):
 def uncertain(retriever, monkeypatch):
     """The model is not certain, so every suggestion waits for a person."""
     monkeypatch.setattr(retriever, 'retrieve', lambda *_, **__: RetrievalResult(
-        1, 0.3, None, 'Closest article.', 'test-model', 1.0, None, 1))
+        2, 0.3, None, 'Closest article.', 'test-model', 1.0, None, 1))
 
 
 def desk_ticket(browser, email, text, **extra):

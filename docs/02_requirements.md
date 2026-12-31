@@ -53,7 +53,7 @@ FR-01 through FR-16 correspond to UC-01 through UC-16 in order. Use the [cross-r
 | <a id="sr-01"></a>SR-01 | Record a submission event with source, owner-scoped incident key and derived features. Record accepted outcomes in their transaction. Pass only redacted description text to semantic retrieval. |
 | <a id="sr-02"></a>SR-02 | Link an issued demo article to an existing category by name when possible. Leave the link empty on a miss. This is derived metadata. |
 | <a id="sr-03"></a>SR-03 | During pause skip live semantic retrieval. On failure or timeout evaluate fixed rules. Without an eligible release retain a review. |
-| <a id="sr-04"></a>SR-04 | Hold unsafe, weak, contested, sampled or missing suggestions and human requests. Require a reason for review decisions. Recheck eligibility before release. |
+| <a id="sr-04"></a>SR-04 | Hold unsafe, weak, contested, sampled or missing suggestions and human requests. A weak model match does not hold back an article that the rules name on their own. Require a reason for review decisions. Recheck eligibility before release. |
 | <a id="sr-05"></a>SR-05 | Retrieve approved versions only. Support versioned administrator edits and withdrawal. Record the version shown. |
 | <a id="sr-06"></a>SR-06 | Retired. Incoming submission balance is covered by SR-14. |
 | <a id="sr-07"></a>SR-07 | Retired. Incident feedback is covered by SR-13. |

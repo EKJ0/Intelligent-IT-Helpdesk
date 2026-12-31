@@ -18,7 +18,7 @@ The model and the [rule-based baseline](06_baseline.md) both check the text. If 
 | Reason | Condition |
 | --- | --- |
 | `unsafe` | A stop rule S1 to S6 matches (for example security, passwords, data loss or danger), or this version of the article is not on the low-risk list of the baseline |
-| `low_confidence` | A returned match falls below the configured threshold (default 0.70) or its approved version no longer matches. This also applies if a rule names an article. |
+| `low_confidence` | A returned match falls below the configured threshold (default 0.70) or its approved version no longer matches. It does not apply if the rules name the same article on their own. That article is then shown as a rule suggestion, as it would be without the model. |
 | `contested` | A qualifying model match and a rule name different articles, the usual steps were already tried (S7), or a solution already failed for the same [incident](08_feedback_and_balance.md#closed-feedback-loop) |
 | `human_requested` | The requester asked for a person, and the incident is not solved |
 | `no_recommendation` | Neither the model nor the rules name an article |
@@ -27,7 +27,7 @@ The model and the [rule-based baseline](06_baseline.md) both check the text. If 
 
 If the model fails or the AI is [paused](10_monitoring.md), and exactly one low-risk rule matches, that article can be released only if all other checks pass, including the spot check.
 
-The similarity is not a probability. The live adapter supplies no calibrated probability, so the reviewer sees "no calibrated value available". The threshold and the spot-check share are team choices and have not been validated.
+The similarity is not a probability. The reviewer also sees the confidence, a probability from the [recorded calibration](../evaluation/README.md). It is estimated on 46 synthetic cases and is missing if the model, an article version or the first choice changed. The decision uses the similarity. 0.70 corresponds to a confidence of 0.76. The threshold and the spot-check share are team choices and have not been validated.
 
 ## Review queue (SR-04)
 

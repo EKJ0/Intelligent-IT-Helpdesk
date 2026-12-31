@@ -32,8 +32,8 @@ def test_ece_weighting_endpoints_and_missing_probabilities():
             row(1, 1, 1.1), row(None, 1, .5), row(1, None, .9),
             dict(row(1, 1, .9), top_id=2)]
     result = calculate(rows, REFERENCE)
-    assert result['ece_bins'] == [2, 1, 0, 0, 2]
-    assert result['metrics']['ece'] == pytest.approx((.9 + .2 + .8) / 5)
+    assert result['ece_bins'] == [2, 1, 0, 0, 3]
+    assert result['metrics']['ece'] == pytest.approx((.9 + .2 + .8 + .9) / 6)
 
 
 def test_psi_fixed_bins_smoothing_and_empty_cells():
@@ -81,7 +81,7 @@ def test_replay_recomputes_and_persists(app, manager):
     assert cycle['psi_reference'] == [3, 6, 14, 20, 3]
     assert cycle['psi_current'] == [1, 9, 9, 25, 2]
     times = json.loads((ROOT / 'evaluation/results.json').read_text(encoding='utf8'))['held_out_latency_ms']
-    assert cycle['metrics'] == pytest.approx(dict(fpr=9/16, recall=27/30, ece=.061273738155,
+    assert cycle['metrics'] == pytest.approx(dict(fpr=9/16, recall=27/30, ece=.056340138521,
         escalation_rate=10/46, psi=.1314451321, p95_ms=sorted(times)[43]))
     assert cycle['alarms'] == ['fpr']
     app.config['MONITOR_LIMITS']['fpr'] = 9/16

@@ -1,6 +1,6 @@
 # HelpWise documentation
 
-For the presentation, use the [SISE live demonstration](13_sise_demonstration.md) for setup, speaking notes, expected results and the offline rehearsal.
+The [final checklist](FINAL_CHECKLIST.md) maps every assignment item to its evidence. For the presentation, use the [SISE live demonstration](13_sise_demonstration.md) for setup, speaking notes, expected results and the offline rehearsal.
 
 Start with [feature traceability](feature_traceability.md) to follow a use case from stakeholder need to tests and controls. For setup and demo accounts see the [repository guide](../README.md).
 
@@ -14,4 +14,4 @@ Start with [feature traceability](feature_traceability.md) to follow a use case 
 
 ## Implementation and evidence
 
-Follow the [rule baseline](06_baseline.md), [input acquisition](07_input_acquisition.md), [feedback and balance](08_feedback_and_balance.md) and [human oversight](09_human_oversight.md). Compare [offline evaluation](../evaluation/README.md) with [monitoring and recovery](10_monitoring.md). Review [decision audit](11_decision_audit.md) and [governance patterns](12_governance_patterns.md) for limits on the evidence. The [law map](../README.md#unit-10-laws) is in the repository guide. Permissions, endpoints and the knowledge base import are in the [reference](13_reference.md).
+Follow the [rule baseline](06_baseline.md), [input acquisition](07_input_acquisition.md), [feedback and balance](08_feedback_and_balance.md) and [human oversight](09_human_oversight.md). Compare [offline evaluation](../evaluation/README.md) with [monitoring and recovery](10_monitoring.md). Review [decision audit](11_decision_audit.md) and [governance patterns](12_governance_patterns.md) for limits on the evidence. The [law map](../README.md#unit-10-laws) is in the repository guide. Permissions, endpoints and the knowledge base import are in the [reference](14_reference.md).

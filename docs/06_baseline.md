@@ -60,7 +60,7 @@ Each rule names the article ID, version and title. If an article changes, its ru
 
 The [offline benchmark](../evaluation/README.md) compares these rules with calibrated semantic retrieval using the same seeded articles and synthetic text. It uses 46 calibration cases and 46 held-out cases. The [recorded results](../evaluation/results.json) include individual predictions. A target is an eligible article ID or a handoff to staff. Compare correct article IDs, missed positives and incorrect releases on staff cases. Report counts alongside rates.
 
-The live demo combines rules, raw similarity, incident history and random checks. Its [ticket snapshots](10_monitoring.md) answer a different question. Neither exercise measures university service outcomes.
+The benchmark also runs the complete decision process. It shows the same articles as the rules and adds correct proposals for the reviewer. The live demo adds incident history and random checks. Its [ticket snapshots](10_monitoring.md) answer a different question. Neither exercise measures university service outcomes.
 
 ## Limits
 

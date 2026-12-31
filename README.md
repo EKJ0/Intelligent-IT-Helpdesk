@@ -6,7 +6,7 @@ HelpWise AI is a university IT helpdesk built for the course Smart Information S
 
 **This is an educational prototype with synthetic data. It is not connected to university systems or single sign-on. Do not enter passwords or real personal data.**
 
-[Install and run](#install-and-run) · [Architecture](#architecture) · [Evaluation](#baseline-comparison-and-calibration) · [Action grid](#stakes-and-reversibility) · [Monitoring](#monitoring-and-alarms) · [Law map](#unit-10-laws) · [Design documents](docs/README.md) · [API reference](docs/13_reference.md)
+[Install and run](#install-and-run) · [Architecture](#architecture) · [Evaluation](#baseline-comparison-and-calibration) · [Action grid](#stakes-and-reversibility) · [Monitoring](#monitoring-and-alarms) · [Law map](#unit-10-laws) · [Design documents](docs/README.md) · [API reference](docs/14_reference.md)
 
 ## Install and run
 
@@ -21,7 +21,7 @@ flask --app app create-demo-accounts
 python app.py
 ```
 
-Open http://127.0.0.1:5000. The start creates `helpwise.db` with the starting articles and keeps existing data. The first AI ticket downloads the model from Hugging Face. To run without the model, install only `pip install -c requirements.txt Flask python-dotenv`. The rules and the staff then handle all requests.
+Open http://127.0.0.1:5000. The start creates `helpwise.db` with the starting articles and keeps existing data. The first AI ticket downloads the model from Hugging Face. Until the model is loaded, the rules or a person answer. To run without the model, install only `pip install -c requirements.txt Flask python-dotenv`. The rules and the staff then handle all requests.
 
 The defaults work without configuration. To change them, copy [.env.example](.env.example) to `.env`.
 
@@ -100,7 +100,7 @@ The conventional desk never calls the model. The [architecture document](docs/05
 4. The technician records notes, asks questions and resolves the ticket with a cause and solution steps.
 5. The requester confirms the solution or reopens the ticket.
 
-This part covers FR-01 to FR-16 and works without AI. The [reference](docs/13_reference.md#follow-one-conventional-ticket) follows one ticket through all roles.
+This part covers FR-01 to FR-16 and works without AI. The [reference](docs/14_reference.md#follow-one-conventional-ticket) follows one ticket through all roles.
 
 ## Smart workflow
 
@@ -144,7 +144,7 @@ Every signal stores its source (`desk` or `ai_demo`). Derived signals are the de
 | --- | --- |
 | `article_id`, `article_version` | Best approved article, or null |
 | `raw_similarity` | Cosine similarity from -1 to 1. It is not a probability. |
-| `calibrated_confidence` | Probability from 0 to 1. **Null in the live application**, because no calibrator is deployed. |
+| `calibrated_confidence` | Probability from 0 to 1 that the best match is correct, from the recorded calibration. Null if the model, an article version or the first choice changed. |
 | `explanation`, `model_version`, `latency_ms` | Short text, model name with revision if available, and time |
 | `error_status` | Null, `missing_input`, `unavailable`, `timeout`, `no_match` or `invalid_output` |
 
@@ -152,22 +152,20 @@ A call may take five seconds. An error returns no article and no score. The live
 
 ## Baseline comparison and calibration
 
-The baseline shows an article if exactly one low-risk rule matches. Otherwise a person decides. The rules and the model were compared on 46 synthetic held-out cases: 30 with a suitable article and 16 for a person. Another 46 cases were used for calibration.
+The baseline shows an article if exactly one low-risk rule matches. Otherwise a person decides. The comparison uses 46 synthetic held-out cases: 30 with a suitable article and 16 for a person. Another 46 cases were used for calibration.
 
-| Held-out result | Rules | Model with calibrated cutoff | Better |
-| --- | ---: | ---: | --- |
-| Correct decisions | 38/46 (82.6%) | 34/46 (73.9%) | Rules |
-| Correct articles found (recall) | 22/30 (73.3%) | 27/30 (90.0%) | Model |
-| Articles shown although a person was needed | 0/16 (0%) | 9/16 (56.3%) | Rules |
-| Expected calibration error (ECE) | 0.000 | 0.061 | Not comparable |
+| Held-out result | Rules (baseline) | Model alone | Complete system |
+| --- | ---: | ---: | ---: |
+| Correct automatic decisions | 38/46 (82.6%) | 34/46 (73.9%) | 38/46 (82.6%) |
+| Correct articles shown (recall) | 22/30 (73.3%) | 27/30 (90.0%) | 22/30 (73.3%) |
+| Articles shown although a person was needed | 0/16 | 9/16 | 0/16 |
+| Correct article shown or proposed to the reviewer | 22/30 (73.3%) | – | **29/30 (96.7%)** |
 
-**The model beats the baseline in recall only.** It finds five more correct articles but makes more wrong offers, so it does not replace the rules. This is why HelpWise combines it with rules, a higher threshold and human review.
+**The complete system beats the baseline only together with the reviewer.** Its automatic decisions are the same as those of the rules. It adds the correct article for the reviewer in 7 more cases, where the rules offer nothing. The model alone finds more articles but shows wrong ones, so it does not decide alone. The reviewer must reject the proposals in the 16 cases for a person.
 
-**Calibration.** Platt scaling turns the similarity into a probability: p = sigmoid(6.376 × similarity − 3.292). The cutoff of 0.306 was selected on the calibration cases only. The rules have no probability of their own, so their ECE uses one constant estimate.
+**Calibration.** Platt scaling turns the similarity into a probability: p = sigmoid(6.376 × similarity − 3.292). It was fitted on the calibration cases only. The expected calibration error on the held-out cases is 0.056 for all 46 best matches. The live decision uses a similarity of 0.70, which corresponds to a confidence of 0.76.
 
-**Live application.** With its threshold of 0.70 and the safety checks, the live decision process showed 10 of the 30 suitable articles and no article in the 16 cases for a person. This run used recorded model answers and no random spot checks.
-
-The cases are few and were written by the team. The results do not show how the system would perform at a university. See the [evaluation](evaluation/README.md).
+The cases are few and were written by the team, and the decision rule was corrected after they had been seen. The results do not show how the system would perform at a university. `python -m evaluation.run --check` repeats the comparison and fails if the system falls behind the rules. See the [evaluation](evaluation/README.md).
 
 ## Stakes and reversibility
 
@@ -185,25 +183,25 @@ An administrator starts a measurement on `/monitoring`. It uses the recorded ben
 | Measure | Alarm | Alert goes to |
 | --- | ---: | --- |
 | False positive rate | > 0.0625 | Model owner |
-| Recall | < 0.80 | Model owner |
+| Recall | < 0.65 | Model owner |
 | ECE | > 0.10 | Model owner |
 | Population Stability Index (drift) | > 0.25 | Model owner |
-| Escalation rate | > 0.40 | IT administrator |
-| p95 latency | > 100 ms | IT administrator |
+| Escalation rate | > 0.65 | IT administrator |
+| p95 latency | > 500 ms | IT administrator |
 
-The default recipients are `owner@example.test` and `manager@example.test`. Alerts appear in the inbox of the application, and no email is sent. A measure with too few cases stays empty and raises no alarm. Quality measures for live tickets need labels from a person, and live ECE needs a deployed calibrator. Limits and recipients can be changed in `.env`.
+The default recipients are `owner@example.test` and `manager@example.test`. Alerts appear in the inbox of the application, and no email is sent. A measure with too few cases stays empty and raises no alarm. Quality measures for live tickets need labels from a person. Limits and recipients can be changed in `.env`.
 
 ### Fallback and recovery
 
 | Situation | Reaction |
 | --- | --- |
 | Model missing, too slow, without a match or with invalid output | Rules, otherwise a person |
-| Low similarity | A person |
+| Low similarity | The rules if they name the same article, otherwise a person |
 | Limit crossed | The cycle and alerts are saved and the model is paused in one step. New requests use the rules or go to a person. |
 
 To switch the model on again, an administrator acknowledges all alerts, gives a written reason and starts a check with the 46 labelled cases. The model stays paused if a limit is crossed or a new alert arrives.
 
-**With the default limits, the live application does not pass this check**, because its careful threshold lowers recall to 33.3% and raises escalation to 78.3%. The alarm scenario uses wider limits to demonstrate recovery. See [monitoring](docs/10_monitoring.md#the-default-limits-refuse-the-current-live-engine).
+A working model passes this check with the default limits. See [monitoring](docs/10_monitoring.md#recovery-with-the-default-limits).
 
 ## Unit 10 laws
 
@@ -237,8 +235,8 @@ Other safeguards support the same laws without proving compliance: local account
 
 ## Current limits
 
-1. The benchmark is small and synthetic. The threshold of 0.70 is not validated, and the live application gives no calibrated probability.
-2. The evaluation uses a fixed model revision. The live application loads the version from Hugging Face or the local cache and does not pin it.
+1. The benchmark is small and synthetic. The threshold of 0.70 and the alarm limits have not been validated with independent data.
+2. A new model or a changed article gives no confidence until the evaluation is repeated.
 3. Six of the seven course measures are implemented. The slice gap is missing.
 4. There is no scheduler and no email delivery.
 5. The development server uses HTTP and should stay on `127.0.0.1`.

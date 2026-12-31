@@ -17,7 +17,7 @@ from pathlib import Path
 
 from app import create_app
 from auth import save_account
-from config import MONITOR_LIMITS, ROOT, Settings
+from config import ROOT, Settings
 from db import connect
 from evaluation.run import read_cases
 from signals import redact
@@ -26,9 +26,6 @@ from smart.adapter import RetrievalResult
 PASSWORD = 'synthetic-alarm-password'
 SAM, BOSS, OWNER = 'sam@example.test', 'manager@example.test', 'owner@example.test'
 VPN = "The VPN disconnects whenever I've been online a few minutes."
-# The live engine is more cautious than the benchmark, for which the default limits were chosen.
-# It shows few articles and no wrong one, so this scenario accepts less recall and more handoffs.
-LIMITS = dict(MONITOR_LIMITS, recall=0.30, escalation_rate=0.80)
 
 
 class RecordedModel:
@@ -51,7 +48,7 @@ class RecordedModel:
         row = self.answers.get(description)
         if self.offline or not row or row['top'] in exclude:
             return RetrievalResult(None, None, None, 'No recorded answer.', self.version, 0., 'unavailable')
-        return RetrievalResult(row['top'], row['similarity'], None, 'Recorded answer.', self.version, 0., None, 1)
+        return RetrievalResult(row['top'], row['similarity'], row['probability'], 'Recorded answer.', self.version, 0., None, 1)
 
 
 def cases(name):
@@ -66,7 +63,7 @@ def check(condition, message):
 
 
 def run(app, say=print):
-    """`app` must use a RecordedModel, LIMITS and no spot checks."""
+    """`app` must use a RecordedModel and no spot checks."""
     model = app.extensions['retriever']
     people = {}
     for email, role in ((SAM, 'requester'), (BOSS, 'manager'), (OWNER, 'manager')):
@@ -147,7 +144,7 @@ def run(app, say=print):
 def main():
     logging.getLogger('smart.policy').setLevel(logging.ERROR)  # The offline step fails on purpose
     with tempfile.TemporaryDirectory() as folder:
-        settings = Settings(database=Path(folder) / 'alarm.db', spot_check_rate=0, monitor_limits=dict(LIMITS))
+        settings = Settings(database=Path(folder) / 'alarm.db', spot_check_rate=0)
         run(create_app(settings, RecordedModel()))
 
 
