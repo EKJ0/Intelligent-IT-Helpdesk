@@ -1,6 +1,6 @@
 # SISE monitoring cycles
 
-Sign in as an administrator and open **Monitoring dashboard**. Opening the page only reads existing records. Each measurement button saves one new cycle and evaluates its alarms. There is no scheduler. Both actions can pause suggestions in this prototype.
+Sign in as an administrator and open **Monitoring dashboard**. Opening the page only reads existing records. Each measurement button saves one new cycle and evaluates its alarms. There is no scheduler. Both measurement actions can pause semantic retrieval. Eligible rule suggestions remain possible.
 
 ## Two distinct populations
 
@@ -51,14 +51,14 @@ Administrators open `/monitoring`. It has one chart for each of the six measures
 
 ## Alarm and fallback (SR-10)
 
-A crossed limit does three things in one transaction. The cycle is saved, alerts are written, and AI recommendations are paused. If one part fails, nothing is saved. Even the benchmark replay can trigger this. A broken score or time is left out and counted as missing. If the benchmark file is damaged, nothing is measured and the page shows an error.
+A crossed limit commits the cycle, role alerts, semantic pause and mode audit event together. If one part fails, nothing is saved. Even the benchmark replay can trigger this. A broken score or time is left out and counted as missing. If the benchmark file is damaged, nothing is measured and the page shows an error.
 
 | Responsible | Measures | Setting |
 |---|---|---|
 | Model owner | FPR, recall, ECE, PSI | `HELPWISE_MODEL_OWNER_EMAIL` |
 | IT administrator | Escalation rate, p95 latency | `HELPWISE_ADMIN_EMAIL` |
 
-While the AI is paused, new requests use the [fixed rules](06_baseline.md), and the model is not called. An approved low-risk article is shown if exactly one rule matches. All other requests go to the [review queue](09_human_oversight.md). A model answer that was still running when the alarm arrived is not shown.
+While the AI is paused, new requests use the [fixed rules](06_baseline.md), and the model is not called. A single eligible rule can release a low-risk article if incident and sampling checks also pass. Other demo requests go to the [review queue](09_human_oversight.md). The conventional form continues to create open desk tickets. A model answer that was still running when the alarm arrived is not shown.
 
 ## Alert inbox
 
@@ -73,7 +73,7 @@ Each step needs a written reason and is stored with person and time. All adminis
 
 ## Recovery (SR-11)
 
-The earlier demo button that switched the AI on without a check was removed. Recovery now needs all of these:
+Recovery requires a pause and the following checks.
 
 1. An administrator asks for it with a written reason.
 2. All alerts are acknowledged.
@@ -81,7 +81,7 @@ The earlier demo button that switched the AI on without a check was removed. Rec
 4. FPR, recall, escalation rate, PSI and p95 can be measured and are inside the current limits. ECE is not required, because the live engine uses no probability. If a value exists, it must pass too.
 5. No new alert arrives during the check.
 
-Every attempt is saved as a cycle with its result. A refused attempt changes nothing else. A rule in the database also refuses to switch the AI on without a passed check in the newest cycle. After a recovery, ticket cycles count only new decisions, so old cases do not raise the same alarm again.
+Completed checks save a cycle, recovery result and audit event. A failing measurement leaves the pause in place. Requests rejected before measurement or during the final alert recheck do not create a recovery cycle. A rule in the database also refuses to switch the AI on without a passed check in the newest cycle. After a recovery, ticket cycles count only new decisions, so old cases do not raise the same alarm again.
 
 The cases name articles on the low-risk list. If one of these articles was edited or withdrawn, recovery is refused before the check starts. The team must first check the new version and update `baseline_rules.json`.
 
@@ -89,7 +89,7 @@ The fixed cases show whether model, catalog and rules still work. They cannot sh
 
 ## The default limits refuse the current live engine
 
-The default limits were chosen for the benchmark configuration with its low cutoff. The live engine uses the cutoff 0.70 and sends uncertain cases to a person. On the same 46 cases it reaches:
+The default limits were chosen for the benchmark configuration with its low cutoff. The live engine uses the cutoff 0.70 and sends uncertain cases to a person. The [alarm scenario](../scripts/alarm_scenario.py) uses recorded model answers with spot checks disabled. Its first 46 cases illustrate why recovery can fail under the default limits.
 
 | Measure | Live engine | Default limit | Result |
 |---|---:|---:|---|
@@ -98,10 +98,7 @@ The default limits were chosen for the benchmark configuration with its low cuto
 | Escalation | 36/46 = 78.3% | at most 40% | Not passed |
 | PSI | 0.131 | at most 0.25 | Passed |
 
-With the default settings a pause therefore stays until the team changes something. The rules alone find 22 of 30 articles without a false offer on these cases, so the paused mode is not worse here. The team has to choose:
-
-- Accept a cautious AI, for example with `HELPWISE_MONITOR_RECALL=0.30` and `HELPWISE_MONITOR_ESCALATION_RATE=0.80`. The scenario below uses these values.
-- Improve the engine and measure it with new cases. A lower cutoff alone does not pass, because at 0.50 the FPR rises to 25%.
+These recall and escalation values block recovery under the default limits. The scenario deliberately sets recall to 0.30 and escalation to 0.80 for the demonstration. These settings do not validate a service policy. A real recovery runs the current model and checks timing as well.
 
 ## Reproducible scenario
 
@@ -118,7 +115,7 @@ python -m scripts.alarm_scenario
 | New VPN request | Article from the rules, no model call |
 | Recovery without acknowledged alerts | Refused |
 | Recovery while the model is offline | Refused |
-| Recovery with the working model | Passed |
+| Recovery with the recorded model answers | Passed |
 | New VPN request | Article from the model again |
 
 The second group uses 32 different texts, and 14 of them are sent twice. The tests are in [test_alarms.py](../tests/test_alarms.py) and [test_monitoring.py](../tests/test_monitoring.py). Invented evaluation rows from older versions stay in their old table and are not shown.

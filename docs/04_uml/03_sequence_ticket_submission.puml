@@ -1,37 +1,34 @@
 @startuml 03_sequence_ticket_submission
-title SD-2 Ticket submission (UC-01, UC-02, UC-03)
+title SD-2 Full support form (UC-01 to UC-03)
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam sequenceMessageAlign center
-actor "Student / staff" as R
-box "HelpWise AI" #F3F8FE
-participant "Web application" as W
-participant "Rule-based baseline\n(baseline.py)" as B
-database "D2 Requesters" as D2
-database "D1 Tickets" as D1
-participant "Mail function" as N
-end box
-
-R -> W : open form
-W --> R : form with privacy notice
-loop until the form is valid
-  R -> W : submit form
-  W -> W : check name, email and request text
-  opt one or more fields faulty
-    W --> R : all faulty fields, valid values kept
+actor Requester as R
+participant "desk.py" as W
+participant "lifecycle.py" as L
+participant "baseline.py" as B
+database SQLite as D
+R -> W : name, email, description and optional fields
+W -> L : register
+alt invalid form
+ L --> W : list of faulty fields
+ W --> R : correct and resubmit
+else valid
+ L -> L : mask description and subject
+ L -> D : read approved articles and applicable owner exclusions
+ L -> B : decide on subject and description
+ B --> L : queue and optional low-risk article
+ L -> D : upsert contact, insert open ticket, history, signal\nand recommendation if shown
+ alt registration write fails
+  W -> D : rollback
+  W --> R : registration failed
+ else saved
+  L -> D : queue confirmation in outbox
+  opt notification raises OSError
+   L -> L : log warning and retain ticket
   end
+  W -> D : commit
+  W --> R : ID, time, open, queue and optional article
+ end
 end
-W -> D2 : find contact by email
-D2 --> W : contact or none
-W -> D2 : add or update contact
-W -> B : subject, request text, approved articles
-B --> W : article or none, support queue, rule
-W -> D1 : create ticket (status open, created at,\nsupport queue, rule)
-D1 --> W : ticket ID
-W -> N : send confirmation\n(ID, created at, subject, status)
-W --> R : ticket ID, status, support queue,\narticle if one was found
-ref over R, N
-  Smart system only: SD-3 category suggestion and
-  SD-4 article recommendation start after registration
-end ref
 @enduml

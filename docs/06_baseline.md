@@ -51,37 +51,20 @@ Each rule names the article ID, version and title. If an article changes, its ru
 
 ## What happens to the ticket
 
-- Every request becomes an open ticket. The baseline never resolves or closes it.
+- Each accepted full form starts open. The rules only supply advice. Later [article feedback](08_feedback_and_balance.md) can close an unassigned open ticket.
 - The ticket stores the queue, the rule and the article that was shown. Helpdesk agents can filter by support queue.
 - The queue is a hint. Staff still set the category and priority and assign the technician (FR-06 to FR-08).
 - The baseline only returns a decision. It has no function that could change accounts, passwords, devices or files.
 
 ## Comparison with the intelligent component
 
-No comparison has been made yet, so there are no quality results. To keep a later comparison fair:
+The [offline benchmark](../evaluation/README.md) compares these rules with calibrated semantic retrieval using the same seeded articles and synthetic text. It uses 46 calibration cases and 46 held-out cases. The [recorded results](../evaluation/results.json) include individual predictions. A target is an eligible article ID or a handoff to staff. Compare correct article IDs, missed positives and incorrect releases on staff cases. Report counts alongside rates.
 
-1. Write new synthetic or anonymised test cases. Do not use the examples in the tests or the article titles, because the rules were written with them.
-2. Label each case with the correct article or "staff", the correct queue, and whether it is sensitive. Do this before running either component.
-3. Fix the rule version, the AI threshold and the article catalogue before the test. Do not change them after seeing results.
-4. Give both components exactly the same text and the same approved articles.
-5. Treat `solution_suggested` from the AI and `article` from the baseline as the same kind of decision, and `escalated` and `human` as the other.
-6. Test the AI with the model loaded. A case where the model failed is a handoff, not a baseline result.
-7. Compare the model alone, with its threshold, and not the complete AI demo. The decision engine also uses the baseline rules, which would mix the two.
-
-| Measure | Calculation |
-| --- | --- |
-| Correct decisions | Cases with the correct article or correctly given to staff / all cases |
-| Article precision | Correct articles / articles shown |
-| Article coverage | Correct articles / cases that have a correct article |
-| Handoff rate | Cases given to staff / all cases |
-| Unsafe suggestions | Sensitive cases that got an article / sensitive cases |
-| Queue accuracy | Correct queues / cases given to staff, baseline only, because the AI returns no queue |
-
-Report the number of cases with every measure. Articles 14 and 15 need a label decision first. The baseline never shows them, but the AI may.
+The live demo combines rules, raw similarity, incident history and random checks. Its [ticket snapshots](10_monitoring.md) answer a different question. Neither exercise measures university service outcomes.
 
 ## Limits
 
-- The rules know only listed English words. Paraphrases, spelling mistakes and other languages go to staff.
+- The rules know only listed English words. Paraphrases, spelling mistakes and other languages can miss a rule.
 - The rules do not understand sentences. "My VPN never disconnects" would still match A1. The ticket stays open, so staff can correct this.
 - The stop rules are careful and send some harmless requests to staff.
 - The rules can miss a sensitive request that uses unknown words.

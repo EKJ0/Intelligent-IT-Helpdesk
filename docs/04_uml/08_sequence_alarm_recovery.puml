@@ -1,52 +1,43 @@
 @startuml 08_sequence_alarm_recovery
-title SD-6 Alarm, fallback and recovery (UC-22, UC-23)
+title SD-6 Monitoring and recovery (UC-21 to UC-23)
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam sequenceMessageAlign center
-actor "Administrator" as A
-actor "Student / staff" as R
-box "HelpWise AI" #F3F8FE
-participant "Web application" as W
-participant "monitoring.py" as M
-participant "recovery.py" as C
-participant "policy.py" as P
-database "D9 Cycles, alerts,\nrecoveries" as D
-database "D10 Settings" as S
-end box
-participant "AI model\n(all-MiniLM-L6-v2)" as AI #E5E7EB
-
-A -> W : measure cycle
-W -> M : run_cycle(source)
-M -> D : read decisions and labels
-M -> M : calculate measures,\ncompare with limits
-M -> D : save cycle
-opt a limit is crossed
-  M -> D : save alert for each responsible role
-  M -> S : AI off (same transaction)
+actor Administrator as A
+participant "smart.monitoring" as M
+participant "smart.alerts" as H
+participant "smart.policy" as P
+participant "smart.recovery" as C
+database SQLite as D
+A -> M : run_cycle with benchmark or ticket source
+M -> M : compute measures and compare available values
+alt no alarm
+ M -> D : save cycle, retain mode
+else limit crossed
+ M -> H : raise_alerts
+ M -> D : commit cycle, alerts, pause and audit together
+ opt new demo during pause
+  P -> D : read degraded flag
+  P -> P : rules and safety checks only (SD-4)
+ end
+ A -> H : acknowledge or escalate with reason
+ H -> D : alert status and event
 end
-M --> W : measures and alarms
-W --> A : charts and alert inbox
-R -> W : new request
-W -> P : decide(description)
-P -> S : is the AI off?
-P -> P : apply fixed rules,\nno model call
-P --> W : approved article or review
-W --> R : article, or a person checks
-A -> W : acknowledge or escalate, with reason
-W -> D : save status and event
-A -> W : recover, with reason
-W -> C : recover(reason)
-C -> D : are all alerts acknowledged?
-C -> P : decide 46 labelled cases
-P -> AI : case and article texts
-AI --> P : similarity scores
-P --> C : decisions
-C -> D : save cycle and result
-alt all measures inside their limits
-  C -> S : AI on
-  C -> D : resolve alerts
-  W --> A : AI is on
-else a measure is outside or missing
-  W --> A : refused with reasons, AI stays off
+A -> C : request recovery with reason
+alt invalid reason, active mode or unacknowledged alerts
+ C --> A : reject before check
+else ready
+ C -> P : assess 46 held-out cases with current engine
+ P --> C : decisions and measurements
+ C -> D : recheck pause and alert IDs under lock
+ alt changed prerequisites
+  C --> A : abort attempt
+ else unanswered cases, alarm or missing required measure
+  C -> D : save failed check, attempt and audit, retain pause
+  C --> A : failure reasons
+ else pass
+  C -> D : save check and approval, resolve alerts, enable and audit
+  C --> A : semantic service enabled
+ end
 end
 @enduml

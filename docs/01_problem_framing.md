@@ -4,7 +4,7 @@
 
 Students and staff can describe the same IT fault in different ways. For example, a student who cannot reach a campus resource from home may never mention the VPN. An agent must interpret the symptoms, assess urgency and search for guidance. Repeating this work for familiar issues can delay responses, while a mistaken assignment can delay specialist help.
 
-HelpWise AI covers university IT support from the initial request through resolution, feedback and closure. It can suggest approved guidance for routine issues. Granting access, repairing infrastructure and managing security incidents remain outside the automated service.
+HelpWise AI covers university IT support from the initial request through resolution, feedback and closure. It can suggest approved guidance for routine issues. Staff handle diagnosis, security incidents and infrastructure repair. A two-person control covers unlocking a local HelpWise account and erasing ticket text. Use synthetic data only.
 
 ## Objectives
 
@@ -20,51 +20,47 @@ HelpWise AI covers university IT support from the initial request through resolu
 | Requester (student or staff member) | Describes the problem, follows progress and confirms whether the fix worked. |
 | Helpdesk agent | Checks details, assesses impact and urgency, and selects a suitable technician. |
 | Support technician | Investigates the fault, records actions and communicates the resolution. |
-| IT manager | Maintains category rules and technician records, and reviews workload and service quality. |
+| Administrator (IT manager) | Maintains category rules and technician records, and reviews workload and service quality. |
 
-## Conventional manual workflow
+## Conventional helpdesk
 
-The [level 0 data-flow diagram](../HelpWise-DFD/03_level_0.png) provides the baseline. The ticket system stores records and history. Staff make the decisions. The following path assumes a complete request, an available technician and a successful first fix.
+The [DFDs](03_dfd/README.md) use one process hierarchy. Processes 1.0–3.0 cover local access, the full form, desk work and reporting. The full form works without the model. A deterministic [baseline](06_baseline.md) offers a support queue and sometimes an approved article. The submission always creates an open desk ticket. The queue does not assign a person.
 
-| Process | Normal action |
-| --- | --- |
-| 1.0 Register (FR-01 to FR-03) | The requester submits the form and receives a ticket ID. |
-| 2.0 Classify and prioritise (FR-06, FR-07) | The agent selects a category and applies priority rules using impact and urgency. |
-| 3.0 Assign (FR-08) | The agent checks expertise and workload, then assigns the ticket. |
-| 4.0 Resolve (FR-09 to FR-11) | The technician investigates, records the fix and sends a resolution notice. |
-| 5.0 Close or reopen (FR-12) | The requester confirms success and the helpdesk closes the ticket. |
-
-### Normal ticket state path
+| Stage | Normal work | When the normal path fails |
+|---|---|---|
+| 1.2–1.4 · Intake | A requester submits the form and receives an ID. The signed-in owner can track progress. | Field errors prevent registration. A confirmation transport error can leave the ID available. |
+| 2.1–2.3 · Triage | The agent selects category, urgency and impact. A rule sets priority and due time. Classification leaves the case open. The agent selects an eligible technician. | A missing rule blocks classification. Without an available skilled technician the case waits. |
+| 2.4–2.5 · Investigation | An assigned technician records notes and can request information. | A reply can include one file. The technician resumes with a note after the reply. |
+| 3.1–3.3 · Resolution | The technician records cause and steps. The owner confirms success. Managers inspect volume and service quality. | An unsuccessful fix clears the current resolution and returns the case to the same technician. No answer leaves it resolved. |
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Open : Request registered
-    Open --> Classified : Category and priority set
-    Classified --> Assigned : Technician selected
-    Assigned --> InProgress : Work begins
-    InProgress --> Resolved : Fix communicated
-    Resolved --> Closed : Requester confirms success
+    [*] --> Open
+    Open --> Open : classify
+    Open --> Assigned : assign
+    Assigned --> Working : note
+    Open --> Working : note after reopening
+    Assigned --> Waiting : question
+    Open --> Waiting : question after reopening
+    Working --> Waiting : question
+    Waiting --> Waiting : reply
+    Waiting --> Working : note after reply
+    Working --> Resolved : fix
+    Assigned --> Resolved : direct fix
+    Open --> Resolved : fix after reopening
+    Resolved --> Closed : solved
+    Resolved --> Open : not solved
+    Open --> Closed : helpful desk article before assignment
     Closed --> [*]
 ```
 
-These states describe the manual process. Resolution records a proposed fix. Closure records the requester's confirmation.
-
-### Deviations requiring intervention
-
-| Deviation | Intervention |
-| --- | --- |
-| Essential details are missing | The agent asks for the affected service and error message before assigning the ticket. |
-| Several users report the same outage | The agent reassesses impact and alerts the responsible IT team. |
-| The assigned technician lacks the required expertise | The agent reassigns the ticket with its work notes. |
-| The requester reports that the fix failed | The helpdesk reopens the ticket and the technician resumes investigation. |
+Working represents `in progress` and Waiting represents `waiting for reply`. See [lifecycle.py](../lifecycle.py) for transition guards.
 
 ## Intelligent assistance and human responsibility
 
-The [Flask prototype](../app.py) uses all-MiniLM-L6-v2 to match descriptions to approved articles by meaning. This can reduce repeated searches when users describe familiar symptoms in different words. Similarity alone cannot establish the cause or urgency of a fault.
+Process 4.0 adds a signed-in description-only demo and shared article feedback. For example, “The library database works on campus but fails at home” might resemble remote-access guidance even without a VPN keyword. The [agent](05_smart_architecture.md) may offer a low-risk article. It cannot determine actual access rights or repair the connection.
 
-The prototype records a qualifying match as `solution_suggested`. Helpful feedback changes it to `resolved`. A weak, risky or contested match stays `escalated` until a person has reviewed it. Failed feedback hands the ticket to staff. The prototype currently assigns a fixed VPN category and implements only part of the manual lifecycle.
-
-Staff remain responsible for classification, priority, assignment, sensitive decisions and complex diagnosis. They also review misleading suggestions and decide which guidance to approve.
+The demo starts `escalated` with a pending review. A release sets `solution_suggested`. A helpful answer sets `resolved` without the desk confirmation step. A failed answer, request for a person or reviewer handover converts the ticket to open desk work. By contrast, helpful feedback on an unassigned open full-form article closes that desk ticket directly. Process 5.0 covers monitoring, recovery and governance. Administrators manage the catalogue and respond to alarms.
 
 ## Quantitative and qualitative observations
 

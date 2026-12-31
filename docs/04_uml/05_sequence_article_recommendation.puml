@@ -1,64 +1,61 @@
 @startuml 05_sequence_article_recommendation
-title SD-4 AI article recommendation with fallback and human review (UC-20, UC-19)
+title SD-4 Demo recommendation and review (UC-18 to UC-20)
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam sequenceMessageAlign center
-actor "Student / staff" as R
-actor "Helpdesk agent" as H
-box "HelpWise AI" #F3F8FE
-participant "Web application" as W
-participant "policy.py" as P
-database "Articles and\nrecommendations" as K
-database "D1 Tickets,\nD5 History" as D1
-database "D7 Review\nqueue" as Q
-end box
-participant "AI model\n(all-MiniLM-L6-v2)" as M #E5E7EB
-
-R -> W : submit valid request
-W -> D1 : save ticket (status open)
-W -> Q : add waiting review
-W -> K : read earlier feedback\non the same incident
-K --> W : failed articles, person requested
-W -> P : decide(description, earlier feedback)
-P -> K : read approved articles\nwithout the failed ones
-alt AI on and model answers within the time limit
-  P -> M : ticket and article texts
-  M --> P : similarity scores
-else AI off, model too slow or not available
-  P -> P : note failure reason
-end
-P -> P : apply rules of baseline.py
-P --> W : article, similarity, reasons for review
-alt no reason for review
-  W -> Q : remove waiting review
-else uncertain, unsafe, contested, spot check or no article
-  W -> Q : save suggestion and reasons
-  W --> R : ticket ID, a person checks the request
-  H -> W : open review
-  W --> H : article, confidence, explanation, reasons
-  opt information is missing
-    H -> W : question and reason
-    W --> R : question
-    R -> W : answer
+actor Requester as R
+participant "app.py" as W
+participant "tickets.py" as T
+participant "smart.policy" as P
+participant "smart.retrieval" as M
+participant "baseline.py" as B
+participant "smart.review" as H
+actor Agent as A
+R -> W : description and optional previous_ticket
+W -> T : validate and redact
+alt invalid input or foreign reference
+ W --> R : error, no ticket
+else accepted
+ T -> T : commit escalated ticket, signal and pending review
+ alt only masking markers remain
+  W -> W : manual_handoff
+ else usable text
+  W -> P : decide with incident history
+  opt semantic service enabled
+   P -> M : retrieve excluding failed IDs
+   M --> P : candidate and score, timeout or failure
   end
-  H -> W : approve or override, with written reason
-  W -> Q : save decision
-end
-alt article released
-  W -> K : save recommendation
-  W --> R : ticket ID and approved article
-  R -> W : helpful, failed or person needed
-  W -> K : save answer as input event,\nlinked to the recommendation
-  alt helpful
-    W -> D1 : article steps as solution,\nstatus resolved, status change
-    W --> R : resolved, confirm with UC-12
-  else failed or person needed
-    W -> D1 : status open, staff triage list,\nsupport queue, history entry
-    W --> R : IT staff will handle the ticket
+  P -> B : evaluate rules on eligible catalogue
+  B --> P : rule and optional candidate
+  alt paused or unavailable
+   P -> P : use rule candidate if available
+  else weak or stale model match
+   P -> P : keep low_confidence even with rule substitute
+  else qualifying match
+   P -> P : compare with rule and safety flags
   end
-else no article
-  W -> D1 : staff triage list, history entry
-  W --> R : IT staff will handle the ticket
+  P --> W : proposed release or hold with reasons
+ end
+ W -> T : apply_decision and audit
+ alt safe release passes version, incident, mode and pending checks
+  T -> T : delete placeholder, save recommendation and category
+  W --> R : solution_suggested
+ else missing, unsafe, contested, sampled or blocked
+  W --> R : no automatic article
+  opt still pending
+   A -> H : inspect proposal and decide with reason
+   alt question
+    H --> R : request information
+    R -> H : answer returns review to pending
+   else valid approval or replacement
+    H -> T : show_article after checks
+    H --> R : released article in ticket view
+   else override without article
+    H -> H : feedback.hand_over to desk
+   else stale, excluded or invalid decision
+    H --> A : reject without release
+   end
+  end
+ end
 end
-note over R, M : The ticket and its waiting review are saved first. An error therefore never skips the person.
 @enduml

@@ -1,42 +1,49 @@
 @startuml 06_sequence_resolution_feedback
-title SD-5 Ticket resolution with feedback (UC-11, UC-12)
+title SD-5 Article and staff outcomes (UC-20, UC-09 to UC-12)
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam sequenceMessageAlign center
-actor "Support technician" as T
-actor "Student / staff" as R
-box "HelpWise AI" #F3F8FE
-participant "Web application" as W
-database "D1 Tickets" as D1
-database "D5 History" as D5
-participant "Mail function" as N
-end box
-
-T -> W : cause and solution steps
-W -> D1 : read assignment and contact
-D1 --> W : technician, requester email
-alt not the assigned technician, or cause or steps missing
-  W --> T : resolution error, nothing saved
-else valid
-  W -> D1 : save cause and steps,\nstatus resolved, resolved at
-  W -> N : send solution and request to confirm
-  N --> R : resolution notice
-  R -> W : solved yes or no, comment
-  W -> D1 : read owner, status and technician
-  D1 --> W : ticket
-  alt not the owner, or status is not resolved
-    W --> R : feedback error, nothing saved
-  else solved
-    W -> D1 : status closed
-    W -> D5 : save feedback and status change
-    W -> N : send closure confirmation
-    N --> R : closure confirmation
-  else not solved
-    W -> D1 : status open, technician kept
-    W -> D5 : save feedback and status change
-    W -> N : send reopen notice with comment
-    N --> T : reopen notice
-    ref over W, D5 : Smart system only: SD-3 runs again with trigger = reopened
+actor Requester as R
+participant "feedback.py" as F
+participant "lifecycle.py" as L
+database SQLite as D
+actor Technician as T
+opt article response or demo request for a person
+ R -> F : outcome and optional comment
+ alt foreign, invalid, duplicate or no longer eligible
+  F --> R : reject without change
+ else eligible
+  F -> D : save one answer and signal in transaction
+  alt helpful
+   F -> D : demo resolved OR full form closed
+  else failed or needs_human
+   F -> D : demo handover and withdraw open review\nor retain open desk ticket
   end
+  F --> R : next action
+ end
+end
+group assigned desk work only
+ opt clarification needed
+  T -> L : question
+  L -> D : waiting for reply and notice
+  R -> L : reply and optional file
+  L -> D : history, still waiting for reply
+  T -> L : note after reply
+  L -> D : in progress
+ end
+ T -> L : cause and steps
+ alt missing details or invalid state
+  L --> T : reject
+ else valid resolution
+  L -> D : resolved, timestamp, history and notice
+  opt owner responds
+   R -> L : outcome and comment
+   alt solved
+    L -> D : close, signal and confirmation
+   else not solved
+    L -> D : reopen, clear fix and resolution time,\nkeep technician, signal and notify
+   end
+  end
+ end
 end
 @enduml

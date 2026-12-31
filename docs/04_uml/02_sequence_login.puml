@@ -26,7 +26,9 @@ alt password correct and account not blocked
   V --> W : email, role
   W --> U : desk for the role
 else wrong password, unknown email or account blocked
-  V -> D : count failed sign-in, block after five
+  opt existing unblocked account with wrong password
+    V -> D : count failure, block after five
+  end
   V --> U : same error in every case, no session
 end
 @enduml

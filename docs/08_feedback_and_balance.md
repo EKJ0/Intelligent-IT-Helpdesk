@@ -4,15 +4,15 @@ This part covers SR-13 and SR-14. Both use the events described in [input acquis
 
 ## Solution feedback (SR-13)
 
-A signed-in requester can give one answer to a recommended article. It works for articles from the AI demo and from the [rule-based baseline](06_baseline.md). The code is in [feedback.py](../feedback.py).
+A signed-in owner can give one article answer per ticket. A desk ticket must be open and unassigned with an article. A demo must have a suggestion, except that a pending requester can ask for a person. It works for articles from the AI demo and from the [rule-based baseline](06_baseline.md). The code is in [feedback.py](../feedback.py).
 
 | Answer | Input event | AI demo ticket | Support form ticket |
 | --- | --- | --- | --- |
-| `helpful` | `solution_helpful` | Status resolved | Status closed, the article is saved as the solution |
+| `helpful` | `solution_helpful` | Status resolved | Status closed. Both paths save the article ID and title as solution text |
 | `failed` | `solution_failed` | Handed over to staff | Stays in the staff queue, the answer appears in the history |
 | `needs_human` | `human_requested` | Handed over to staff, also possible if no article was found | Stays in the staff queue, the answer appears in the history |
 
-**Handover.** The AI demo ticket becomes a normal open ticket. It appears in the triage list of the helpdesk with a support queue, the shown article and the comment. The category that came from the article is removed, so staff classify it. The requester gets a notice and can follow the ticket in the desk. Before this change, a failed article only changed a status that staff could not see.
+**Handover.** The AI demo ticket becomes a normal open ticket. It appears in the triage list of the helpdesk with a support queue, the shown article and the comment. The category that came from the article is removed, so staff classify it. The requester gets a notice and can follow the ticket in the desk.
 
 No second article is suggested automatically, and the answer does not change the model or its threshold. It does change the next decision, as described [below](#closed-feedback-loop).
 
@@ -27,11 +27,11 @@ An **incident** is a problem of one person. Tickets belong to the same incident 
 | A person was requested and the incident is not solved | Reason `human_requested`, so a person checks the suggestion |
 | `helpful` or `solved` | Ends the incident. Nothing is excluded any more, but earlier failures still lead to a review. |
 
-Each step changes stored data. A shown article sets the ticket status to `solution_suggested` and adds a recommendation. A held suggestion keeps the status `escalated` and fills the waiting review. The answer then sets the status to resolved, closed or open.
+In the demo a shown article sets the ticket status to `solution_suggested` and adds a recommendation. A held suggestion keeps the status `escalated` and fills the waiting review. The answer then sets the status to resolved, closed or open.
 
 The support form also leaves out failed articles, but only if the signed-in person owns the email address. A visitor could otherwise find out something about earlier tickets.
 
-`python -m scripts.feedback_cycles` runs [five connected cycles](../scripts/feedback_cycles.py) with the real routes:
+`python -m scripts.feedback_cycles` runs [five connected cycles](../scripts/feedback_cycles.py) through the application routes with a stand-in model. These demonstrate state changes only.
 
 | Cycle | Input | Decision | Feedback |
 | --- | --- | --- | --- |
@@ -43,7 +43,7 @@ The support form also leaves out failed articles, but only if the signed-in pers
 
 The script stops with an error if a decision ignored earlier feedback. The tests are in [test_feedback_loop.py](../tests/test_feedback_loop.py).
 
-**Limits.** A reworded text without the earlier ticket ID counts as a new incident. Solving one ticket ends the incident for later decisions, but other tickets about it stay open until staff close them.
+**Limits.** A reworded text without the earlier ticket ID counts as a new incident. Solving one ticket ends the incident for later decisions, without changing the status of other tickets.
 
 ### What is stored
 
@@ -91,7 +91,7 @@ The limits are team choices and can be changed in `.env`:
 | `HELPWISE_IMBALANCE_WINDOW_DAYS` | 30 |
 | `HELPWISE_IMBALANCE_MAX_EXCESS` | 0.25 |
 
-**False flags.** If 50 tickets really came from equal groups, a calculation with the binomial distribution gives at most about a 2.5% chance that any category is flagged as missing. A false `over_represented` flag has a chance below 0.1% in both distributions.
+An uneven sample can occur by chance. A flag calls for investigation of traffic and coverage.
 
 ### Where the flags appear
 
@@ -103,6 +103,6 @@ A flag is only a notice. It does not switch off the AI, because an uneven mix is
 
 - Tickets from before the signal table or without a support queue are not counted. Tickets without a queue are shown as `unknown`.
 - Many tickets from one person can cause a flag. The check does not look at single users.
-- SR-06, the balance of labelled training examples, is a different check and is not built yet.
+- The check covers submissions. There is no training-example monitor (retired SR-06).
 
 Tests: [test_feedback.py](../tests/test_feedback.py) and [test_imbalance.py](../tests/test_imbalance.py).

@@ -1,376 +1,341 @@
 # Use case narratives
 
-These narratives describe the use cases in the [use case diagram](01_use_case.svg). Actors, requirement links and DFD processes are listed in the [README](README.md#use-cases-and-requirements).
+[Feature map and test links](../feature_traceability.md) · [UML](README.md) · [Requirements](../02_requirements.md)
 
-Two rules apply to all use cases:
+The full form in UC-01–03 accepts public submissions. UC-17 establishes a local session. Other private actions require that session and the stated role. A requester is a student or staff member. Agent means helpdesk agent. Technician means assigned support technician for ticket actions. Administrator means the manager role. UC-18 and UC-24 are internal steps observed through UC-20.
 
-- **Signed in** means that UC-17 was completed and the session has the required role. Without it, the system shows the sign-in page and changes nothing.
-- **Alternative flows** still reach a useful result. **Exception flows** end with an error message, and stored data is not changed unless the text says so.
+## UC-01
 
-## Conventional use cases
+**Submit support request** · Requester · [FR-01](../02_requirements.md#fr-01)
 
-### UC-01 Submit support request
+| Step | Narrative |
+|---|---|
+| Goal | Report a fault without an account. |
+| Trigger and preconditions | The requester opens the full support form. |
+| Main flow | Submit name, email and description with optional department, phone, subject and device number. Match contact by email, mask recognizable secrets in subject and description, then save one open ticket, history and signal. |
+| Alternatives and exceptions | A repeat email updates the contact and creates another ticket. Invalid input goes to UC-02. Storage failure rolls back registration. |
+| Postconditions | The desk can find the ticket by ID, regardless of whether a rule offered advice. |
 
-| | |
-| --- | --- |
-| Actor | University student / staff |
-| Requirement | FR-01 |
-| Trigger | The requester has an IT problem and opens the support form. |
-| Preconditions | The form is available. Signing in is not required. |
-| Main flow | 1. The system shows the form and the privacy notice.<br>2. The requester enters name, email and request text, and optionally department, phone, subject and device number.<br>3. The system checks the form.<br>4. The system finds or creates the contact by email.<br>5. The system chooses a support queue with the rules of the [baseline](../06_baseline.md) and saves one ticket with status open.<br>6. The system confirms the ticket (UC-03). |
-| Alternative flows | 3a. A field is faulty: continue with UC-02.<br>4a. The email is already known: the contact is updated and no second contact is created.<br>5a. Exactly one low-risk article rule matches: the approved article is also shown. The ticket stays open.<br>6a. Smart system: an article may be recommended (UC-20). |
-| Exception flows | 5a. The database cannot be written: an error is shown and no ticket is created. |
-| Postconditions | One new open ticket is linked to the requester. |
+## UC-02
 
-### UC-02 Correct request form
+**Correct request form** · Requester · [FR-02](../02_requirements.md#fr-02)
 
-| | |
-| --- | --- |
-| Actor | University student / staff |
-| Requirement | FR-02 |
-| Trigger | The check in UC-01 finds at least one faulty field. |
-| Preconditions | A form was submitted. |
-| Main flow | 1. The system names every faulty field and keeps the valid values.<br>2. The requester corrects the fields and submits again.<br>3. The system accepts the form and UC-01 continues. |
-| Alternative flows | 3a. A field is still faulty: return to step 1. |
-| Exception flows | 2a. The requester leaves the page: no ticket is created. |
-| Postconditions | The form is valid, or nothing has been saved. |
+| Step | Narrative |
+|---|---|
+| Goal | Avoid a lost or unusable request. |
+| Trigger and preconditions | The form has been submitted with invalid fields. |
+| Main flow | On submission validate nonblank name, email format and at least 15 trimmed description characters. Return faulty field names together. Resubmit corrected fields. |
+| Alternatives and exceptions | Unknown keys or non-text optional values also fail. Rejection creates no ticket or signal. |
+| Postconditions | The requester can retry without creating a duplicate from the invalid submission. |
 
-### UC-03 Receive ticket confirmation
+## UC-03
 
-| | |
-| --- | --- |
-| Actor | University student / staff |
-| Requirement | FR-03 |
-| Trigger | UC-01 has saved a ticket. |
-| Preconditions | The ticket has an ID and a creation time. |
-| Main flow | 1. The system sends one confirmation with ticket ID, creation time, subject and status to the requester's email address.<br>2. The system shows the ticket ID on the page. |
-| Alternative flows | 1a. The subject is empty: the confirmation is sent without a subject. |
-| Exception flows | 1b. The email cannot be sent: the ticket stays saved and the page still shows its ID. |
-| Postconditions | The requester knows the ticket ID. |
+**Receive ticket confirmation** · Requester · [FR-03](../02_requirements.md#fr-03)
 
-### UC-04 Track own tickets
+| Step | Narrative |
+|---|---|
+| Goal | Keep proof of registration. |
+| Trigger and preconditions | Registration has allocated a ticket ID. |
+| Main flow | After validation return the generated ID, UTC time, status and queue. Queue a confirmation with ID, time, subject and open status in outbox. |
+| Alternatives and exceptions | On notification OSError log a warning and keep the ticket and ID. A failed registration gives no receipt. |
+| Postconditions | The requester can retain the ID even if the local confirmation failed. |
 
-| | |
-| --- | --- |
-| Actor | University student / staff |
-| Requirement | FR-04 |
-| Trigger | The requester wants to know the state of a ticket. |
-| Preconditions | The requester is signed in. |
-| Main flow | 1. The requester opens the ticket list and chooses open or closed.<br>2. The system shows only the requester's own matching tickets.<br>3. The requester opens a ticket.<br>4. The system shows status, comments and resolution. |
-| Alternative flows | 2a. No ticket matches: an empty list is shown. |
-| Exception flows | 3a. The ticket belongs to someone else or does not exist: an access error is shown without ticket data. |
-| Postconditions | No data has changed. |
+## UC-04
 
-### UC-05 Filter tickets
+**Track own tickets** · Requester · [FR-04](../02_requirements.md#fr-04)
 
-| | |
-| --- | --- |
-| Actor | Helpdesk agent |
-| Requirement | FR-05 |
-| Trigger | The agent needs an overview or looks for a certain ticket. |
-| Preconditions | The agent is signed in. |
-| Main flow | 1. The agent chooses one or more of status, category, priority, technician and keyword.<br>2. The system shows the tickets that match all filters. |
-| Alternative flows | 2a. No ticket matches: an empty list is shown. |
-| Exception flows | 1a. A filter value does not exist: an error is shown. |
-| Postconditions | No data has changed. |
+| Step | Narrative |
+|---|---|
+| Goal | See progress without exposing others’ cases. |
+| Trigger and preconditions | The owner opens ticket history. |
+| Main flow | Open history as the owner. Select open for all nonclosed tickets or closed for closed tickets. Inspect details, history or demo review status. |
+| Alternatives and exceptions | A different owner cannot retrieve the ticket. Pending proposals stay hidden. Answer a question via UC-10 or UC-19. |
+| Postconditions | The view exposes only owned records. Reading leaves status unchanged. |
 
-### UC-06 Classify ticket
+## UC-05
 
-| | |
-| --- | --- |
-| Actor | Helpdesk agent |
-| Requirement | FR-06 |
-| Trigger | At least one open ticket has no category. |
-| Preconditions | The agent is signed in. The category list is not empty. |
-| Main flow | 1. The system shows the oldest unclassified ticket.<br>2. The agent reads it and chooses one category from the list.<br>3. The system accepts the category and continues with UC-07. |
-| Alternative flows | 1a. Smart system: the category is suggested by UC-18, so the agent only handles tickets sent to review (UC-19). |
-| Exception flows | 2a. The category is not in the list: it is rejected and the ticket stays unclassified. |
-| Postconditions | The category is accepted. It is saved together with priority and due time in UC-07. |
+**Filter tickets** · Agent · [FR-05](../02_requirements.md#fr-05)
 
-### UC-07 Prioritise ticket
+| Step | Narrative |
+|---|---|
+| Goal | Find the right case in a busy queue. |
+| Trigger and preconditions | The agent opens the desk list. |
+| Main flow | Open the desk queue and combine status, category, priority, technician, support queue or subject and description keyword filters. Return matching desk tickets. |
+| Alternatives and exceptions | No matches give an empty list. Demo-only tickets are absent until handover. |
+| Postconditions | Only the selection changes. |
 
-| | |
-| --- | --- |
-| Actor | Helpdesk agent |
-| Requirement | FR-07 |
-| Trigger | A category was chosen in UC-06. |
-| Preconditions | The agent is signed in. Priority rules exist for the category. |
-| Main flow | 1. The agent enters urgency and impact.<br>2. The system finds the matching priority rule.<br>3. The system calculates the due time as creation time plus response time.<br>4. The system saves category, priority and due time. |
-| Alternative flows | 1a. The agent changes urgency or impact before saving: the system looks up the rule again. |
-| Exception flows | 2a. No rule matches: an error is shown and the ticket stays unclassified. |
-| Postconditions | The ticket is classified and waits for assignment. Its status is still open. |
+## UC-06
 
-### UC-08 Assign ticket
+**Classify ticket** · Agent · [FR-06](../02_requirements.md#fr-06)
 
-| | |
-| --- | --- |
-| Actor | Helpdesk agent |
-| Requirement | FR-08 |
-| Trigger | A classified ticket has no technician. |
-| Preconditions | The agent is signed in. The ticket has category, priority and due time. |
-| Main flow | 1. The system shows waiting tickets by highest priority, then earliest due time.<br>2. The agent selects a ticket.<br>3. The system lists available technicians with the right skill, lowest workload first.<br>4. The agent chooses a technician.<br>5. The system saves the technician and assignment time and sets the status to assigned.<br>6. The system notifies the technician. |
-| Alternative flows | 3a. No technician is suitable: the list is empty and the ticket keeps waiting. |
-| Exception flows | 4a. The technician has become unavailable: the choice is rejected and the list is loaded again. |
-| Postconditions | The ticket has one technician and the status assigned. |
+| Step | Narrative |
+|---|---|
+| Goal | Put an unclassified case in the correct service area. |
+| Trigger and preconditions | An open, unassigned ticket lacks a category. |
+| Main flow | Choose an open unassigned case from triage ordered by creation time then ID. Select a configured category and submit with UC-07. |
+| Alternatives and exceptions | Reject an unknown category or already classified case. No partial classification is saved. |
+| Postconditions | A successful classification moves the open case from triage to the assignment list. |
 
-### UC-09 Work on ticket
+## UC-07
 
-| | |
-| --- | --- |
-| Actor | Support technician |
-| Requirement | FR-09 |
-| Trigger | The technician receives an assignment or reopen notice. |
-| Preconditions | The technician is signed in and assigned to the ticket. |
-| Main flow | 1. The technician opens the ticket.<br>2. The system shows subject, description, device number, priority, due time and history.<br>3. The technician saves a work note.<br>4. The system stores the note with author and time and sets the status to in progress. |
-| Alternative flows | 3a. Information is missing: continue with UC-10.<br>3b. The problem is solved: continue with UC-11. |
-| Exception flows | 1a. The technician is not assigned to the ticket: access is rejected. |
-| Postconditions | The history contains the note and the status is in progress. |
+**Prioritise ticket** · Agent · [FR-07](../02_requirements.md#fr-07)
 
-### UC-10 Request more information
+| Step | Narrative |
+|---|---|
+| Goal | Give comparable incidents consistent deadlines. |
+| Trigger and preconditions | The agent has chosen a category and assessed impact and urgency. |
+| Main flow | Supply urgency and impact with UC-06. Look up the exact category, urgency and impact rule. Store priority and due time equal to creation plus response hours. Status stays open. |
+| Alternatives and exceptions | A missing rule rejects the whole change. Ask the administrator to check UC-13. |
+| Postconditions | The deadline and priority are saved with the category or all three remain unset. |
 
-| | |
-| --- | --- |
-| Actor | Support technician, with the student or staff member who answers |
-| Requirement | FR-10 |
-| Trigger | The technician needs more information. |
-| Preconditions | The technician is signed in and assigned to the ticket. |
-| Main flow | 1. The technician writes a question.<br>2. The system stores it, sets the status to waiting for reply and notifies the requester.<br>3. The requester signs in and replies.<br>4. The system stores the reply with author and time and shows it to the technician.<br>5. The technician records the next work note (UC-09) and the status returns to in progress. |
-| Alternative flows | 3a. The requester adds a file: the system stores it with the reply.<br>3b. The requester does not reply: the ticket keeps the status waiting for reply. |
-| Exception flows | 1a. The technician is not assigned: the question is rejected.<br>3c. Another person replies: the reply is rejected. |
-| Postconditions | Question and reply are part of the ticket history. |
+## UC-08
 
-### UC-11 Resolve ticket
+**Assign ticket** · Agent · [FR-08](../02_requirements.md#fr-08)
 
-| | |
-| --- | --- |
-| Actor | Support technician |
-| Requirement | FR-11 |
-| Trigger | The technician has found a solution. |
-| Preconditions | The technician is signed in and assigned to the ticket. |
-| Main flow | 1. The technician enters cause and solution steps.<br>2. The system saves them with the time and sets the status to resolved.<br>3. The system sends the solution to the requester and asks for confirmation (UC-12). |
-| Alternative flows | 1a. The ticket was reopened: the new cause and steps replace the earlier ones. |
-| Exception flows | 1b. Cause or steps are missing: the resolution is rejected.<br>1c. The technician is not assigned: the resolution is rejected. |
-| Postconditions | The ticket is resolved and waits for the requester's answer. |
+| Step | Narrative |
+|---|---|
+| Goal | Route work to an available specialist. |
+| Trigger and preconditions | An open classified ticket has no technician. |
+| Main flow | Choose a classified unassigned open case ordered by priority then due time. Rank available skilled technicians by unresolved workload then ID. Recheck selection and record assignee, time, assigned status, history and notice. |
+| Alternatives and exceptions | No eligible technician leaves the case waiting. Reject a stale or unsuitable choice. |
+| Postconditions | Only a successful assignment changes status and technician scope. |
 
-### UC-12 Confirm or reject solution
+## UC-09
 
-| | |
-| --- | --- |
-| Actor | University student / staff |
-| Requirement | FR-12 |
-| Trigger | The requester receives a solution. |
-| Preconditions | The requester is signed in and owns the ticket. The status is resolved. |
-| Main flow | 1. The requester answers that the problem is solved.<br>2. The system sets the status to closed.<br>3. The system saves the feedback and the status change in the history.<br>4. The system sends a closure confirmation. |
-| Alternative flows | 1a. The problem is not solved: the system sets the status to open, keeps the technician, saves the comment and status change, and sends the comment to the technician. Smart system: UC-18 starts again.<br>1b. The ticket was solved by an article and has no technician: the ticket returns to open and is handled from UC-06 or UC-08. |
-| Exception flows | 1c. The person is not the owner or the ticket is not resolved: the feedback is rejected. |
-| Postconditions | The ticket is closed, or open again with the reason in the history. |
+**Work on ticket** · Technician · [FR-09](../02_requirements.md#fr-09)
 
-### UC-13 Maintain categories and priority rules
+| Step | Narrative |
+|---|---|
+| Goal | Preserve investigation details. |
+| Trigger and preconditions | The technician is assigned and selects a case for investigation. |
+| Main flow | Open an assigned case, inspect details and add a nonblank work note. Store author, time and in progress status. |
+| Alternatives and exceptions | Reject another technician’s case. While waiting, require a requester reply before resuming with a note. |
+| Postconditions | An accepted note is part of the timeline. |
 
-| | |
-| --- | --- |
-| Actor | Administrator |
-| Requirement | FR-13 |
-| Trigger | A category or priority rule must be added or changed. |
-| Preconditions | The administrator is signed in. |
-| Main flow | 1. The system shows the current categories and rules.<br>2. The administrator adds or changes an entry.<br>3. The system checks and saves it.<br>4. The system confirms the change. |
-| Alternative flows | 2a. The administrator cancels: nothing is saved. |
-| Exception flows | 3a. The category name already exists or a required value is missing: the change is rejected. |
-| Postconditions | The next ticket uses the change. Classified tickets keep their priority and due time. |
+## UC-10
 
-### UC-14 Maintain technician records
+**Request more information** · Technician and requester · [FR-10](../02_requirements.md#fr-10)
 
-| | |
-| --- | --- |
-| Actor | Administrator |
-| Requirement | FR-14 |
-| Trigger | A technician joins, or a skill or availability changes. |
-| Preconditions | The administrator is signed in. The needed categories exist. |
-| Main flow | 1. The system shows the technician records.<br>2. The administrator adds or changes name, university email, skill area or availability.<br>3. The system checks and saves the record.<br>4. The system confirms the change. |
-| Alternative flows | 2a. The technician is set to unavailable: the technician keeps current tickets but is not offered for new ones. |
-| Exception flows | 3a. Name or skill area is missing: the record is rejected. |
-| Postconditions | UC-08 uses the new data. |
+| Step | Narrative |
+|---|---|
+| Goal | Obtain missing evidence. |
+| Trigger and preconditions | The assigned technician needs clarification before resolving the issue. |
+| Main flow | Ask a question on assigned, open or in progress work. Queue notice and set waiting for reply. Owner replies with text and optionally one named base64 file. Keep waiting until UC-09 resumes work. |
+| Alternatives and exceptions | Reject invalid file encoding or a reply outside the waiting state. Roll back invalid changes. |
+| Postconditions | The question and any accepted reply remain in history. |
 
-### UC-15 View ticket volume report
+## UC-11
 
-| | |
-| --- | --- |
-| Actor | Administrator |
-| Requirement | FR-15 |
-| Trigger | The administrator wants to review the workload. |
-| Preconditions | The administrator is signed in. |
-| Main flow | 1. The administrator chooses a period and, if needed, a category or technician.<br>2. The system counts the tickets created in the period for each category.<br>3. The system shows the counts and their sum. |
-| Alternative flows | 2a. No ticket matches: the report shows zero. |
-| Exception flows | 1a. The end date is before the start date: the request is rejected. |
-| Postconditions | No data has changed. |
+**Resolve ticket** · Technician · [FR-11](../02_requirements.md#fr-11)
 
-### UC-16 View service quality report
+| Step | Narrative |
+|---|---|
+| Goal | Explain a fix to the requester. |
+| Trigger and preconditions | The technician has identified a cause and can propose steps. |
+| Main flow | On assigned, open or in progress work record cause and solution steps. Set resolved, timestamp the fix and queue a confirmation request. |
+| Alternatives and exceptions | Missing fields or waiting status prevent resolution. Without an answer the ticket remains resolved. |
+| Postconditions | The owner can accept or reject a recorded fix through UC-12. |
 
-| | |
-| --- | --- |
-| Actor | Administrator |
-| Requirement | FR-16 |
-| Trigger | The administrator wants to review the service quality. |
-| Preconditions | The administrator is signed in. |
-| Main flow | 1. The administrator chooses a period.<br>2. The system calculates the median time to resolve and counts overdue and reopened tickets.<br>3. The system shows the three values. |
-| Alternative flows | 2a. No ticket was resolved: the median shows "no data". |
-| Exception flows | 1a. The end date is before the start date: the request is rejected. |
-| Postconditions | No data has changed. |
+## UC-12
 
-### UC-17 Sign in
+**Confirm or reject solution** · Requester · [FR-12](../02_requirements.md#fr-12)
 
-| | |
-| --- | --- |
-| Actor | University student / staff, IT technician, Administrator |
-| Requirement | Needed for FR-04, FR-09 and FR-12, specified in SEC-01 to SEC-04 |
-| Trigger | A user opens the ticket desk without a session. |
-| Preconditions | An account with a role exists. Accounts are created by command line. |
-| Main flow | 1. The system shows the sign-in page.<br>2. The user enters email and password.<br>3. The system compares the password with the stored hash.<br>4. The system creates a session and opens the ticket desk for the role. |
-| Alternative flows | 1a. The user already has a valid session: the desk opens directly.<br>4a. The user signs out later: all sessions of the account end. |
-| Exception flows | 3a. The email is unknown, the password is wrong or the account is blocked: the same error is shown and no session is created. Five wrong passwords block the account for 15 minutes. |
-| Postconditions | The session belongs to the account. Email and role are read from the database for each request. |
+| Step | Narrative |
+|---|---|
+| Goal | Reopen an unsuccessful staff fix. |
+| Trigger and preconditions | A desk resolution awaits owner feedback. |
+| Main flow | On an owned resolved desk ticket send solved with optional comment. Close, record history and signal and queue confirmation. |
+| Alternatives and exceptions | For not solved, reopen as open, retain technician, clear current fix and resolution time and notify technician. Reject other outcomes or states. |
+| Postconditions | The old resolution remains in history even if the current fix is cleared. |
 
-## Smart use cases
+## UC-13
 
-### UC-18 Get category suggestion
+**Maintain categories and priority rules** · Administrator · [FR-13](../02_requirements.md#fr-13)
 
-| | |
-| --- | --- |
-| Actor | AI model (supporting actor). The result is used by the helpdesk agent. |
-| Requirement | SR-01, SR-02, SR-03 |
-| Trigger | A ticket is registered (UC-01) or reopened (UC-12). |
-| Preconditions | The ticket is saved. Approved examples, category keywords and a default priority rule for each category exist. |
-| Main flow | 1. The system stores the trigger, its source and the derived signals.<br>2. The system sends subject, description and approved example texts to the model, without the name, email and phone fields.<br>3. The model returns similarity scores.<br>4. The system derives a category and a confidence value.<br>5. The system stores the prediction.<br>6. The confidence reaches the threshold, so the system saves category, default priority and due time. |
-| Alternative flows | 2a. The AI is switched off, or 3a. the model is too slow or not available: keyword rules suggest the category, the method "keywords" is stored, and the flow continues at step 5.<br>6a. The confidence is below the threshold: the ticket goes to the review queue (UC-19). |
-| Exception flows | 4a. Model and keyword rules both give no category: the ticket goes to the review queue without a suggestion. |
-| Postconditions | The ticket is classified or waits for review. A prediction record exists. |
+| Step | Narrative |
+|---|---|
+| Goal | Keep service policy consistent. |
+| Trigger and preconditions | A new service or response policy needs configuration. |
+| Main flow | Create or edit a category by ID. Set or replace the rule for a category, urgency and impact with priority low, medium, high or critical and integer hours from 1 to 87600. |
+| Alternatives and exceptions | Reject duplicate names, unknown categories or invalid values. A category may exist before rules do. |
+| Postconditions | Subsequent classifications read the saved rule. |
 
-### UC-19 Review AI suggestion
+## UC-14
 
-| | |
-| --- | --- |
-| Actor | Helpdesk agent |
-| Requirement | SR-04, SR-12 |
-| Trigger | A ticket is in the review queue. |
-| Preconditions | The agent is signed in. |
-| Main flow | 1. The system shows ticket, suggested article or category, confidence, explanation and routing reason.<br>2. The agent approves the suggestion and enters a reason.<br>3. The system saves the decision with the reason, writes an audit entry and marks the review as done.<br>4. For an article, the system shows it to the requester. For a category, it saves category, priority and due time and stores a labelled example. |
-| Alternative flows | 2a. The agent overrides the suggestion: another approved article or category is saved, or the ticket goes to the staff triage list.<br>2b. The agent requests information: the requester answers the question, and the ticket returns to the queue. |
-| Exception flows | 2c. The reason is missing: the decision is rejected.<br>2d. The article was changed or withdrawn: it cannot be approved.<br>2e. Another agent has already decided: the second decision is rejected. |
-| Postconditions | A person has decided, and the reason is stored. A labelled example can be used in UC-24. |
+**Maintain technician records** · Administrator · [FR-14](../02_requirements.md#fr-14)
 
-### UC-20 Get article recommendation
+| Step | Narrative |
+|---|---|
+| Goal | Keep assignment choices current. |
+| Trigger and preconditions | Staffing, skills or availability have changed. |
+| Main flow | Save name, valid email, Boolean availability and at least one existing skill category. Reusing the email updates availability and replaces skills. |
+| Alternatives and exceptions | Reject empty or unknown skills without replacing the record. Sign-in accounts are separate. |
+| Postconditions | New candidate searches reflect the saved roster. |
 
-| | |
-| --- | --- |
-| Actor | University student / staff, with the AI model as supporting actor |
-| Requirement | SR-05, SR-13 |
-| Trigger | UC-01 has saved a ticket. |
-| Preconditions | At least one approved article exists. |
-| Main flow | 1. The system reads earlier feedback on the same incident and sends the ticket text to the model. Articles that failed are left out.<br>2. The model returns similarity scores.<br>3. The best score reaches the threshold and no reason for a review applies, so the system shows the article and stores the recommendation.<br>4. The requester marks the article as helpful.<br>5. The system saves the article steps as the solution, sets the status to resolved and continues with UC-12. |
-| Alternative flows | 3a. The suggestion is uncertain, unsafe, contested or chosen for a spot check: no article is shown, and a person decides in UC-19.<br>4a. The article is not helpful, or the requester asks for a person: the answer is saved as an input event and the ticket goes to the staff triage list with its support queue. The next decision on this incident uses the answer.<br>4b. The requester gives no feedback: the ticket stays open for staff. |
-| Exception flows | 1a. The model is too slow or not available: a matching low-risk rule names the article. Without a rule, or if the AI is off, a person decides in UC-19. |
-| Postconditions | The ticket is resolved by an article or remains open for staff. |
+## UC-15
 
-### UC-21 View monitoring dashboard
+**View ticket volume report** · Administrator · [FR-15](../02_requirements.md#fr-15)
 
-| | |
-| --- | --- |
-| Actor | Administrator |
-| Requirement | SR-09, SR-14 |
-| Trigger | The administrator wants to check the AI component. |
-| Preconditions | The administrator is signed in. |
-| Main flow | 1. The administrator chooses a range of cycles.<br>2. The system shows recall, calibration error, escalation rate, PSI and p95 latency for each cycle in a chart.<br>3. The system shows alarms, recent audit entries and flags for unevenly spread incoming tickets. |
-| Alternative flows | 2a. A measure cannot be calculated, for example without labelled cases: it is shown as "no data".<br>3a. There are too few new tickets for the balance check: "not enough data" is shown. |
-| Exception flows | 1a. The range is invalid: the request is rejected. |
-| Postconditions | No data has changed. |
+| Step | Narrative |
+|---|---|
+| Goal | Understand demand by service. |
+| Trigger and preconditions | The administrator requests a volume breakdown. |
+| Main flow | Choose inclusive UTC creation dates and optional category or technician. Count desk tickets by current category and show the total. |
+| Alternatives and exceptions | Reject invalid or reversed dates. Empty cohort returns zero tickets. |
+| Postconditions | The report leaves tickets and assignments unchanged. |
 
-### UC-22 Receive AI alarm
+## UC-16
 
-| | |
-| --- | --- |
-| Actor | Administrator |
-| Requirement | SR-10, SR-12 |
-| Trigger | A cycle has ended and a measure has crossed its alarm line. |
-| Preconditions | Alarm lines are stored in the settings. The AI is switched on. |
-| Main flow | 1. The system stores the measures of the cycle with the alarm.<br>2. The system switches the AI off, so keyword rules take over.<br>3. The system writes an audit entry.<br>4. The system puts an alert with measure, value, alarm line and cycle into the inbox of the responsible person.<br>5. The administrator acknowledges the alert and enters a reason. |
-| Alternative flows | 1a. Several measures cross their lines: each responsible person gets one alert with all own measures.<br>5a. The administrator escalates the alert: it goes to the other responsible person, and somebody else must acknowledge it.<br>2a. The AI is already off: it stays off and the administrator is still notified. |
-| Exception flows | 1b. Cycle, alert or switch cannot be saved: nothing is saved, and an error is shown. |
-| Postconditions | The AI is off until UC-23 is completed. |
+**View service quality report** · Administrator · [FR-16](../02_requirements.md#fr-16)
 
-### UC-23 Approve AI recovery
+| Step | Narrative |
+|---|---|
+| Goal | Spot delays and repeat work. |
+| Trigger and preconditions | The administrator requests service measures for a date range. |
+| Main flow | For the UC-15 cohort show median hours from creation to stored resolution, count cases past due at resolution or now, and count distinct tickets with a resolved to open history transition. |
+| Alternatives and exceptions | No resolution times gives a null median. Tickets without due dates cannot be overdue. |
+| Postconditions | The report leaves history and monitoring mode unchanged. |
 
-| | |
-| --- | --- |
-| Actor | Administrator |
-| Requirement | SR-11, SR-12 |
-| Trigger | The administrator wants to switch the AI on again. |
-| Preconditions | The administrator is signed in. The AI is off. All alerts are acknowledged. |
-| Main flow | 1. The system shows the latest measures and alarm lines.<br>2. The administrator approves the recovery and enters a reason.<br>3. The system tests the current model and rules with labelled cases and checks that all required measures are inside their alarm lines.<br>4. The system switches the AI on, resolves the alerts and saves the attempt. |
-| Alternative flows | 2a. The administrator does not approve: the AI stays off. |
-| Exception flows | 3a. A required measure is missing or outside its line, or a new alert arrives: recovery is refused and the AI stays off. |
-| Postconditions | The AI is on with a recorded approval, or still off. |
+## UC-17
 
-### UC-24 Decide on learning update
+**Sign in** · All roles · [SEC-01](../02_requirements.md#sec-01) [SEC-02](../02_requirements.md#sec-02) [SEC-03](../02_requirements.md#sec-03) [SEC-04](../02_requirements.md#sec-04)
 
-| | |
-| --- | --- |
-| Actor | Administrator |
-| Requirement | SR-06, SR-07, SR-08, SR-12 |
-| Trigger | A cycle has ended and new corrections or reopened tickets exist. |
-| Preconditions | The administrator is signed in. |
-| Main flow | 1. The system collects corrections and reopened tickets.<br>2. The system checks the share of each category.<br>3. The system shows the new examples, the new threshold and the expected effect.<br>4. The administrator approves the update and enters a reason.<br>5. The system approves the examples, saves the threshold and writes an audit entry.<br>6. The next cycle uses the update. |
-| Alternative flows | 2a. One category dominates: an imbalance warning is shown with the proposal.<br>4a. The administrator rejects the update: examples and threshold stay unchanged. |
-| Exception flows | 5a. The update cannot be saved completely: all parts are undone and the old values stay active. |
-| Postconditions | The next cycle uses the approved update, or the previous values. |
+| Step | Narrative |
+|---|---|
+| Goal | Protect private actions. |
+| Trigger and preconditions | A user with a local account requests private access. |
+| Main flow | Submit local credentials. On success reset failures, issue a signed session and CSRF token and load the role’s desk. Recheck the account and session version on requests. |
+| Alternatives and exceptions | Wrong, unknown and locked accounts receive a common error. Expiry or sign-out requires another login. |
+| Postconditions | A successful login grants role-scoped access. A failed attempt creates no authenticated session. |
 
-### UC-25 Approve high-stakes action
+## UC-18
 
-| | |
-| --- | --- |
-| Actor | Administrator |
-| Requirement | SR-15 |
-| Trigger | An IT technician has requested a high-stakes action for a ticket and entered a reason. |
-| Preconditions | The administrator is signed in. The request is pending, and nothing has been changed. |
-| Main flow | 1. The system shows ticket number, action, requester of the action and reason.<br>2. The administrator approves the action and enters a reason.<br>3. The system saves the approval, runs the action and adds a history entry. |
-| Alternative flows | 2a. The administrator rejects the request with a reason: the action is not run. |
-| Exception flows | 2b. The reason is missing, or the administrator made the request: the decision is rejected.<br>2c. The request was already decided: the second decision is rejected.<br>3a. The action fails: all changes are undone and the request stays pending. |
-| Postconditions | The action was run with the approval of a second person, or nothing has changed. |
+**Derive article category** · Requester · [SR-02](../02_requirements.md#sr-02) [SR-05](../02_requirements.md#sr-05)
 
-### UC-26 Export own data
+| Step | Narrative |
+|---|---|
+| Goal | Understand the topic of a released recommendation. |
+| Trigger and preconditions | The demo is releasing an approved article. |
+| Main flow | When an automatic or reviewed demo article is issued, look up its category by name and set the ticket category ID when found. |
+| Alternatives and exceptions | No match leaves a null link. No released article means no derived category. Handover clears the link. |
+| Postconditions | The recommendation keeps its article ID and version even if the category lookup fails. |
 
-| | |
-| --- | --- |
-| Actor | University student / staff. All other signed-in roles can use it too. |
-| Requirement | SEC-05 |
-| Trigger | The user wants a copy of the own data. |
-| Preconditions | The user is signed in. |
-| Main flow | 1. The user chooses "Download my data".<br>2. The system checks how many exports the account made in the last hour.<br>3. The system collects profile, tickets, feedback and AI decisions of this account.<br>4. The system logs the export and sends a JSON file. |
-| Alternative flows | 3a. A suggestion still waits for a person: the export says so and does not name the article. |
-| Exception flows | 1a. The request names another person or has any other parameter: it is refused and logged.<br>2a. The limit is reached: the request is refused with a waiting time and logged.<br>4a. The log cannot be written: no data is sent. |
-| Postconditions | The user has the own data, and the request is logged. |
+## UC-19
 
-### UC-27 Maintain knowledge base
+**Review AI suggestion** · Agent and requester · [SR-04](../02_requirements.md#sr-04) [SR-12](../02_requirements.md#sr-12)
 
-| | |
-| --- | --- |
-| Actor | Administrator |
-| Requirement | SR-05, SR-12 |
-| Trigger | An article is missing, wrong or outdated. |
-| Preconditions | The administrator is signed in. |
-| Main flow | 1. The system shows all articles with version and approval.<br>2. The administrator changes title, category, content or approval.<br>3. The system asks for confirmation if the article is on the low-risk list.<br>4. The system saves the article as a new version and writes an audit entry. |
-| Alternative flows | 2a. The administrator adds an article: it gets version 1 and stays a draft unless it is approved.<br>2b. The administrator removes the approval: the article is no longer recommended.<br>3a. The administrator does not confirm: nothing is saved. |
-| Exception flows | 4a. A field is empty or too long: the article is rejected.<br>4b. Somebody else changed the article in the meantime, or nothing was changed: the article is not saved. |
-| Postconditions | The new version is stored. A person checks it before it is recommended, until the team has added it to the low-risk list. |
+| Step | Narrative |
+|---|---|
+| Goal | Prevent unsafe advice from reaching users. |
+| Trigger and preconditions | A demo review awaits a decision or a requested answer. |
+| Main flow | Inspect a pending review, evidence and routing reasons. Give a written reason and approve a current eligible proposal or replace it with an approved article. Save the decision and audit event. |
+| Alternatives and exceptions | Ask a question and return to pending on answer, or override without article for staff handover. Reject missing reasons, stale approval, excluded article or competing final decision. |
+| Postconditions | The review remains actionable, waits for an answer or ends with a recorded decision. |
 
-### UC-28 Verify audit log
+## UC-20
 
-| | |
-| --- | --- |
-| Actor | Administrator |
-| Requirement | SR-12 |
-| Trigger | A regular check is due, or a record is in doubt. |
-| Preconditions | The administrator is signed in. The audit key is available. |
-| Main flow | 1. The administrator starts the verification.<br>2. The system checks all records, their order and the linked reviewer decisions.<br>3. The system shows the number of records and the current checkpoint.<br>4. The administrator saves the checkpoint outside HelpWise. |
-| Alternative flows | 1a. The administrator enters an earlier checkpoint: the system also checks that this record still exists. |
-| Exception flows | 2a. A record or decision was changed or removed: the system reports that the verification failed and changes nothing. |
-| Postconditions | The result is known. The log is unchanged. |
+**Get article recommendation** · Requester · [SR-01](../02_requirements.md#sr-01) [SR-03](../02_requirements.md#sr-03) [SR-04](../02_requirements.md#sr-04) [SR-05](../02_requirements.md#sr-05) [SR-13](../02_requirements.md#sr-13)
+
+| Step | Narrative |
+|---|---|
+| Goal | Find guidance despite unfamiliar terminology. |
+| Trigger and preconditions | A requester opens the demo or responds to an eligible article. |
+| Main flow | Submit a signed-in demo description. Save the ticket before retrieval. Issue an eligible safe article or hold for UC-19. Accept one answer. Helpful sets demo resolved or closes an open unassigned full-form article ticket. |
+| Alternatives and exceptions | Invalid input creates no ticket. Timeout or pause uses rules with review gates. Failed or needs_human sends demo to desk or keeps full form open. A pending demo allows needs_human. No answer leaves state unchanged. |
+| Postconditions | A demo remains held, has a suggestion, resolves or enters the desk. An accepted answer creates one feedback row. |
+
+## UC-21
+
+**View monitoring dashboard** · Administrator · [SR-09](../02_requirements.md#sr-09) [SR-14](../02_requirements.md#sr-14)
+
+| Step | Narrative |
+|---|---|
+| Goal | Distinguish missing evidence from poor performance. |
+| Trigger and preconditions | The administrator opens the dashboard. |
+| Main flow | Read stored cycles, six measures, limits, mode and alerts. Inspect submission balance by queue and source. |
+| Alternatives and exceptions | Unavailable metrics remain missing. Small samples give no balance flag. Reading alone starts no cycle. |
+| Postconditions | No cycle or alert is created by viewing the page. |
+
+## UC-22
+
+**Receive AI alarm** · Administrator · [SR-10](../02_requirements.md#sr-10) [SR-12](../02_requirements.md#sr-12)
+
+| Step | Narrative |
+|---|---|
+| Goal | Stop unreliable semantic releases. |
+| Trigger and preconditions | An administrator starts a measurement cycle. |
+| Main flow | Start a cycle. When a limit is breached commit measurements, alerts by responsible role, pause and audit together. Acknowledge with reason. |
+| Alternatives and exceptions | Escalate for another person to acknowledge. A write failure rolls back the cycle. A clean cycle cannot clear a pause. |
+| Postconditions | A committed alarm leaves semantic retrieval paused pending UC-23. |
+
+## UC-23
+
+**Approve AI recovery** · Administrator · [SR-11](../02_requirements.md#sr-11) [SR-12](../02_requirements.md#sr-12)
+
+| Step | Narrative |
+|---|---|
+| Goal | Avoid restarting an unhealthy model. |
+| Trigger and preconditions | The administrator requests restoration after a pause. |
+| Main flow | While paused acknowledge alerts and supply a reason. Run the current engine on 46 held-out cases. Recheck readiness before committing. On pass resolve alerts and enable semantic retrieval. |
+| Alternatives and exceptions | Reject changed alert state. Unanswered cases, missing required metrics or alarms leave the service paused and record the failed check. |
+| Postconditions | Only a passed check can re-enable semantic calls. |
+
+## UC-24
+
+**Apply incident feedback** · Requester · [SR-01](../02_requirements.md#sr-01) [SR-04](../02_requirements.md#sr-04) [SR-13](../02_requirements.md#sr-13)
+
+| Step | Narrative |
+|---|---|
+| Goal | Avoid repeating failed instructions. |
+| Trigger and preconditions | A new demo request has an owner and incident key. |
+| Main flow | Submit a repeat description or reference an earlier owned ticket. Exclude failed article IDs and consider earlier human requests and failures in review routing. |
+| Alternatives and exceptions | Reject a foreign link. A helpful outcome resets exclusions and human requests. Historical failures still count. An unlinked paraphrase can start a different incident. |
+| Postconditions | The policy has a scoped list of exclusions and review reasons for this decision. |
+
+## UC-25
+
+**Approve high-stakes action** · Agent or assigned technician and administrator · [SR-15](../02_requirements.md#sr-15)
+
+| Step | Narrative |
+|---|---|
+| Goal | Prevent unilateral unlocking or erasure. |
+| Trigger and preconditions | A desk ticket requires a protected action. |
+| Main flow | Request a HelpWise requester unlock or ticket text erasure with a reason. A different administrator approves with reason. Execute and record the action together. |
+| Alternatives and exceptions | Rejection leaves the target unchanged. Reject self-approval or repeat decisions. Execution failure leaves the request pending. |
+| Postconditions | The decision is recorded on completion. Approval cannot be reused. |
+
+## UC-26
+
+**Export own data** · All roles · [SEC-05](../02_requirements.md#sec-05) [SR-12](../02_requirements.md#sr-12)
+
+| Step | Narrative |
+|---|---|
+| Goal | Inspect personal records without disclosure to others. |
+| Trigger and preconditions | An authenticated account requests a copy of its data. |
+| Main flow | Request an own-account JSON export without parameters. Check account limit, collect profile, own tickets, feedback and decisions. Log and return the file. |
+| Alternatives and exceptions | Withhold pending proposals. Log parameter or rate refusals. A log failure prevents delivery. |
+| Postconditions | A successful export counts toward the hourly limit and has audit evidence. |
+
+## UC-27
+
+**Maintain knowledge base** · Administrator · [SR-05](../02_requirements.md#sr-05) [SR-12](../02_requirements.md#sr-12)
+
+| Step | Narrative |
+|---|---|
+| Goal | Keep guidance accurate and withdraw obsolete advice. |
+| Trigger and preconditions | The administrator needs to add, correct or withdraw guidance. |
+| Main flow | Create a version-one article or edit a current version and approval. Record the page change in audit. Only approved rows enter retrieval. |
+| Alternatives and exceptions | Reject invalid or stale edits. A changed version loses automatic low-risk eligibility. Withdrawal removes the article from future retrieval. |
+| Postconditions | The current approved snapshot determines future retrieval eligibility. |
+
+## UC-28
+
+**Verify audit log** · Administrator · [SR-12](../02_requirements.md#sr-12)
+
+| Step | Narrative |
+|---|---|
+| Goal | Detect altered decision evidence. |
+| Trigger and preconditions | The administrator wants to verify decision evidence. |
+| Main flow | With the audit key available, verify record order, integrity and linked review decisions. Save the returned checkpoint externally for a later comparison. |
+| Alternatives and exceptions | Supply an earlier checkpoint to check continuity. A mismatch or changed linked reason fails verification without repairing records. |
+| Postconditions | A successful result supplies a checkpoint. The application does not publish it externally. |

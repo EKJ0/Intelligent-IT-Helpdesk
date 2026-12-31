@@ -35,7 +35,7 @@ A signed-in person opens `GET /api/export`, or **Download my data (JSON)** on th
 
 - Names and email addresses in the ticket history are replaced with "IT support", because they are data of other people. Free text written by staff is exported as it is.
 - The written reason of a reviewer is internal. The export only says that a reason was recorded. The team should confirm this choice, because a person could ask for it separately.
-- While no person has released a suggestion, the export says `proposal_withheld` and does not name the article. Otherwise the export would bypass the review.
+- While a proposal is withheld for review or the review is withdrawn, the export says `proposal_withheld` and does not name the article. Otherwise the export would bypass the review.
 - Password hash, sign-in counters, notices, input signals and requests for high-stakes actions are not included. A full answer to an access request needs a check by a person.
 
 The public form accepts any email address without proof. A ticket that somebody else submitted with this address therefore also appears in the export, as it does in the ticket desk.
@@ -61,4 +61,4 @@ python -m flask --app app verify-audit
 
 It fails if a reason, reviewer, decision, article or routing reason was changed, or if a decision or its record is missing, even if somebody removed the database rules first. The [limits of the audit log](11_decision_audit.md#integrity-privacy-and-remaining-risks) apply here too.
 
-**Limits.** Decisions from before this link have no record and cannot be verified. They are accepted if they are older than the first linked decision. A contested article goes to the staff desk and not to a second reviewer. The support form without AI is outside the audit log.
+**Limits.** Decisions from before this link have no record and cannot be verified. They are accepted if they are older than the first linked decision. A negative demo answer hands the ticket to staff. A contested proposal before release enters review. The support form without AI is outside the audit log.

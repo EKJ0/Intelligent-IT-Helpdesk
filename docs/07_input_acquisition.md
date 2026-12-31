@@ -1,6 +1,6 @@
 # Input acquisition (SISE item 6)
 
-[SR-01](02_requirements.md) connects FR-01 submission and FR-12 feedback to the input stage of the [agent loop](05_smart_architecture.md). In the [UML](04_uml/README.md) this supplies the trigger, source and text length for UC-18. A signal describes an observed event. It makes no claim that a prediction was made.
+[SR-01](02_requirements.md) connects FR-01 submission and FR-12 feedback to the input stage of the [agent loop](05_smart_architecture.md). In the [UML](04_uml/README.md) this supplies the trigger, source and text length for UC-20 and incident context for UC-24. A signal describes an observed event. It makes no claim that a prediction was made.
 
 ## Choice of trigger
 
@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | New IT ticket | Description, submission time, ticket ID and prior similar requests | Available before the first decision for every accepted request. Descriptions may omit the cause. | Primary trigger for acquisition and, on the AI route, semantic retrieval. |
 | Failed solution feedback | Ticket, unsuccessful outcome and article or resolution history | Direct evidence that the previous attempt failed. It arrives later and only when the requester responds. | Subsequent input. Record the failure and keep the existing escalation or reopening action. |
-| Scheduled monitoring | Time window, labelled results and service statistics | Can identify changes across many requests but cannot provide timely advice for a specific new ticket. | Reserved for monitoring. No scheduler is introduced. The synthetic dashboard creates no ticket signals. |
+| Scheduled monitoring | Time window, labelled results and service statistics | Can identify changes across many requests but cannot provide timely advice for a specific new ticket. | Reserved for monitoring. No scheduler is introduced. Reading the dashboard creates no ticket signals. |
 
 ## Event flow
 

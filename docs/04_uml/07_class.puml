@@ -1,279 +1,199 @@
 @startuml 07_class
-!pragma layout smetana
-title HelpWise AI: class diagram of the planned database
-skinparam shadowing false
-skinparam defaultFontName Arial
-skinparam classAttributeIconSize 0
-skinparam nodesep 45
-skinparam ranksep 65
+left to right direction
+title HelpWise persistence model • SQLite foreign keys and selected attributes
+hide methods
 hide circle
-hide empty methods
-skinparam class {
-  BackgroundColor #DBEAFE
-  BorderColor #2563A8
+skinparam shadowing false
+skinparam classBackgroundColor #EDF6FC
+class articles {
+  id
+  category
+  title
+  approved
+  version
 }
-skinparam class<<smart>> {
-  BackgroundColor #D1FAE5
-  BorderColor #2E8B57
+class accounts {
+  id
+  email
+  role
+  session_version
+  failed_logins
+  locked_until
 }
-hide <<smart>> stereotype
-
-class "Account" as Account {
-  id : integer {PK}
-  email : text {unique}
-  name : text
-  role : text
-  password_hash : text
-  session_version : integer
-  failed_logins : integer
-  locked_until : datetime [0..1]
+class requesters {
+  email
 }
-class "Requester (D2)" as Requester {
-  email : text {PK}
-  name : text
-  department : text [0..1]
-  phone : text [0..1]
+class categories {
+  name
+  id
 }
-class "Ticket (D1)" as Ticket {
-  id : integer {PK}
-  requester_email : text {FK}
-  subject : text [0..1]
-  description : text
-  device_number : text [0..1]
-  status : TicketStatus
-  created_at : datetime
-  category_id : integer [0..1] {FK}
-  priority : text [0..1]
-  due_at : datetime [0..1]
-  technician_id : integer [0..1] {FK}
-  assigned_at : datetime [0..1]
-  cause : text [0..1]
-  solution_steps : text [0..1]
-  resolved_at : datetime [0..1]
-  support_queue : text [0..1]
-  baseline_rule : text [0..1]
+class priority_rules {
+  category_id
+  urgency
+  impact
+  priority
+  response_hours
 }
-class "Category (D3)" as Category {
-  id : integer {PK}
-  name : text {unique}
-  description : text
-  keywords : text
+categories "1" -- "0..*" priority_rules
+class technicians {
+  id
+  email
+  available
 }
-class "PriorityRule (D3)" as Rule {
-  id : integer {PK}
-  category_id : integer {FK}
-  urgency : text
-  impact : text
-  priority : text
-  response_hours : integer
-  is_default : boolean
+class skills {
+  technician_id
+  category_id
 }
-class "Technician (D4)" as Technician {
-  id : integer {PK}
-  email : text {unique}
-  name : text
-  available : boolean
+technicians "1" -- "0..*" skills
+categories "1" -- "0..*" skills
+class tickets {
+  id
+  status
+  demo_owner
+  technician_id
+  due_at
+  requester_email
+  category_id
+  urgency
+  impact
+  priority
 }
-class "HistoryEntry (D5)" as History {
-  id : integer {PK}
-  ticket_id : integer {FK}
-  author : text
-  created_at : datetime
-  type : EntryType
-  text : text [0..1]
-  old_status : TicketStatus [0..1]
-  new_status : TicketStatus [0..1]
+requesters "0..1" -- "0..*" tickets
+categories "0..1" -- "0..*" tickets
+technicians "0..1" -- "0..*" tickets
+class history {
+  id
+  ticket_id
+  author
+  type
+  text
+  new_status
+  old_status
 }
-class "Attachment (D5)" as Attachment {
-  id : integer {PK}
-  history_entry_id : integer {FK}
-  file_name : text
-  content : blob
+tickets "1" -- "0..*" history
+class attachments {
+  history_entry_id
+  file_name
 }
-class "Prediction (D6)" as Prediction <<smart>> {
-  id : integer {PK}
-  ticket_id : integer {FK}
-  cycle : integer
-  trigger : text
-  source : text
-  text_length : integer
-  hour : integer
-  waiting_minutes : integer
-  category_id : integer [0..1] {FK}
-  confidence : real [0..1]
-  method : Method [0..1]
-  latency_ms : real [0..1]
-  sent_to_review : boolean
+history "1" -- "0..1" attachments
+class outbox {
+  id
+  ticket_id
+  recipient
+  body
 }
-class "ReviewItem (D7)" as Review <<smart>> {
-  id : integer {PK}
-  ticket_id : integer {FK}
-  prediction_id : integer [0..1] {FK}
-  status : text
-  reasons : text
-  explanation : text
-  article_id : integer [0..1] {FK}
-  similarity : real [0..1]
-  confidence : real [0..1]
-  created_at : datetime
+tickets "1" -- "0..*" outbox
+class monitoring_cycles {
+  id
+  source
+  report
+  alarm
 }
-class "ReviewDecision (D7)" as Decision <<smart>> {
-  id : integer {PK}
-  review_id : integer {FK}
-  reviewer : text
-  decision : text
-  reason : text
-  article_id : integer [0..1] {FK}
-  question : text [0..1]
-  answer : text [0..1]
-  created_at : datetime
+class prediction_log {
+  ticket_id
+  similarity
+  latency_ms
+  top_id
+  probability
+  issued_id
+  label
 }
-class "ActionRequest" as ActionRequest <<smart>> {
-  id : integer {PK}
-  ticket_id : integer {FK}
-  action : text
-  status : text
-  requested_by : text
-  reason : text
-  decided_by : text [0..1]
-  decision_reason : text [0..1]
+tickets "1" -- "0..1" prediction_log
+class alerts {
+  id
+  detail
+  cycle_id
+  measures
+  recipient_role
+  recipient
 }
-class "LabelledExample (D8)" as Example <<smart>> {
-  id : integer {PK}
-  ticket_id : integer [0..1] {FK}
-  text : text
-  suggested_category_id : integer [0..1] {FK}
-  correct_category_id : integer {FK}
-  approved_by : text [0..1]
+monitoring_cycles "0..1" -- "0..*" alerts
+class alert_events {
+  id
+  alert_id
+  actor
+  action
 }
-class "CycleMeasure (D9)" as Measure <<smart>> {
-  cycle : integer {PK}
-  source : text
-  fpr : real [0..1]
-  recall : real [0..1]
-  ece : real [0..1]
-  escalation_rate : real [0..1]
-  psi : real [0..1]
-  p95_latency_ms : real [0..1]
-  alarm : boolean
+alerts "1" -- "0..*" alert_events
+class settings {
+  key
+  value
 }
-class "Alert (D9)" as Alert <<smart>> {
-  id : integer {PK}
-  cycle_id : integer {FK}
-  measures : text
-  detail : text
-  recipient_role : text
-  recipient : text
-  status : text
-  created_at : datetime
+class decision_audit {
+  sequence
+  previous_hash
+  payload
+  record_hash
 }
-class "Recovery (D9)" as Recovery <<smart>> {
-  id : integer {PK}
-  cycle_id : integer {FK}
-  requested_by : text
-  reason : text
-  approved : boolean
-  failures : text
+class recoveries {
+  id
+  cycle_id
+  requested_by
+  approved
+  failures
 }
-class "Setting (D10)" as Setting <<smart>> {
-  key : text {PK}
-  value : text
-  changed_by : text
-  changed_at : datetime
-  reason : text [0..1]
+monitoring_cycles "1" -- "0..1" recoveries
+class signals {
+  id
+  source
+  event_type
+  occurred_at
+  ticket_id
+  history_id
 }
-class "ExportRequest" as ExportRequest {
-  id : integer {PK}
-  account_id : integer {FK}
-  requested_at : datetime
-  outcome : text
+tickets "1" -- "0..*" signals
+history "0..1" -- "0..1" signals
+class recommendations {
+  id
+  ticket_id
+  article_id
+  article_version
+  method
 }
-class "AuditEntry (D11)" as Audit <<smart>> {
-  sequence : integer {PK}
-  previous_hash : text
-  payload : json with decision_id
-  record_hash : text
+tickets "1" -- "0..1" recommendations
+class feedback {
+  id
+  ticket_id
+  recommendation_id
+  signal_id
+  outcome
+  next_action
 }
-class "Article" as Article <<smart>> {
-  id : integer {PK}
-  category_id : integer {FK}
-  title : text
-  content : text
-  approved : boolean
+tickets "1" -- "0..1" feedback
+recommendations "0..1" -- "0..1" feedback
+signals "1" -- "0..1" feedback
+class reviews {
+  id
+  ticket_id
+  status
+  reasons
+  article_id
+  article_version
 }
-class "Recommendation" as Recommendation <<smart>> {
-  id : integer {PK}
-  ticket_id : integer {FK}
-  article_id : integer {FK}
-  article_version : integer
-  method : Method
-  similarity : real [0..1]
-  created_at : datetime
-}
-class "Signal" as Signal <<smart>> {
-  id : integer {PK}
-  ticket_id : integer {FK}
-  source : text
-  event_type : text
-  occurred_at : datetime
-  incident_key : text
-}
-class "Feedback" as Feedback <<smart>> {
-  id : integer {PK}
-  ticket_id : integer {FK}
-  recommendation_id : integer [0..1] {FK}
-  signal_id : integer {FK}
-  outcome : text
-  comment : text
-  next_action : text
-}
-enum TicketStatus {
-  open
-  assigned
-  in progress
-  waiting for reply
-  resolved
-  closed
-}
-enum EntryType {
-  note
+tickets "1" -- "0..1" reviews
+class review_decisions {
+  id
+  review_id
+  reviewer
+  decision
+  article_id
   question
-  reply
-  feedback
-  status change
 }
-enum Method {
-  model
-  keywords
-  human
+reviews "1" -- "0..*" review_decisions
+class export_requests {
+  id
+  account_id
+  requested_at
+  outcome
 }
-
-Requester "1" -- "1..*" Ticket : submits >
-Category "0..1" -- "0..*" Ticket : groups >
-Technician "0..1" -- "0..*" Ticket : works on >
-Technician "0..*" -- "1..*" Category : is skilled in >
-Category "1" *-right- "1..*" Rule : has >
-Ticket "1" *-- "0..*" History : has >
-History "1" *-- "0..1" Attachment : has >
-Ticket "1" -- "0..*" Prediction : is classified by >
-Category "0..1" -- "0..*" Prediction : is suggested in >
-Prediction "0..1" -- "0..1" Review : is checked in >
-Ticket "1" -- "0..*" Review : waits in >
-Review "1" *-- "0..*" Decision : has >
-Ticket "1" -- "0..*" ActionRequest : is affected by >
-Ticket "0..1" -- "0..*" Example : provides >
-Category "1" -- "0..*" Example : is correct for >
-Category "0..1" -- "0..*" Example : was suggested for >
-Ticket "0..1" -- "0..*" Audit : is logged in >
-Category "1" -- "0..*" Article : groups >
-Ticket "1" -- "0..1" Recommendation : receives >
-Article "1" -- "0..*" Recommendation : is used in >
-Ticket "1" -- "0..*" Signal : triggers >
-Recommendation "0..1" -- "0..1" Feedback : is answered by >
-Signal "1" -- "0..1" Feedback : records >
-Measure "1" -- "0..*" Alert : raises >
-Measure "1" -- "0..1" Recovery : is checked for >
-Alert -[hidden]- Setting
-Setting -[hidden]- Account
-Account "1" -- "0..*" ExportRequest : asks for >
+accounts "1" -- "0..*" export_requests
+class action_requests {
+  id
+  ticket_id
+  action
+  status
+  requested_by
+  requested_at
+}
+tickets "1" -- "0..*" action_requests
 @enduml

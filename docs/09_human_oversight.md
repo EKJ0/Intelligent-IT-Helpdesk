@@ -13,21 +13,21 @@ This part covers SR-03, SR-04 and SR-15. The AI may only suggest an article. A p
 
 ## Decision engine (SR-03, SR-04)
 
-The model and the [rule-based baseline](06_baseline.md) both check the text. If the model is certain, its article is used. If the model fails, needs more than five seconds or is uncertain, the article of the matching rule is used instead. The article is shown directly only if none of these reasons applies:
+The model and the [rule-based baseline](06_baseline.md) both check the text. If the model is certain, its article is used. If the model fails, exceeds its timeout (default five seconds) or is uncertain, the article of the matching rule is used instead. The article is shown directly only if none of these reasons applies:
 
 | Reason | Condition |
 | --- | --- |
 | `unsafe` | A stop rule S1 to S6 matches (for example security, passwords, data loss or danger), or this version of the article is not on the low-risk list of the baseline |
-| `low_confidence` | The similarity is below the threshold of 0.70. This also applies if a rule names an article. |
-| `contested` | Model and rules name different articles, the usual steps were already tried (S7), or a solution already failed for the same [incident](08_feedback_and_balance.md#closed-feedback-loop) |
+| `low_confidence` | A returned match falls below the configured threshold (default 0.70) or its approved version no longer matches. This also applies if a rule names an article. |
+| `contested` | A qualifying model match and a rule name different articles, the usual steps were already tried (S7), or a solution already failed for the same [incident](08_feedback_and_balance.md#closed-feedback-loop) |
 | `human_requested` | The requester asked for a person, and the incident is not solved |
 | `no_recommendation` | Neither the model nor the rules name an article |
 | `spot_check` | Random selection of suggestions without any other reason. The default share is 10%, set with `HELPWISE_SPOT_CHECK_RATE`. |
-| `no_decision` | The program stopped before a decision was saved |
+| `no_decision` | Initial placeholder retained after interruption or a blocked automatic release |
 
-If the model fails or the AI is [paused](10_monitoring.md), and exactly one low-risk rule matches, the article is shown without review, as in the support form. The spot check also covers these cases.
+If the model fails or the AI is [paused](10_monitoring.md), and exactly one low-risk rule matches, that article can be released only if all other checks pass, including the spot check.
 
-The similarity is not a probability. A calibrated confidence does not exist yet, so the reviewer sees "no calibrated value available". The threshold and the spot-check share are team choices and have not been validated.
+The similarity is not a probability. The live adapter supplies no calibrated probability, so the reviewer sees "no calibrated value available". The threshold and the spot-check share are team choices and have not been validated.
 
 ## Review queue (SR-04)
 
@@ -45,7 +45,7 @@ The helpdesk role sees the request, the suggested article, similarity, explanati
 
 Each decision is linked to the [audit log](12_governance_patterns.md#pattern-7-human-review) and cannot be changed later. If the requester rejects a shown article or asks for a person, this is logged as a contested decision.
 
-A second decision on a finished review is rejected. The requester can ask for a person at any time, which ends the review and moves the ticket to the staff desk.
+A second decision on a finished review is rejected. A requester who has not answered can ask for a person during review or after a suggestion. This withdraws an open review and hands the ticket to the desk.
 
 ## High-stakes actions (SR-15)
 
@@ -77,6 +77,6 @@ A person with direct access to the database file could still remove these rules.
 ## Limits
 
 - All reviews share one queue. There is no assignment to a certain reviewer and no time limit.
-- Only article suggestions are reviewed. Category suggestions (SR-02) are not built yet.
-- Operational records retain person, time and reason. The [decision audit log](11_decision_audit.md) links pseudonymous review outcomes to the original decision and proves that the written reason is unchanged (SR-12).
+- Only article suggestions are reviewed. SR-02 derives a category link from a released article. Desk classification stays with staff.
+- Operational records retain person, time and reason. The [decision audit log](11_decision_audit.md) links pseudonymous review outcomes to the original decision and checks the written reason against a keyed hash (SR-12).
 - The first request after a start can exceed the time limit, because the model must be loaded. The rules or a person then take over.
