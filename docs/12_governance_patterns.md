@@ -1,6 +1,6 @@
 # Governance patterns from Unit 10
 
-The team selected three patterns. Each one is part of the running application and has its own tests.
+The team selected three patterns. Each one is part of the running application and has its own tests. The [law map](../README.md#governance-patterns-and-law-map) shows the related articles, risks and accountable roles.
 
 | Pattern | Requirement | Code | Tests |
 | --- | --- | --- | --- |

@@ -1,12 +1,10 @@
 # HelpWise AI
 
-HelpWise AI is a university IT helpdesk prototype for the course Smart Information Systems Engineering. It suggests an approved knowledge base article for an IT problem and lets a person decide when the suggestion is uncertain or risky.
+HelpWise AI is a university IT helpdesk built for the course Smart Information Systems Engineering. Students and staff report IT problems. The conventional part records, assigns and resolves tickets. The smart part suggests an approved knowledge base article and leaves uncertain or risky cases to a person.
 
-**This is an educational prototype. It is not suitable for real support work.**
+**This is an educational prototype with synthetic data. It is not connected to university systems or single sign-on. Do not enter passwords or real personal data.**
 
-## Evaluate article recommendations
-
-Run `python -m evaluation.run --check` after installing `requirements.txt`. It evaluates the real pretrained model in a pinned version and compares every decision with the recorded results. The first run downloads the model. The [offline benchmark](evaluation/README.md) includes synthetic cases, probability calibration, held-out results and per-example predictions. The live demo continues to use its separate raw similarity policy.
+[Install and run](#install-and-run) · [Architecture](#architecture) · [Evaluation](#baseline-comparison-and-calibration) · [Action grid](#stakes-and-reversibility) · [Monitoring](#monitoring-and-alarms) · [Law map](#unit-10-laws) · [Design documents](docs/README.md) · [API reference](docs/13_reference.md)
 
 ## Install and run
 
@@ -14,322 +12,238 @@ Python 3.12 or newer is required. On a Mac, the locked PyTorch version needs mac
 
 ```bash
 python -m venv .venv
-# Windows PowerShell:
-.venv\Scripts\Activate.ps1
-# macOS / Linux:
-# source .venv/bin/activate
+.venv\Scripts\Activate.ps1          # Windows PowerShell
+# source .venv/bin/activate         # macOS or Linux
 pip install -r requirements.txt -r requirements-test.txt
+flask --app app create-demo-accounts
 python app.py
 ```
 
-Open http://127.0.0.1:5000. The conventional form works offline. The first AI demo ticket downloads the pretrained model from Hugging Face unless it is already cached. If the model cannot be loaded, tickets are still saved. Fixed rules or a person then take over.
+Open http://127.0.0.1:5000. The start creates `helpwise.db` with the starting articles and keeps existing data. The first AI ticket downloads the model from Hugging Face. To run without the model, install only `pip install -c requirements.txt Flask python-dotenv`. The rules and the staff then handle all requests.
 
-### Settings
-
-The defaults work without any configuration. To change them, copy `.env.example` to `.env` and edit the copy. Variables that are already set in the terminal take priority over `.env`.
-
-### Database
-
-`python app.py` creates `helpwise.db` with the tables and starting articles if they are missing. The same step can be run alone:
-
-```bash
-flask --app app init-db
-```
-
-Both ways keep existing data. The database is a local file and is not stored in Git.
-
-### Demo support articles (SR-05)
-
-[knowledge_base.json](knowledge_base.json) contains illustrative examples for Wi-Fi, VPN, Moodle, university email, Microsoft Teams, printing, account access and software. These are **demo materials, not verified university instructions**. Approval means the article may be suggested in this exercise. The initial catalog has 17 approved articles and one unapproved Moodle draft (ID 18).
-
-Each record has a stable positive integer `id`, `category`, `title`, `content`, boolean `approved`, positive integer `version` and `demo: true`. The first startup loads the catalog. The one-time upgrade keeps existing article IDs, edits and approval flags and adds missing examples. Later restarts keep SQLite changes.
-
-**Updating the catalog**
-
-1. Review the wording and approval flag. Give new articles an unused ID and version 1. Increase the version for every change, including withdrawal. To withdraw an article set `approved` to `false`. Omitting an article from an import leaves it unchanged.
-2. From the repository root run `flask --app app import-articles`. To import a subset, use `flask --app app import-articles --source updates.json` with a JSON list. Identical records are skipped. A malformed record, duplicate ID, downgrade or changed record without a higher version rejects the whole batch.
-3. Sign in as the administrator, open **Knowledge base** and select **Rebuild article index** to force a fresh encoding. The result shows the number of approved articles indexed in that worker. This action reads SQLite and cannot import files or grant approval.
-
-An administrator can also add, edit, approve and withdraw single articles on the page **Knowledge base**. Each edit is saved as a new version and recorded in the audit log. The low-risk list in `baseline_rules.json` names exact versions. An edited article therefore goes to human review, and the AI recovery check is refused, until the team has checked the new version and updated the list. The page asks for confirmation before such an edit.
-
-Workers compare approved SQLite rows with their cached snapshot on each retrieval. A change triggers a refresh before matching. If encoding fails, times out or produces no qualifying match, the demo tries the deterministic rules. A single eligible rule can suggest an approved article with a null similarity. Otherwise the ticket enters the [review queue](docs/09_human_oversight.md). While the AI is paused, only the rules are used.
-
-`SemanticAdapter.retrieve(description)` takes redacted issue text and returns an immutable `RetrievalResult`. The catalog callback supplies approved rows ordered by ID. The result includes the article ID and version, raw cosine similarity in [-1, 1], explanation, model identifier with Hub revision when available, elapsed milliseconds and error status. Calibrated confidence stays null because there is no fitted calibrator. Policy applies the similarity threshold separately. A failure returns no article or score and one of `missing_input`, `unavailable`, `timeout`, `no_match` or `invalid_output`.
-
-Each adapter allows one active model call. Retrieval and index rebuild each wait up to five seconds by default, including time spent waiting for the model slot. A late call can finish warming the cache. If native inference hangs permanently, restart that worker to restore semantic search. SQLite operations have their own timeouts.
+The defaults work without configuration. To change them, copy [.env.example](.env.example) to `.env`.
 
 ### Demo accounts
 
-There are no accounts at first. Create the synthetic demo accounts and choose one shared password with at least 12 characters:
-
-```bash
-flask --app app create-demo-accounts
-```
+`create-demo-accounts` asks for one shared password with at least 12 characters. All accounts are synthetic.
 
 | Email | Role |
 | --- | --- |
 | `sam@example.test`, `robin@example.test` | Student / staff |
-| `agent@example.test` | IT technician (helpdesk) |
-| `tech@example.test`, `tech2@example.test` | IT technician (support) |
-| `manager@example.test` | Administrator |
+| `agent@example.test` | IT technician, helpdesk |
+| `tech@example.test`, `tech2@example.test` | IT technician, support |
+| `manager@example.test` | Administrator, addressed as IT administrator |
 | `owner@example.test` | Administrator, addressed as model owner |
 
-Running the command again sets a new password and ends the sessions of these accounts. Other accounts can be created with `flask --app app create-account EMAIL NAME ROLE`, where the role is `requester`, `agent`, `technician` or `manager`.
+### Demonstrations and tests
 
-## Sign-in and permissions
-
-HelpWise uses its own local accounts. **It is not connected to a university sign-in service (SSO).** The requirements SEC-01 to SEC-05 are listed in [docs/02_requirements.md](docs/02_requirements.md#7-security-requirements).
-
-| Function | Visitor | Student / staff | Helpdesk | Support | Administrator |
-| --- | --- | --- | --- | --- | --- |
-| Submit the support form | Yes | Yes | Yes | Yes | Yes |
-| See tickets | No | Own | All | Assigned | No |
-| Reply, confirm or reopen | No | Own | No | No | No |
-| Classify and assign | No | No | Yes | No | No |
-| Note, question, resolve | No | No | No | Assigned | No |
-| AI article demo, feedback on articles | No | Own | No | No | No |
-| Review AI suggestions | No | No | Yes | No | No |
-| Request a high-stakes action | No | No | Yes | Assigned | No |
-| Approve a high-stakes action | No | No | No | No | Yes |
-| Categories, rules, technicians | No | No | Read categories and rules | No | Yes |
-| Knowledge base articles | No | No | No | No | Yes |
-| Monitoring, alerts and AI recovery | No | No | No | No | Yes |
-| Read and verify the audit log | No | No | No | No | Yes |
-| Export own data as JSON | No | Own | Own | Own | Own |
-
-- Passwords are stored as salted scrypt hashes. Five wrong passwords block an account for 15 minutes.
-- The session cookie is signed, cannot be read by scripts and ends after 8 hours. Signing out ends all sessions of the account.
-- Role and session are checked in the database for each request. Requests that change data also need a CSRF token.
-- A new route needs sign-in unless it is added to the public list in `auth.py`.
-- There is no self-registration, because the prototype cannot check who owns an email address.
-
-## Staff portals
-
-After sign-in, `/desk` opens the pages for the role. They use the same design as the student portal.
-
-| Role | Pages |
+| Command | Purpose |
 | --- | --- |
-| Helpdesk | Ticket queue with filters, ticket with classification and assignment, AI reviews (approve, override, ask) |
-| Support | Assigned tickets with work note, question and resolution |
-| Administrator | Overview with system mode, approvals, knowledge base, service setup, monitoring with alert inbox and recovery, audit log |
+| `python -m scripts.feedback_cycles` | Five connected feedback cycles, offline. `--real-model` uses the pretrained model. |
+| `python -m scripts.alarm_scenario` | Alarm, fallback and recovery with recorded model answers |
+| `python -m evaluation.run --check` | Repeats the evaluation with the real model and compares it with the recorded results |
+| `python -m pytest` | Fast tests, no model needed |
+| `python -m pytest -m model` | Tests with the real model |
 
-The pages read stored records only. Forms that change records send values to an API route that checks role and input again. The AI cannot be paused by hand. It is paused by a measured alarm and returns only through the recovery check.
+Tests and scripts use temporary databases. [GitHub Actions](.github/workflows/tests.yml) runs the fast tests on every push and pull request with Python 3.12 and 3.14, and the governance tests in their own job. The [feature traceability](docs/feature_traceability.md) links each requirement to its code and tests.
 
-Administrators can open **Ticket reports** at `/admin/reports` for volume by category, median resolution hours, overdue tickets and distinct reopened tickets. Choose an inclusive UTC creation period and optionally filter by category or technician. The same results are available at `GET /api/desk/reports?start=2026-01-01&end=2026-01-31` with optional `category` and `technician_id` parameters.
+## Architecture
 
-## Rule-based baseline
+HelpWise is a hybrid, model-based reflex agent: it combines a pretrained model, fixed rules and the stored state of the incident.
 
-The support form works without AI. Fixed keyword rules show an approved article if exactly one low-risk rule matches. In all other cases they name a human support queue. The ticket always stays open for staff, and nothing is changed on accounts or devices. The rules and a plan for a fair comparison with the AI are in [docs/06_baseline.md](docs/06_baseline.md).
-
-This part needs no internet access, model or model packages. A small installation is enough to run it:
-
-```bash
-pip install -c requirements.txt Flask python-dotenv
-python app.py
+```mermaid
+flowchart LR
+    U["Requester"] --> C["Conventional form<br/>desk.py, lifecycle.py"]
+    U --> A["AI demo<br/>app.py, signals.py"]
+    C --> B["Rules<br/>baseline.py"]
+    C --> S["Staff desk"]
+    A --> P["Decision<br/>smart/policy.py"]
+    P --> M["Model<br/>smart/adapter.py"]
+    P --> B
+    P -->|certain, low risk| O["Article"]
+    P -->|otherwise| R["Human review<br/>smart/review.py"]
+    R --> O
+    R --> S
+    O --> F["Feedback<br/>feedback.py"]
+    F -->|next decision| A
+    F -->|needs a person| S
+    P -.-> N["Monitoring<br/>smart/monitoring.py"]
+    N -.->|alarm pauses the model| P
 ```
 
-In this installation the AI demo uses the rules or sends the ticket to the review queue.
+The conventional desk never calls the model. The [architecture document](docs/05_smart_architecture.md) contains PEAS, the agent type and the full diagram.
 
-## Human oversight
+### Repository structure
 
-The AI demo shows an article directly only if the suggestion is certain and low-risk. Uncertain, unsafe and contested suggestions and a random 10% of the others wait in a review queue. The helpdesk approves, overrides or asks a question, always with a written reason. The requester can look up the result with **Check ticket** on the start page.
+| Path | Content |
+| --- | --- |
+| `app.py`, `config.py`, `db.py`, `schema.sql` | Application, settings and database |
+| `auth.py`, `approvals.py`, `stakes.py` | Accounts and roles, two-person approval, action grid |
+| `desk.py`, `lifecycle.py` | Conventional ticket workflow and reports |
+| `baseline.py`, `baseline_rules.json` | Rule-based baseline |
+| `signals.py`, `tickets.py`, `feedback.py` | Input signals, AI tickets and answers to articles |
+| `smart/` | Adapter, decision, review, monitoring, alerts, recovery and audit log |
+| `oversight.py`, `articles.py`, `data_export.py` | Review and approval routes, knowledge base changes, export of own data |
+| `staff_pages.py`, `templates/`, `static/` | Student, technician and administrator pages |
+| `evaluation/`, `scripts/` | Labelled cases, evaluation and demonstrations |
+| `tests/`, `tests/compliance/` | Automated tests and governance tests |
+| `docs/` | Requirements, DFDs, UML and design documents |
+| `HelpWise-DFD/` | Images of the earlier DFD version. The current diagrams are in `docs/03_dfd`. |
 
-Unlocking a HelpWise account and erasing the text of a ticket need a request by a technician and the approval of an administrator. Details are in [docs/09_human_oversight.md](docs/09_human_oversight.md).
+## Conventional workflow
 
-### Stakes and reversibility
+1. The requester submits the form. Fixed rules name a support queue and may show one low-risk article. The ticket always stays open for staff.
+2. The helpdesk classifies the ticket. Category, urgency and impact determine priority and due time.
+3. The helpdesk assigns an available technician with matching skills.
+4. The technician records notes, asks questions and resolves the ticket with a cause and solution steps.
+5. The requester confirms the solution or reopens the ticket.
+
+This part covers FR-01 to FR-16 and works without AI. The [reference](docs/13_reference.md#follow-one-conventional-ticket) follows one ticket through all roles.
+
+## Smart workflow
+
+1. A signed-in requester describes a problem. Recognizable secrets are masked, and the ticket is saved before the model is called.
+2. The model and the rules check the text. The system also reads earlier answers to the same incident.
+3. A certain, low-risk article is shown directly. Sensitive, uncertain and contested suggestions and a random 10% of the others go to the review queue.
+4. The helpdesk approves, overrides or asks a question, always with a written reason.
+5. The requester answers whether the article helped. The answer is an input for the next decision on the same incident:
+
+| Answer | Next decision |
+| --- | --- |
+| Worked | The incident is solved, and all articles are available again |
+| Failed | The article is left out, and a person checks the next suggestion |
+| Person requested | A person checks the next suggestion |
+
+Feedback does not retrain the model or change its threshold. See [feedback](docs/08_feedback_and_balance.md) and [human oversight](docs/09_human_oversight.md).
+
+### Candidate input signals
+
+| Candidate | Assessment | Use |
+| --- | --- | --- |
+| New IT ticket | Available for every request before the first decision | **Chosen trigger** |
+| Failed solution feedback | Direct evidence of a failure, but late and only if the requester answers | Input for the next decision |
+| Scheduled monitoring | Shows changes over many tickets, but gives no advice for one ticket | Not a trigger. An administrator starts each measurement. |
+
+Every signal stores its source (`desk` or `ai_demo`). Derived signals are the description length, the number of repeated incidents and the number of failed solutions. With at least 50 tickets, a balance check flags categories or channels above their expected share. These shares are a team assumption. See [input acquisition](docs/07_input_acquisition.md).
+
+## Model and adapter
+
+**Choice.** The intelligence component is the pretrained sentence encoder [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2). It compares the meaning of a description with the approved articles, so it can find an article when the wording differs. It runs locally on a normal CPU, and ticket text is not sent to an AI service.
+
+| Question | Answer |
+| --- | --- |
+| Does it explain itself? | Only partly. The model gives a similarity, not a reason. The application adds the matched article, the rule result and the routing reason. |
+| Does it handle missing data? | The adapter does. Empty text returns `missing_input`, and a person takes over. A vague description can still get a high similarity. |
+| Is it easy to update? | Articles can be changed without training. A new model needs a new evaluation, calibration and threshold. |
+
+**Adapter contract.** `SemanticAdapter.retrieve(description, exclude=())` in [smart/adapter.py](smart/adapter.py) returns an immutable `RetrievalResult`:
+
+| Field | Meaning |
+| --- | --- |
+| `article_id`, `article_version` | Best approved article, or null |
+| `raw_similarity` | Cosine similarity from -1 to 1. It is not a probability. |
+| `calibrated_confidence` | Probability from 0 to 1. **Null in the live application**, because no calibrator is deployed. |
+| `explanation`, `model_version`, `latency_ms` | Short text, model name with revision if available, and time |
+| `error_status` | Null, `missing_input`, `unavailable`, `timeout`, `no_match` or `invalid_output` |
+
+A call may take five seconds. An error returns no article and no score. The live decision uses the similarity with a threshold of 0.70, which has not been validated. The [contract tests](tests/test_adapter_contract.py) run the same checks on stand-ins and on the real model.
+
+## Baseline comparison and calibration
+
+The baseline shows an article if exactly one low-risk rule matches. Otherwise a person decides. The rules and the model were compared on 46 synthetic held-out cases: 30 with a suitable article and 16 for a person. Another 46 cases were used for calibration.
+
+| Held-out result | Rules | Model with calibrated cutoff | Better |
+| --- | ---: | ---: | --- |
+| Correct decisions | 38/46 (82.6%) | 34/46 (73.9%) | Rules |
+| Correct articles found (recall) | 22/30 (73.3%) | 27/30 (90.0%) | Model |
+| Articles shown although a person was needed | 0/16 (0%) | 9/16 (56.3%) | Rules |
+| Expected calibration error (ECE) | 0.000 | 0.061 | Not comparable |
+
+**The model beats the baseline in recall only.** It finds five more correct articles but makes more wrong offers, so it does not replace the rules. This is why HelpWise combines it with rules, a higher threshold and human review.
+
+**Calibration.** Platt scaling turns the similarity into a probability: p = sigmoid(6.376 × similarity − 3.292). The cutoff of 0.306 was selected on the calibration cases only. The rules have no probability of their own, so their ECE uses one constant estimate.
+
+**Live application.** With its threshold of 0.70 and the safety checks, the live decision process showed 10 of the 30 suitable articles and no article in the 16 cases for a person. This run used recorded model answers and no random spot checks.
+
+The cases are few and were written by the team. The results do not show how the system would perform at a university. See the [evaluation](evaluation/README.md).
+
+## Stakes and reversibility
 
 | | **Easy to reverse** | **Hard to reverse** |
 | --- | --- | --- |
 | **Low stakes** | *Automatic:* Show a certain, low-risk article. Hold a suggestion for review. Hand a ticket over to staff. | *The requester decides:* Close a ticket |
 | **High stakes** | *A person with the right role decides:* Show an uncertain or sensitive article (helpdesk, written reason). Switch the AI on again (administrator). | *Two people:* a technician requests, an administrator approves with a written reason. Unlock a HelpWise account. Erase the text of a ticket. |
 
-The grid is stored in [stakes.py](stakes.py). Only actions in the first cell run automatically, and an unknown action never does. An article is checked again just before it is shown, so a mistake in the decision engine cannot release a sensitive one. The last cell is enforced by [approvals.py](approvals.py) and by rules in the database. The placement of each action is a team judgement. Unlocking counts as hard to reverse because access that was used in the meantime cannot be taken back.
+The grid is stored in [stakes.py](stakes.py). Only actions in the first cell run automatically. [approvals.py](approvals.py) and rules in the database enforce the approval by a second person. The placement of the actions is a team judgement.
 
-## Governance patterns
+## Monitoring and alarms
 
-Three patterns from Unit 10 are built in and described in [docs/12_governance_patterns.md](docs/12_governance_patterns.md):
+An administrator starts a measurement on `/monitoring`. It uses the recorded benchmark or up to 46 recent AI tickets. The page charts six measures across cycles:
 
-- **Pattern 4, Data Export API:** `GET /api/export` gives a signed-in person the own profile, tickets, feedback and AI decisions as JSON. It is limited to 5 exports in one hour and logged.
-- **Pattern 6, Decision Audit Log:** see the next section.
-- **Pattern 7, Human Review:** every reviewer decision is linked to the audit log. Written reasons, overrides and contested decisions cannot be changed unnoticed.
+| Measure | Alarm | Alert goes to |
+| --- | ---: | --- |
+| False positive rate | > 0.0625 | Model owner |
+| Recall | < 0.80 | Model owner |
+| ECE | > 0.10 | Model owner |
+| Population Stability Index (drift) | > 0.25 | Model owner |
+| Escalation rate | > 0.40 | IT administrator |
+| p95 latency | > 100 ms | IT administrator |
 
-```bash
-python -m pytest tests/compliance tests/test_audit.py
-```
+The default recipients are `owner@example.test` and `manager@example.test`. Alerts appear in the inbox of the application, and no email is sent. A measure with too few cases stays empty and raises no alarm. Quality measures for live tickets need labels from a person, and live ECE needs a deployed calibrator. Limits and recipients can be changed in `.env`.
 
-GitHub Actions runs these tests in the job **Governance compliance**.
+### Fallback and recovery
 
-## Decision audit log
-
-[Unit 10 Pattern 6](docs/11_decision_audit.md) records AI-form decisions, human reviews, alert actions, article changes and changes in decision mode. Administrators can verify it on the page **Audit log**, or run `python -m flask --app app verify-audit`. Save the printed checkpoint separately. Keep the persistent audit key safe across restarts and restores. The local default is a git-ignored file beside the database.
-
-## Monitoring and safe degradation
-
-Administrators open `/monitoring` for a chart of each measure with its alarm limit, the alert inbox and the recovery. A crossed limit pauses the AI and writes an alert to the responsible person. New requests then use the fixed rules or go to a person. The AI returns only after an administrator has acknowledged the alerts, given a reason and passed a check with 46 labelled cases.
-
-```bash
-python -m scripts.alarm_scenario
-```
-
-This scenario calculates a real alarm from synthetic requests and shows the fallback and the recovery. **With the default limits, the current live engine does not pass the recovery check.** The reason and the options are in [docs/10_monitoring.md](docs/10_monitoring.md#the-default-limits-refuse-the-current-live-engine).
-
-## Closed feedback loop
-
-The answer to one suggestion is an input for the next decision on the same incident:
-
-| Earlier answer | Next decision |
+| Situation | Reaction |
 | --- | --- |
-| Solution worked | The incident is solved, and all articles are available again |
-| Solution failed | The article is left out until the incident is solved, and a person checks the next suggestion |
-| Person requested | A person checks the next suggestion |
+| Model missing, too slow, without a match or with invalid output | Rules, otherwise a person |
+| Low similarity | A person |
+| Limit crossed | The cycle and alerts are saved and the model is paused in one step. New requests use the rules or go to a person. |
 
-Five connected cycles show this with synthetic data and a temporary database:
+To switch the model on again, an administrator acknowledges all alerts, gives a written reason and starts a check with the 46 labelled cases. The model stays paused if a limit is crossed or a new alert arrives.
 
-```bash
-python -m scripts.feedback_cycles                # offline, always the same result
-python -m scripts.feedback_cycles --real-model   # with the pretrained model
-```
+**With the default limits, the live application does not pass this check**, because its careful threshold lowers recall to 33.3% and raises escalation to 78.3%. The alarm scenario uses wider limits to demonstrate recovery. See [monitoring](docs/10_monitoring.md#the-default-limits-refuse-the-current-live-engine).
 
-The offline run replaces the model with a word count, so it shows the program logic and not the quality of the AI. Details are in [docs/08_feedback_and_balance.md](docs/08_feedback_and_balance.md#closed-feedback-loop).
+## Unit 10 laws
 
-## Solution feedback and balance of new tickets
+This is the team's own assessment as of December 2026. **It is not legal advice and no certification of compliance.** Before real use, the university would need a review by its data protection and legal staff.
 
-A signed-in requester can say that a recommended article worked, that it failed, or that a person is needed. In the last two cases the ticket goes to, or stays in, the staff queue. Each ticket accepts one answer.
+| Law | Status | Reason |
+| --- | --- | --- |
+| [GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng) | **Relevant.** Applies as soon as real personal data is processed | Tickets contain names, contact details and descriptions (Art. 2, 4). The demo data is synthetic. In real use the university would probably be the controller and would need, among other things, a legal basis (Art. 6), information for users (Art. 13), access rights (Art. 15) and security (Art. 32). Art. 22 covers only decisions made solely by automated means with legal or similarly significant effects. An article suggestion is unlikely to be one. |
+| [AI Act](https://eur-lex.europa.eu/eli/reg/2024/1689/oj/eng), [amended in 2026](https://eur-lex.europa.eu/eli/reg/2026/1744/oj/eng) | **Conditionally applicable** if the system is put into service | Development and testing before that point are excluded (Art. 2(8)), but tests in real-world conditions are not. The team sees no high-risk use from Annex III, because HelpWise does not decide on admission, grades or exams. The high-risk duties in Art. 12, 14 and 26 would then not apply. AI literacy (Art. 4) and informing users about the AI (Art. 50(1)) could apply. |
+| [Cyber Resilience Act](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng) | **Outside the current scope.** Conditional on commercial supply | It covers products with digital elements made available on the market (Art. 2). HelpWise is not supplied commercially. A manufacturer would have duties under Art. 13 and 14. Reporting has applied since 11 September 2026, and most other duties apply from 11 December 2027. |
+| [Data Act](https://eur-lex.europa.eu/eli/reg/2023/2854/oj/eng) | **Outside the current scope** | The rules on data access concern connected products and related services (Art. 1 to 5). HelpWise is neither, and it is not offered as a cloud service. This would change if it used data from connected devices or were offered as such a service. |
+| [Product Liability Directive](https://eur-lex.europa.eu/eli/dir/2024/2853/oj/eng) | **Outside the current scope.** Conditional on commercial supply | Software is a product (Art. 4), but the prototype has not been placed on the market. The new rules cover products placed on the market or put into service from 9 December 2026 and work through national law (Art. 2, 22). Free and open-source software outside a commercial activity is excluded. |
 
-Administrators also see whether new tickets are spread unevenly over categories or channels. The check needs at least 50 tickets. The expected shares are a team assumption and not measured data. Rules, limits and settings are in [docs/08_feedback_and_balance.md](docs/08_feedback_and_balance.md).
+### Governance patterns and law map
 
-## Project structure
+The team implemented three patterns from Unit 10. The related articles start from the course slides, and the team added GDPR Art. 5(2) and Product Liability Directive Art. 9 from the official texts. **In the current prototype all three are voluntary safeguards.**
 
-The structure follows the [smart architecture](docs/05_smart_architecture.md).
+| | Pattern 4: Data Export API | Pattern 6: Decision Audit Log | Pattern 7: Human Review |
+| --- | --- | --- | --- |
+| Rule | People can download their own data only | Each AI decision leaves a record that shows later changes | Uncertain and risky suggestions wait for a person |
+| Related articles | GDPR Art. 15 and 20, Data Act Art. 4 and 5 | AI Act Art. 12 and 14, GDPR Art. 5(2) and 22, Product Liability Directive Art. 9 | AI Act Art. 14, GDPR Art. 22 |
+| Legal duty in real use? | **Access: yes**, under GDPR Art. 15. Portability (Art. 20) only for data the person provided, based on consent or a contract. Data Act: no. | **No duty to have this log.** The controller must be able to show compliance (GDPR Art. 5(2)), and a log can help. AI Act Art. 12 and 14 cover high-risk AI only. In a liability case the log could be evidence. | **Probably not.** AI Act Art. 14 covers high-risk AI only, and GDPR Art. 22 only significant automated decisions. |
+| Code | [data_export.py](data_export.py), [oversight.py](oversight.py) | [smart/audit.py](smart/audit.py) | [smart/policy.py](smart/policy.py), [smart/review.py](smart/review.py), [schema.sql](schema.sql) |
+| Test | [Pattern 4 test](tests/compliance/test_pattern_4_data_export.py) | [Audit test](tests/test_audit.py) | [Pattern 7 test](tests/compliance/test_pattern_7_human_review.py) |
+| Main risk | Data of another person is disclosed, or the export is taken for a complete answer to an access request | A person with access to the database and the key could rewrite the log. Pseudonymous records can still be personal data. | Reviewers approve without checking, or the queue grows too long |
+| Accountable role | Privacy lead | Service owner. An independent auditor checks the log. | Helpdesk reviewer for each decision, service owner for the process |
 
-| Path | Responsibility |
-| --- | --- |
-| `app.py` | Entry point, `create_app` and Flask routes |
-| `config.py` | Settings from environment variables or `.env` |
-| `db.py`, `schema.sql` | SQLite connection, tables and starting data |
-| `auth.py` | Accounts, password hashes, sessions and access checks for all routes |
-| `tickets.py` | Shared ticket errors, demo registration and counts |
-| `signals.py` | [SISE item 6 input acquisition](docs/07_input_acquisition.md), secret redaction and ticket event counts |
-| `baseline.py`, `baseline_rules.json` | Rule-based advice without AI: approved article or support queue |
-| `feedback.py` | Answers to recommended articles and the next action |
-| `oversight.py` | Routes for reviews, approvals, articles and audit verification |
-| `articles.py` | Knowledge base changes with version check |
-| `staff_pages.py`, `templates/staff/` | Pages for IT technicians and administrators |
-| `data_export.py` | Export of own data with limit and log (SEC-05) |
-| `approvals.py` | High-stakes actions that wait for a second person |
-| `stakes.py` | Grid of stakes and reversibility, decides which actions may run automatically |
-| `scripts/` | Reproducible feedback cycles, alarm scenario and stand-ins for the model |
-| `desk.py`, `lifecycle.py` | Desk API, reference data and conventional lifecycle decisions |
-| `templates/portal.html`, `static/portal.css`, `static/portal.js` | Shared layout, design and form handling of all portals |
-| `static/desk.js` | Shared browser helpers for API calls |
-| `smart/adapter.py`, `smart/retrieval.py` | Pretrained semantic adapter and approved SQLite catalog |
-| `smart/policy.py` | Decision engine: show an article or send it to human review, AI on or off |
-| `smart/fallback.py` | Handoff to a person without a suggestion |
-| `smart/monitoring.py`, `smart/measures.py` | [SISE monitoring](docs/10_monitoring.md), ticket snapshots, benchmark replay and alarms |
-| `smart/imbalance.py`, `input_reference.json` | Balance check of incoming tickets and expected shares |
-| `smart/review.py` | Review queue and decisions by a person |
-| `smart/alerts.py`, `smart/recovery.py` | Alert inbox and the checks before the AI is switched on again |
-| `smart/audit.py` | Pseudonymous decision records and audit-chain verification (SR-12) |
-| `static/monitoring.js` | Charts and value table of the monitoring page |
-| `templates/index.html`, `templates/login.html`, `static/session.js` | Start page, sign-in page and sign-out |
-| `knowledge_base.json` | Versioned demo articles and approval flags |
-| `tests/`, `tests/compliance/` | Automated tests, compliance tests of the governance patterns |
-| `docs/`, `HelpWise-DFD/` | Requirements, diagrams and architecture |
+The roles are proposals for real use, not appointed people. One [combined test](tests/compliance/test_all_patterns.py) follows a case through all three patterns, and the CI job **Governance compliance** runs all four files. Administrators can check the log on the page **Audit log** or with `python -m flask --app app verify-audit`. Details are in [governance patterns](docs/12_governance_patterns.md) and [decision audit](docs/11_decision_audit.md).
 
-The conventional desk does not call the model. The smart layer returns a decision, and `app.py` passes it on, so tickets can still be saved when the model fails.
-
-## Tests
-
-```bash
-python -m pytest                      # fast tests, no model needed
-python -m pytest -m model             # checks with the real pretrained model
-python -m evaluation.run --check      # real-model evaluation, compared with the recorded results
-```
-
-Each test uses its own temporary database and never opens `helpwise.db`. The fast tests replace the model with a simple word count, so they check the program logic and not the quality of the AI. The contract tests run the same checks for the stand-ins and for the real model.
-
-GitHub Actions runs the fast tests on every push and pull request with Python 3.12 and 3.14 ([workflow](.github/workflows/tests.yml)). It does not install or download a model. Each topic also has its own check:
-
-| Check | Main content |
-| --- | --- |
-| Conventional requirements | FR-01 to FR-16, allowed and refused status changes |
-| Input and access checks | Malformed input, missing records, sign-in, roles, CSRF |
-| AI adapter contract | Same rules for every model, timeout, invalid output |
-| Feedback loop | Feedback changes the next decision |
-| Failure, fallback and monitoring | Missing model, timeout, low confidence, abnormal values, alarm and recovery |
-| Governance compliance | Patterns 4, 6 and 7 |
-
-The commands that need the real model are run by hand, because they need large packages and a download.
-
-### Update dependencies
-
-`requirements.txt` and `requirements-test.txt` contain fixed versions of all packages. Edit the `.in` files and create them again with [uv](https://docs.astral.sh/uv/):
-
-```bash
-uv pip compile requirements.in --universal --python-version 3.12 --no-header -o requirements.txt
-uv pip compile requirements-test.in --universal --python-version 3.12 --no-header -o requirements-test.txt
-```
-
-## Conventional ticket lifecycle
-
-Use synthetic data. Submit the public form at `/`, then sign in at `/login` to work on tickets in the desk. The steps below use the [demo accounts](#demo-accounts). Use a separate private browser window for each role, or sign out in between.
-
-1. Submit a request as `sam@example.test`. The system saves an open, unclassified ticket and shows its support queue. The contact is reused by email and the submitted details stay on each ticket.
-2. Sign in as `manager@example.test`. Categories initially come from the knowledge base. Add a rule for Printer, urgency high, impact lab, priority high and four response hours. Add an available technician with `tech@example.test` and Printer skills. These values are examples for the exercise.
-3. Switch to `agent@example.test`. Select the ticket, choose the matching rule and assign a technician. Only available technicians with matching skills appear, ordered by unresolved workload.
-4. Switch to `tech@example.test`. Record a note or ask a question. The requester can reply with a file. A subsequent work note resumes work. Resolve the case with a cause and solution steps.
-5. Sign in as `sam@example.test` to confirm closure or reopen the ticket. Reopening retains the technician and the previous solution in history.
-
-Notices are queued locally in SQLite `outbox` for inspection. No external mail is sent. Database initialisation migrates the original ticket table once and preserves demo records separately from the conventional queue.
-
-### Desk API
-
-Paths below start with `/api/desk`. Sign in first with `POST /api/auth/login` and `{"email": "...", "password": "..."}`. Keep the session cookie and send the returned `csrf_token` as `X-CSRF-Token` header with every POST request. Public registration works without both. `POST /api/auth/logout` ends the session. Send JSON. Errors return `{"error":"..."}` with HTTP 400 for invalid input, 401 for missing sign-in, 403 for forbidden actions or a missing CSRF token, 404 for missing or inaccessible tickets and 409 for conflicts.
-
-| Method and path | Data or result |
-| --- | --- |
-| POST /tickets | Required name, email, description (15 characters after trimming). Optional department, phone, subject, device_number. Returns HTTP 201 with `support_queue` and `article` (or null) from the rule-based baseline. |
-| GET /me, GET /tickets, GET /tickets/{id} | Identity, visible cases or detail with history. Filter by status, category, priority, technician_id, keyword, support_queue or queue (triage or assignment). |
-| GET /categories, POST /categories | Read categories and rules or save a name and optional description. Supply id to edit. |
-| POST /rules | category, urgency, impact, priority (low, medium, high, critical), response_hours (positive integer). Matching category, urgency and impact update the rule for future classifications. |
-| POST /technicians | name, email, skills (category names), available (boolean). Email identifies the record to update. |
-| POST /tickets/{id}/classify | category, urgency, impact. The stored rule determines priority and due time. |
-| GET /tickets/{id}/candidates, POST /tickets/{id}/assign | List candidates, then submit technician_id. |
-| POST /tickets/{id}/note, /question or /reply | text. A reply can include attachment with file_name and base64 content. Read via GET /tickets/{id}/attachments/{history_entry_id}. |
-| POST /tickets/{id}/resolve | cause and solution_steps |
-| POST /tickets/{id}/feedback | outcome (solved or not solved) and optional comment |
-
-## Demo endpoints
-
-All endpoints except `/health` need sign-in: the ticket endpoints as student or staff member, reviews as helpdesk agent, the others as administrator. `POST /api/actions` is for the helpdesk or the assigned technician.
-
-| Endpoint | Purpose |
-| --- | --- |
-| `POST /api/tickets` with `{"description": "..."}` | Suggest an article or send the ticket to human review (`"review": "pending"`). Optional `previous_ticket` with the ID of an own ticket about the same incident. |
-| `GET /api/tickets/<id>` | State of an own AI ticket with a question or the released article |
-| `POST /api/tickets/<id>/information` with `{"answer": "..."}` | Answer a question of the reviewer |
-| `GET /api/reviews`, `GET /api/reviews/<id>` | Open reviews (`?status=closed` for finished ones) or one review with all details |
-| `POST /api/reviews/<id>/approve`, `/override` or `/request_information` | Decide with `reason`. Override accepts `article_id`, request_information needs `question`. |
-| `POST /api/actions` with `ticket_id`, `action` and `reason` | Request `unlock_account` or `erase_ticket_text` |
-| `GET /api/actions`, `POST /api/actions/<id>/approve` or `/reject` | List requests or decide with `reason` |
-| `POST /api/tickets/<id>/feedback` with `{"outcome": "helpful"}`, `"failed"` or `"needs_human"`, optional `comment` | Save one answer and carry out the next action, also for articles from the support form |
-| `GET /api/articles`, `POST /api/articles` | List articles or save one with `title`, `category`, `content`, `approved`. An edit also needs `id` and the current `version`. HTTP 409 if the article was changed in the meantime. |
-| `POST /api/audit/verify` with optional `checkpoint` | Verify the audit log and return the current checkpoint |
-| `POST /api/articles/rebuild` | Rebuild the approved article index (manager session and CSRF token required) |
-| `GET /api/dashboard` | Ticket counts, open reviews and approvals, balance of incoming tickets, measured cycles and alarms |
-| `POST /api/demo/evaluate` | Measure one recorded held-out benchmark cycle and check alarms |
-| `POST /api/monitoring/cycles` | Measure up to 46 recent AI-form ticket decisions and check alarms |
-| `POST /api/alerts/<id>/acknowledge` or `/escalate` | Handle an alert with `reason` |
-| `GET /api/export` | Download own data. HTTP 429 with `Retry-After` after too many exports. |
-| `POST /api/monitoring/recover` | Check the current engine with `reason` and switch recommendations on if everything passes. HTTP 409 with the failed checks otherwise. |
-| `GET /health` | Application status |
+Other safeguards support the same laws without proving compliance: local accounts with roles (GDPR Art. 32, [auth.py](auth.py)), masking of recognizable secrets (GDPR Art. 25, [signals.py](signals.py)) and a note for requesters on the start page that AI matches the articles (AI Act Art. 50(1), [templates/index.html](templates/index.html)).
 
 ## Current limits
 
-1. [Monitoring](docs/10_monitoring.md) separates recorded synthetic benchmark results from live ticket outcomes. Live quality measures require independent labels, and live ECE requires calibrated probabilities. Either cycle can pause suggestions on alarm.
-2. Accounts are local and there is no university SSO. The development server uses HTTP, so keep it on `127.0.0.1`.
-3. A similarity of 0.70 is not a 70% chance of being correct. The threshold has not been validated.
-4. Conventional classification uses staff decisions. Demo tickets use the matched article category when available and otherwise remain unclassified.
-5. Feedback changes the next decision on the same incident of the same person. It does not change the model, the threshold or suggestions for others.
-6. AI demo tickets wait in the review queue and reach the staff ticket list only when a reviewer or the requester asks for it. The full form always reaches the ticket list.
-7. Do not enter passwords or real personal data.
+1. The benchmark is small and synthetic. The threshold of 0.70 is not validated, and the live application gives no calibrated probability.
+2. The evaluation uses a fixed model revision. The live application loads the version from Hugging Face or the local cache and does not pin it.
+3. Six of the seven course measures are implemented. The slice gap is missing.
+4. There is no scheduler and no email delivery.
+5. The development server uses HTTP and should stay on `127.0.0.1`.
+6. The export does not replace a full answer to an access request. The retention period of the audit log is an assumption, and records are not deleted automatically.
+
+## Sources
+
+- Course material: Liu, Y.-Y. (2026), *Smart Information Systems Engineering, Unit 10: AI Governance*, lecture slides, and the group project assignment.
+- Laws: official texts on EUR-Lex, linked in the [law table](#unit-10-laws). For the Product Liability Directive the corrected date in Art. 2(1) is used.
+- Model: [all-MiniLM-L6-v2 model card](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2).
